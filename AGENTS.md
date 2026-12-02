@@ -23,6 +23,7 @@ unless asked.
 | `references/` | goal pacing (the philosophy), dashboard guidelines, template anatomy, one finished example plan, the Astro rendering patterns |
 | `scripts/package-skill.sh` | builds `personal-strategic-plan.zip` for Claude's Customize → Skills upload; the splash build runs it |
 | `splash/` | GitHub Pages site (Astro), deployed on push to `main`; see `splash/README.md` and `splash/DESIGN.md` |
+| `stretches/` | program homework ("Stretches"), one file per assignment, wording verbatim; not the goal-level `stretch` target |
 | `changelog/` | ship log, per `changelog-conventions` |
 | `context-v/specs/` | specs in progress; `Progress-Dashboard-for-Flexible-PSP-Dataviz.md` covers the dashboard, the PSP working folder, and the weekly form |
 
