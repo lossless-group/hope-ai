@@ -143,6 +143,31 @@ model call.
   processes what's new. The secret comes from `TELEGRAM_WEBHOOK_SECRET` or
   Doppler (`hope-ai`/`prd`, `HOPE_AI_TELEGRAM_WEBHOOK_SECRET`).
 
+### Counting completions (for the accountability captains)
+
+The point of reading the Stretch line is to count who did each Stretch. Each
+post is judged in time order against the Stretches announced before it:
+
+1. **Find the Stretches.** A post that assigns a new Stretch becomes a class
+   Stretch (title, when announced, the deadline as written, and the deadline
+   as a date when the model can work it out). Its author is marked staff, so
+   they aren't counted as a participant.
+2. **Judge completions.** A post completes a Stretch when it shows its author
+   did it: a report, a "Done ✅", or a reflection that makes clear they did it.
+   Cheering someone else on doesn't count. The judge's one-line reason is
+   kept beside the post.
+3. **Keep the roster.** Everyone who posts in the Stretch group, with when they
+   were first and last seen. Only participants count toward "not completed".
+
+`class_stretches` lists the Stretches with counts. Captains, coaches and admins
+get `stretch_scoreboard`: one Stretch's completions (on time or late) and who
+has none, or everyone's totals across Stretches. With `format: "post"` it gives
+a short summary to share with the class (names who completed it; names who
+hasn't only if asked). The model will sometimes be wrong, so stewards can
+correct it with `fix_completion`, `fix_class_stretch` (rename, set the deadline,
+merge duplicates, delete) and `set_roster_role`. Make someone a captain with
+`add_to_circle` and role `captain`.
+
 ### Setting up a class
 
 1. In Telegram, talk to **@BotFather**: `/newbot`, give it a name. Then

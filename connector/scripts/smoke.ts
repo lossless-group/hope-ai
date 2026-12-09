@@ -9,12 +9,15 @@ import { processUpdate, linkToken } from "../src/telegram";
 
 const ex = new URL("../../references/rendering/dashboard/example/", import.meta.url);
 const proxy = await getPlatformProxy<Env>({ persist: false });
-// Fake Workers AI: a message is a Stretch response if it mentions "hero".
+// Fake Workers AI judge: "NEW STRETCH" announces; "hero" reports doing it; "Done" checks in.
 const AI = {
   async run(_m: string, input: any) {
-    const msg = String(input.messages[1].content);
-    const stretchy = /hero/i.test(msg);
-    return { response: JSON.stringify({ kind: stretchy ? "response" : "other", stretch: stretchy ? "Enroll-Your-Juiciest-Hero" : null, stretch_guess: null, confidence: 0.9 }) };
+    const post = String(input.messages[1].content).split("Post:\n")[1] ?? "";
+    let j: any = { kind: "other", completes: false, confidence: 0.9 };
+    if (/NEW STRETCH/.test(post)) j = { kind: "announcement", new_title: "Enroll Your Juiciest Hero", due_text: "Tuesday 4:44 PM", due_at: "2030-01-01T16:44:00-08:00", completes: false, confidence: 0.95 };
+    else if (/hero/i.test(post)) j = { kind: "response", stretch_id: null, completes: true, confidence: 0.9, note: "reports the call" };
+    else if (/^Done/.test(post)) j = { kind: "checkin", stretch_id: null, completes: true, confidence: 0.8 };
+    return { response: JSON.stringify(j) };
   },
 };
 // Fake Telegram Bot API.
@@ -143,6 +146,8 @@ await msg(user(OUTSIDER_TG, "Olive"), "/class lv236");
 if (!/Only a Hope AI admin/.test(sent[sent.length - 1].body.text)) { fails++; console.log("✗ non-admin could bind the group"); }
 await msg(user(ADMIN_TG, "Michael"), "/class lv236");
 if (!sent.some((x) => x.method === "sendMessage" && /archive bot/.test(x.body.text))) { fails++; console.log("✗ no intro posted when enabled"); }
+const STAFF_TG = 555;
+await msg(user(STAFF_TG, "Coach Staff"), "NEW STRETCH! Enroll your juiciest hero. Ask the four questions and post by Tuesday 4:44 PM.");
 await msg(user(ANA_TG, "Ana"), "lol see you thursday");
 await msg(user(ANA_TG, "Ana"), "Anyone know where we're meeting for the session on Saturday morning, and what time?");
 const heroMsgId = mid;
@@ -171,6 +176,24 @@ await call("share_stretch_response", { stretch: S, level: "class" }, ana);
 await call("post_stretch_response", { stretch: S }, ana);
 if (!sent.some((x) => x.body.chat_id === CHAT && /Ana Sample's response/.test(x.body.text ?? ""))) { fails++; console.log("✗ response not posted to the group"); }
 await call("telegram_groups", {}, admin);
+
+// ---- Counting completions
+const found = await call("class_stretches", {}, coach);
+const sid = Number(found.match(/\[(\d+)\] Enroll Your Juiciest Hero/)?.[1]);
+if (!sid) { fails++; console.log("✗ announcement didn't become a class Stretch"); }
+await call("stretch_scoreboard", { stretch_id: sid }, coach, true); // a plain member can't see the count
+await call("add_to_circle", { circle: "lv236", handle: "casey", role: "captain" }, admin);
+const board = await call("stretch_scoreboard", { stretch_id: sid }, coach);
+if (!/Ana[\s\S]*Olive/.test(board.split("No completion found:")[0])) { fails++; console.log("✗ completions missing from the scoreboard"); }
+if (board.includes("Coach Staff")) { fails++; console.log("✗ the announcer was counted as a participant"); }
+const post = await call("stretch_scoreboard", { stretch_id: sid, format: "post" }, coach);
+if (!/2 of \d+ completed/.test(post)) { fails++; console.log("✗ post summary count wrong"); }
+await call("stretch_scoreboard", {}, coach);
+const olivePost = Number(board.match(/Olive · .*post #(\d+)/)?.[1]);
+await call("fix_completion", { post_id: olivePost, completes: false }, coach);
+if (!/1 of \d+ completed/.test(await call("stretch_scoreboard", { stretch_id: sid, format: "post" }, coach))) { fails++; console.log("✗ fix_completion didn't change the count"); }
+await call("set_roster_role", { name: "Olive", role: "exclude" }, coach);
+await call("fix_class_stretch", { stretch_id: sid, due_at: "2030-01-02T16:44:00-08:00" }, coach);
 
 await call("restart", { day_one: today }, ana);
 await call("delete_my_data", { confirm: "yes" }, coach, true);

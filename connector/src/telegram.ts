@@ -55,84 +55,143 @@ async function say(env: Env, chatId: number, text: string, replyTo?: number, thr
   return first;
 }
 
-// ---------------------------------------------------------------- classification
+// ---------------------------------------------------------------- judging posts
+
+/** A Stretch the class has been given, as found in its group. */
+export interface OpenStretch {
+  id: number;
+  title: string;
+  announced_at: string;
+  due_text: string | null;
+}
+
+export interface Judgment {
+  kind: PostKind | "other";
+  /** The class Stretch this post is about (an existing one). */
+  stretchId: number | null;
+  /** A Stretch announced in this post that isn't in the list yet. */
+  newStretch: { title: string; due_text: string | null; due_at: string | null } | null;
+  /** Does this post show its author completed the Stretch? */
+  completes: boolean;
+  confidence: number;
+  note: string | null;
+  by: "ai" | "rule";
+}
 
 export interface Candidate {
   text: string;
   hasMedia: boolean;
-  replyToKind?: PostKind | null;
-  replyToStretch?: string | null;
   author: string;
   date: string;
+  open: OpenStretch[];
+  /** The Stretch of the post this one replies to, if that post is archived. */
+  replyTo?: { kind: PostKind; stretchId: number | null } | null;
 }
 
-export interface Classification {
-  kind: PostKind | "other";
-  stretch: string | null;
-  stretch_guess: string | null;
-  confidence: number;
-  by: "ai" | "rule";
-}
+const COMPLETION_WORDS = /\b(done|did (it|mine|this|the)|completed?|finished|stretch|called|spoke|talked)\b|[✅✔🎉🙌]/i;
+const TIMEZONE = "America/Los_Angeles";
 
-const catalog = () =>
-  Object.entries(STRETCHES)
-    .map(([slug, s]) => `- slug "${slug}": ${s.title}${s.assigned ? ` (assigned ${s.assigned}` : ""}${s.due ? `, due ${s.due})` : s.assigned ? ")" : ""}\n  ${s.text.replace(/^---[\s\S]*?---/, "").replace(/\s+/g, " ").slice(0, 500)}`)
-    .join("\n");
-
-export async function classify(env: Env, c: Candidate): Promise<Classification> {
+export async function judge(env: Env, c: Candidate): Promise<Judgment> {
   const text = c.text.trim();
-  // Cheap rules first: short chatter isn't archived; a short reply to a Stretch post is a check-in.
-  if (c.replyToKind && c.replyToStretch !== undefined && text.length < 120 && !c.hasMedia) {
-    if (/\b(done|did it|completed|posted|✅|✔|check(ed)? in)\b/i.test(text) || /[✅✔🎉🙌]/.test(text)) {
-      return { kind: "checkin", stretch: c.replyToStretch ?? null, stretch_guess: null, confidence: 0.8, by: "rule" };
-    }
-  }
-  if (text.length < 40 && !c.hasMedia && !c.replyToKind) return { kind: "other", stretch: null, stretch_guess: null, confidence: 1, by: "rule" };
-  if (!text && c.hasMedia) return { kind: "other", stretch: null, stretch_guess: null, confidence: 0.5, by: "rule" };
+  const none = (by: "ai" | "rule", confidence = 1): Judgment => ({ kind: "other", stretchId: null, newStretch: null, completes: false, confidence, note: null, by });
+  // Short chatter with no sign of a Stretch never reaches the model.
+  if (text.length < 40 && !c.hasMedia && !c.replyTo && !COMPLETION_WORDS.test(text)) return none("rule");
+  if (!text) return none("rule", 0.5);
 
-  const system = `You sort messages from a coaching program's class chat on Telegram. The program assigns "Stretches": homework like calling someone you admire and asking them set questions, then posting about it in the chat. Decide whether a message is part of a Stretch.
+  const list = c.open.length
+    ? c.open.map((s) => `[${s.id}] ${s.title} (announced ${s.announced_at.slice(0, 10)}${s.due_text ? `, due ${s.due_text}` : ""})`).join("\n")
+    : "(none announced yet)";
+  const system = `You read posts from a coaching class's Telegram "Stretch line". Coaches or staff announce "Stretches": homework with a deadline (e.g. "call your juiciest hero and ask these questions, post by Tuesday 4:44 PM"). Participants then post that they did it: who they spoke with, answers, photos, what they learned. Accountability captains need to count who completed each Stretch.
 
-Kinds:
-- "announcement": a coach or staff member assigns or explains a Stretch (often starts "NEW STRETCH", lists questions, gives a deadline).
-- "response": a participant reports doing a Stretch: who they spoke with, the answers they got, a photo, what happened.
-- "checkin": a short note that they did (or are doing) a Stretch.
-- "reflection": what a participant learned or felt from a Stretch.
-- "other": anything else (logistics, jokes, greetings, scheduling, general encouragement not tied to a Stretch).
+Stretches announced so far (id, title):
+${list}
 
-Known Stretches:
-${catalog() || "(none yet)"}
+Classify the post:
+- "announcement": assigns a NEW Stretch (give new_title and due_text), or restates/reminds about a listed one (give its stretch_id; no new_title).
+- "response": the author reports doing a Stretch, with substance.
+- "checkin": a short claim of having done it ("Done!", "Completed my stretch ✅").
+- "reflection": what the author learned or felt from doing a Stretch.
+- "other": anything else (logistics, encouragement, questions, jokes, cheering someone else on).
 
-Reply with JSON only: {"kind": "...", "stretch": "<slug from the list, or null>", "stretch_guess": "<a short title if it's a Stretch not in the list, else null>", "confidence": <0..1>}`;
-  const user = `From: ${c.author}\nDate: ${c.date}\nHas photo/video: ${c.hasMedia ? "yes" : "no"}${c.replyToKind ? `\nReplying to a ${c.replyToKind} post${c.replyToStretch ? ` about "${c.replyToStretch}"` : ""}` : ""}\nMessage:\n${text.slice(0, 3000)}`;
+completes = true only if the post shows that ITS AUTHOR did a Stretch (response, checkin, or a reflection that makes clear they did it). Cheering for someone else, asking about the Stretch, or saying they will do it later is not completion.
+stretch_id: the listed Stretch the post is about. If unclear and one Stretch is clearly the current one, use the most recent.
+If this is a new announcement, also give due_at: the deadline as ISO 8601 with offset in ${TIMEZONE}, worked out from the post's date, or null.
 
+Reply with JSON only: {"kind": "...", "stretch_id": <id or null>, "new_title": <string or null>, "due_text": <string or null>, "due_at": <string or null>, "completes": <true|false>, "confidence": <0..1>, "note": "<one short reason>"}`;
+  const user = `Posted by: ${c.author}\nPosted at: ${c.date}\nHas photo/video: ${c.hasMedia ? "yes" : "no"}${c.replyTo ? `\nIt replies to a ${c.replyTo.kind} post${c.replyTo.stretchId ? ` about Stretch [${c.replyTo.stretchId}]` : ""}` : ""}\nPost:\n${text.slice(0, 3500)}`;
+
+  let raw = "";
   try {
     const out: any = await env.AI.run(MODEL as any, {
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      max_tokens: 160,
+      max_tokens: 220,
       temperature: 0,
     } as any);
-    const raw = typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? out);
-    const json = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
-    const kind = (KINDS as readonly string[]).includes(json.kind) ? (json.kind as PostKind) : "other";
-    const stretch = json.stretch && STRETCHES[json.stretch] ? String(json.stretch) : null;
-    const confidence = Math.max(0, Math.min(1, Number(json.confidence) || 0));
-    return {
-      kind: kind !== "other" && confidence < 0.5 ? "other" : kind,
-      stretch,
-      stretch_guess: stretch ? null : json.stretch_guess ? String(json.stretch_guess).slice(0, 120) : null,
-      confidence,
-      by: "ai",
-    };
-  } catch {
-    // If the model is unavailable, keep long posts that mention a known Stretch by name.
-    const hit = Object.entries(STRETCHES).find(([, s]) => text.toLowerCase().includes(s.title.toLowerCase().replace(/ stretch$/, "").slice(0, 24)));
-    return hit
-      ? { kind: "response", stretch: hit[0], stretch_guess: null, confidence: 0.5, by: "rule" }
-      : { kind: "other", stretch: null, stretch_guess: null, confidence: 0.3, by: "rule" };
+    raw = typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? out);
+  } catch (e: any) {
+    console.error("judge: model call failed", e?.message ?? e);
+    return none("rule", 0);
   }
+  let j: any;
+  try {
+    j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+  } catch {
+    return none("ai", 0);
+  }
+  const kind: PostKind | "other" = (KINDS as readonly string[]).includes(j.kind) ? j.kind : "other";
+  const confidence = Math.max(0, Math.min(1, Number(j.confidence) || 0));
+  if (kind === "other" || confidence < 0.5) return { ...none("ai", confidence), note: j.note ? String(j.note).slice(0, 200) : null };
+  const known = c.open.find((s) => s.id === Number(j.stretch_id));
+  const newStretch =
+    kind === "announcement" && !known && j.new_title
+      ? {
+          title: String(j.new_title).slice(0, 120),
+          due_text: j.due_text ? String(j.due_text).slice(0, 120) : null,
+          due_at: j.due_at && !Number.isNaN(Date.parse(j.due_at)) ? new Date(j.due_at).toISOString() : null,
+        }
+      : null;
+  return {
+    kind,
+    stretchId: known?.id ?? (kind !== "announcement" ? c.replyTo?.stretchId ?? c.open[0]?.id ?? null : null),
+    newStretch,
+    completes: kind !== "announcement" && j.completes === true,
+    confidence,
+    note: j.note ? String(j.note).slice(0, 200) : null,
+    by: "ai",
+  };
+}
+
+/** Back-compat for classify_preview: judge against the class's current Stretches. */
+export async function classify(env: Env, c: { text: string; hasMedia: boolean; author: string; date: string; chatId?: number }): Promise<Judgment> {
+  return judge(env, { ...c, open: c.chatId ? await openStretches(env, c.chatId, c.date) : [] });
+}
+
+/** The Stretches announced in this group in the 30 days before a moment, newest first. */
+export async function openStretches(env: Env, chatId: number, at: string): Promise<OpenStretch[]> {
+  const since = new Date(Date.parse(at) - 30 * 86400e3).toISOString();
+  return (
+    await env.DB.prepare(
+      "SELECT id, title, announced_at, due_text FROM class_stretches WHERE chat_id = ? AND announced_at <= ? AND announced_at >= ? ORDER BY announced_at DESC LIMIT 8",
+    )
+      .bind(chatId, at, since)
+      .all<OpenStretch>()
+  ).results;
+}
+
+/** A Stretch in the repo's catalog whose title matches, so private responses line up. */
+function catalogFor(title: string): string | null {
+  const words = (t: string) => new Set(t.toLowerCase().replace(/stretch/g, "").match(/[a-z]{3,}/g) ?? []);
+  const w = words(title);
+  let best: [string | null, number] = [null, 0];
+  for (const [slug, s] of Object.entries(STRETCHES)) {
+    const c = words(s.title);
+    const overlap = [...w].filter((x) => c.has(x)).length / Math.max(1, Math.min(w.size, c.size));
+    if (overlap > best[1]) best = [slug, overlap];
+  }
+  return best[1] >= 0.6 ? best[0] : null;
 }
 
 // ---------------------------------------------------------------- the archive
@@ -156,6 +215,9 @@ export interface StretchPost {
   classified_by: string;
   confidence: number | null;
   level: string;
+  class_stretch_id: number | null;
+  completes: number;
+  note: string | null;
 }
 
 async function postByMessage(env: Env, chatId: number, messageId: number): Promise<StretchPost | null> {
@@ -210,6 +272,16 @@ export interface IncomingMessage {
 /** Classify one group message and archive it if it's about a Stretch. Returns the post id, or null. */
 export async function ingest(env: Env, m: IncomingMessage): Promise<number | null> {
   const circleId = await groupCircle(env, m.chatId);
+  // The roster: everyone who posts here, so "not completed" can be counted.
+  if (m.tgUserId) {
+    await env.DB.prepare(
+      `INSERT INTO telegram_members (chat_id, tg_user_id, name, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(chat_id, tg_user_id) DO UPDATE SET name = excluded.name,
+         first_seen = MIN(first_seen, excluded.first_seen), last_seen = MAX(last_seen, excluded.last_seen)`,
+    )
+      .bind(m.chatId, m.tgUserId, m.author, m.postedAt, m.postedAt)
+      .run();
+  }
 
   // Media without words: attach it to the post it belongs with (same album, or
   // the same author's Stretch post in the last 15 minutes); otherwise hold it
@@ -236,15 +308,15 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
   }
 
   const parent = m.replyTo ? await postByMessage(env, m.chatId, m.replyTo) : null;
-  const c = await classify(env, {
+  const j = await judge(env, {
     text: m.text,
     hasMedia: m.media.length > 0,
-    replyToKind: parent?.kind ?? null,
-    replyToStretch: parent ? parent.stretch : undefined,
     author: m.author,
     date: m.postedAt,
+    open: await openStretches(env, m.chatId, m.postedAt),
+    replyTo: parent ? { kind: parent.kind, stretchId: parent.class_stretch_id } : null,
   });
-  if (c.kind === "other") return null;
+  if (j.kind === "other") return null;
 
   let media = m.media;
   if (m.mediaGroupId) {
@@ -255,10 +327,30 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
       await env.OAUTH_KV.delete(key);
     }
   }
+
+  // A new Stretch: add it to the class's list, so later posts can complete it.
+  let stretchId = j.stretchId;
+  let catalog: string | null = null;
+  if (j.newStretch) {
+    catalog = catalogFor(j.newStretch.title);
+    const created = await env.DB.prepare(
+      `INSERT INTO class_stretches (chat_id, circle_id, title, catalog, announced_at, due_text, due_at, found_by) VALUES (?, ?, ?, ?, ?, ?, ?, 'ai') RETURNING id`,
+    )
+      .bind(m.chatId, circleId, j.newStretch.title, catalog, m.postedAt, j.newStretch.due_text, j.newStretch.due_at)
+      .first<{ id: number }>();
+    stretchId = created?.id ?? null;
+  } else if (stretchId) {
+    catalog = (await env.DB.prepare("SELECT catalog FROM class_stretches WHERE id = ?").bind(stretchId).first<{ catalog: string | null }>())?.catalog ?? null;
+  }
+  // Whoever announces Stretches is staff or a coach, not a participant to count.
+  if (j.kind === "announcement" && m.tgUserId) {
+    await env.DB.prepare("UPDATE telegram_members SET role = 'staff' WHERE chat_id = ? AND tg_user_id = ? AND role = 'participant'").bind(m.chatId, m.tgUserId).run();
+  }
+
   const r = await env.DB.prepare(
     `INSERT INTO stretch_posts (chat_id, message_id, thread_id, circle_id, tg_user_id, author_name, stretch, stretch_guess, kind, text, media,
-       media_group_id, reply_to, posted_at, classified_by, confidence)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       media_group_id, reply_to, posted_at, classified_by, confidence, class_stretch_id, completes, note)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(chat_id, message_id) DO UPDATE SET text = excluded.text, media = COALESCE(excluded.media, stretch_posts.media)
      RETURNING id`,
   )
@@ -269,18 +361,24 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
       circleId,
       m.tgUserId,
       m.author,
-      c.stretch ?? parent?.stretch ?? null,
-      c.stretch_guess,
-      c.kind,
+      catalog,
+      j.newStretch?.title ?? null,
+      j.kind,
       m.text,
       media.length ? JSON.stringify(media) : null,
       m.mediaGroupId,
       m.replyTo,
       m.postedAt,
-      m.source === "import" ? "import" : c.by,
-      c.confidence,
+      m.source === "import" ? `import:${j.by}` : j.by,
+      j.confidence,
+      stretchId,
+      j.completes ? 1 : 0,
+      j.note,
     )
     .first<{ id: number }>();
+  if (j.newStretch && stretchId && r) {
+    await env.DB.prepare("UPDATE class_stretches SET announcement_id = ? WHERE id = ?").bind(r.id, stretchId).run();
+  }
   return r?.id ?? null;
 }
 

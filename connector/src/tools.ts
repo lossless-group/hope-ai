@@ -360,6 +360,54 @@ export const TOOLS: Tool[] = [
     inputSchema: obj({ confirm: { type: "string", description: 'Must be exactly "delete everything".' } }, ["confirm"]),
   },
   {
+    name: "class_stretches",
+    description:
+      "The Stretches the class has been given, as found in its Telegram Stretch group (from the announcement posts), with id, when announced, the deadline, and how many participants completed each.",
+    inputSchema: obj({ circle: { type: "string", description: "Class slug; omit for the member's class." } }),
+    readOnly: true,
+  },
+  {
+    name: "stretch_scoreboard",
+    description:
+      'For accountability captains, coaches and admins: who completed each Stretch and who hasn\'t yet. With stretch_id: one Stretch: each completion with when it was posted (on time or late against the deadline) and its post, then the participants with no completion. Without: every participant\'s completions across all Stretches. format "post" gives a short summary for the captains to share with the class (counts and names of who completed; not who hasn\'t, unless include_missing).',
+    inputSchema: obj({
+      stretch_id: { type: "number" },
+      circle: { type: "string" },
+      format: { type: "string", enum: ["detail", "post"] },
+      include_missing: { type: "boolean", description: 'For format "post": also name who hasn\'t completed it yet.' },
+    }),
+    readOnly: true,
+  },
+  {
+    name: "fix_completion",
+    description: "Captains/coaches/admins: correct the AI's judgment of one post: whether it completes a Stretch, and which one.",
+    inputSchema: obj({ post_id: { type: "number" }, completes: { type: "boolean" }, stretch_id: { type: "number" } }, ["post_id"]),
+  },
+  {
+    name: "fix_class_stretch",
+    description:
+      "Captains/coaches/admins: correct a found Stretch: rename it, set its deadline (ISO date-time), merge it into another (when one Stretch was found twice), or delete it (when an announcement wasn't really a Stretch).",
+    inputSchema: obj(
+      {
+        stretch_id: { type: "number" },
+        title: { type: "string" },
+        due_at: { type: "string" },
+        merge_into: { type: "number" },
+        delete: { type: "boolean" },
+      },
+      ["stretch_id"],
+    ),
+  },
+  {
+    name: "set_roster_role",
+    description:
+      'Captains/coaches/admins: who counts. Everyone who posts in the Stretch group is on the roster as a "participant" (counted for completion) until set to "coach", "staff", or "exclude". People who announce a Stretch are marked staff automatically.',
+    inputSchema: obj(
+      { name: { type: "string", description: "Their Telegram name as the scoreboard shows it." }, role: { type: "string", enum: ["participant", "coach", "staff", "exclude"] }, circle: { type: "string" } },
+      ["name", "role"],
+    ),
+  },
+  {
     name: "link_telegram",
     description:
       "A one-time link (valid an hour) that ties the member's Telegram account to Hope AI. After they open it and press Start, their Stretch posts in the class group show up under their account (my_stretch_posts) and they can pull them into private responses.",
@@ -438,8 +486,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "add_to_circle",
-    description: "Admin: add a member to a circle, as member or coach.",
-    inputSchema: obj({ circle: { type: "string" }, handle: { type: "string" }, role: { type: "string", enum: ["member", "coach"] } }, ["circle", "handle"]),
+    description: "Admin: add a member to a circle, as member, coach, or (in a class) accountability captain.",
+    inputSchema: obj({ circle: { type: "string" }, handle: { type: "string" }, role: { type: "string", enum: ["member", "coach", "captain"] } }, ["circle", "handle"]),
     admin: true,
   },
   {
@@ -858,6 +906,134 @@ export const HANDLERS: Record<string, Handler> = {
     return `Deleted ${me.name}'s account and everything in it. Nothing is kept. The connector won't work for this account any more; remove it from your assistant's connectors.`;
   },
 
+  async class_stretches(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    if (!chatIds.length) return `${circle.name} has no Telegram Stretch group connected yet.`;
+    const rows = await stretchesWithCounts(env, chatIds);
+    const roster = await participants(env, chatIds);
+    if (!rows.length) return `No Stretches found in ${circle.name}'s Stretch group yet.`;
+    return `${circle.name} · ${rows.length} Stretches · ${roster.length} participants\n\n${rows
+      .map((s) => `[${s.id}] ${s.title} · announced ${s.announced_at.slice(0, 10)}${s.due_text ? ` · due ${s.due_text}` : ""} · ${s.done} of ${roster.length} completed`)
+      .join("\n")}`;
+  },
+
+  async stretch_scoreboard(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    const roster = await participants(env, chatIds);
+    if (!chatIds.length || !roster.length) return `Nothing to count yet in ${circle.name}.`;
+    const completions = (
+      await env.DB.prepare(
+        `SELECT p.id, p.tg_user_id, p.author_name, p.posted_at, p.class_stretch_id, p.kind, p.note FROM stretch_posts p
+         WHERE p.completes = 1 AND p.chat_id IN (${chatIds.map(() => "?").join(",")}) ORDER BY p.posted_at`,
+      )
+        .bind(...chatIds)
+        .all<{ id: number; tg_user_id: number; author_name: string; posted_at: string; class_stretch_id: number; kind: string; note: string | null }>()
+    ).results;
+
+    if (a.stretch_id) {
+      const s = await env.DB.prepare("SELECT * FROM class_stretches WHERE id = ?").bind(Number(a.stretch_id)).first<any>();
+      if (!s || !chatIds.includes(s.chat_id)) throw new Error(`No Stretch ${a.stretch_id} in ${circle.name}. See class_stretches.`);
+      const first = new Map<number, (typeof completions)[number]>();
+      for (const c of completions) if (c.class_stretch_id === s.id && !first.has(c.tg_user_id)) first.set(c.tg_user_id, c);
+      const done = roster.filter((p) => first.has(p.tg_user_id));
+      const missing = roster.filter((p) => !first.has(p.tg_user_id));
+      const when = (iso: string) => {
+        const t = new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        return s.due_at ? `${t}${iso <= s.due_at ? " (on time)" : " (late)"}` : t;
+      };
+      if (a.format === "post") {
+        const lines = [
+          `📣 ${s.title}: ${done.length} of ${roster.length} completed${s.due_text ? ` (due ${s.due_text})` : ""}.`,
+          done.length ? `🙌 ${done.map((p) => p.name).join(", ")}` : "",
+          a.include_missing && missing.length ? `Still to go: ${missing.map((p) => p.name).join(", ")}` : "",
+        ];
+        return lines.filter(Boolean).join("\n");
+      }
+      return [
+        `[${s.id}] ${s.title} · announced ${s.announced_at.slice(0, 10)}${s.due_text ? ` · due ${s.due_text}` : ""}${s.due_at ? ` (${s.due_at})` : " (deadline not set: fix_class_stretch due_at)"}`,
+        `${done.length} of ${roster.length} participants completed it.`,
+        "",
+        "Completed:",
+        ...done.map((p) => {
+          const c = first.get(p.tg_user_id)!;
+          return `  ${p.name} · ${when(c.posted_at)} · post #${c.id} (${c.kind}${c.note ? `: ${c.note}` : ""})`;
+        }),
+        "",
+        "No completion found:",
+        ...missing.map((p) => `  ${p.name}`),
+        "",
+        "Wrong? fix_completion (a post), set_roster_role (who counts), fix_class_stretch (the Stretch).",
+      ].join("\n");
+    }
+
+    const stretches = await stretchesWithCounts(env, chatIds);
+    const by = new Map<number, Set<number>>();
+    for (const c of completions) {
+      if (!c.class_stretch_id) continue;
+      if (!by.has(c.tg_user_id)) by.set(c.tg_user_id, new Set());
+      by.get(c.tg_user_id)!.add(c.class_stretch_id);
+    }
+    const rows = roster
+      .map((p) => ({ p, n: by.get(p.tg_user_id)?.size ?? 0, which: by.get(p.tg_user_id) ?? new Set<number>() }))
+      .sort((x, y) => y.n - x.n || x.p.name.localeCompare(y.p.name));
+    return [
+      `${circle.name} · ${stretches.length} Stretches · ${roster.length} participants`,
+      `Stretches: ${stretches.map((s) => `[${s.id}] ${s.title} (${s.done}/${roster.length})`).join("; ")}`,
+      "",
+      ...rows.map(({ p, n, which }) => `  ${p.name}: ${n} of ${stretches.length}${n ? ` · ${[...which].sort((a, b) => a - b).map((i) => `[${i}]`).join(" ")}` : ""}`),
+    ].join("\n");
+  },
+
+  async fix_completion(a, env, me) {
+    const p = await env.DB.prepare("SELECT id, circle_id, chat_id FROM stretch_posts WHERE id = ?").bind(Number(a.post_id)).first<{ id: number; circle_id: string | null; chat_id: number }>();
+    if (!p?.circle_id) throw new Error(`No post ${a.post_id} in a class archive.`);
+    await mustSteward(env, me, p.circle_id);
+    if (a.stretch_id !== undefined) {
+      const s = await env.DB.prepare("SELECT id FROM class_stretches WHERE id = ? AND chat_id = ?").bind(Number(a.stretch_id), p.chat_id).first();
+      if (!s) throw new Error(`No Stretch ${a.stretch_id} in this group.`);
+    }
+    await env.DB.prepare(
+      "UPDATE stretch_posts SET completes = COALESCE(?, completes), class_stretch_id = COALESCE(?, class_stretch_id), classified_by = 'manual', note = 'set by ' || ? WHERE id = ?",
+    )
+      .bind(a.completes === undefined ? null : a.completes ? 1 : 0, a.stretch_id ?? null, me.name, p.id)
+      .run();
+    return `Post #${p.id} updated.`;
+  },
+
+  async fix_class_stretch(a, env, me) {
+    const s = await env.DB.prepare("SELECT id, circle_id, chat_id FROM class_stretches WHERE id = ?").bind(Number(a.stretch_id)).first<{ id: number; circle_id: string | null; chat_id: number }>();
+    if (!s?.circle_id) throw new Error(`No Stretch ${a.stretch_id} in a class.`);
+    await mustSteward(env, me, s.circle_id);
+    if (a.delete) {
+      await env.DB.prepare("UPDATE stretch_posts SET class_stretch_id = NULL, completes = 0 WHERE class_stretch_id = ?").bind(s.id).run();
+      await env.DB.prepare("DELETE FROM class_stretches WHERE id = ?").bind(s.id).run();
+      return `Deleted Stretch ${s.id}; its posts are no longer counted as completions.`;
+    }
+    if (a.merge_into) {
+      const into = await env.DB.prepare("SELECT id FROM class_stretches WHERE id = ? AND chat_id = ?").bind(Number(a.merge_into), s.chat_id).first();
+      if (!into) throw new Error(`No Stretch ${a.merge_into} in this group.`);
+      await env.DB.prepare("UPDATE stretch_posts SET class_stretch_id = ? WHERE class_stretch_id = ?").bind(Number(a.merge_into), s.id).run();
+      await env.DB.prepare("DELETE FROM class_stretches WHERE id = ?").bind(s.id).run();
+      return `Merged Stretch ${s.id} into ${a.merge_into}.`;
+    }
+    if (a.due_at && Number.isNaN(Date.parse(a.due_at))) throw new Error("due_at must be a date-time, e.g. 2026-12-01T16:44:00-08:00.");
+    await env.DB.prepare("UPDATE class_stretches SET title = COALESCE(?, title), due_at = COALESCE(?, due_at), found_by = 'manual' WHERE id = ?")
+      .bind(a.title ?? null, a.due_at ? new Date(a.due_at).toISOString() : null, s.id)
+      .run();
+    return `Stretch ${s.id} updated.`;
+  },
+
+  async set_roster_role(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    const r = await env.DB.prepare(`UPDATE telegram_members SET role = ? WHERE name = ? AND chat_id IN (${chatIds.map(() => "?").join(",")})`)
+      .bind(String(a.role), String(a.name), ...chatIds)
+      .run();
+    if (!r.meta.changes) throw new Error(`No one named "${a.name}" on ${circle.name}'s roster. stretch_scoreboard shows the names.`);
+    return `${a.name} is now ${a.role}${a.role === "participant" ? " (counted)" : " (not counted)"}.`;
+  },
+
   async link_telegram(_a, env, me) {
     const bot = await botInfo(env);
     const token = await linkToken(env, me.id);
@@ -1010,8 +1186,9 @@ export const HANDLERS: Record<string, Handler> = {
     if (!c) throw new Error(`No circle "${a.circle}".`);
     const m = await memberByHandle(env, String(a.handle));
     if (!m) throw new Error(`No member @${a.handle}.`);
-    await addToCircle(env, c.id, m.id, a.role === "coach" ? "coach" : "member");
-    return `Added ${m.name} to ${c.name}${a.role === "coach" ? " as coach" : ""}.`;
+    const role = a.role === "coach" || a.role === "captain" ? a.role : "member";
+    await addToCircle(env, c.id, m.id, role);
+    return `Added ${m.name} to ${c.name}${role !== "member" ? ` as ${role}` : ""}.`;
   },
 
   async remove_from_circle(a, env) {
@@ -1026,10 +1203,53 @@ export const HANDLERS: Record<string, Handler> = {
 
 // ---------------------------------------------------------------- helpers
 
+/** The member's class circle (or the one named) and its Stretch groups. */
+async function classGroups(env: Env, me: Member, slug?: unknown) {
+  const mine = await circlesOf(env, me.id);
+  const circle = slug ? await circleBySlug(env, String(slug)) : mine.find((c) => c.kind === "class") ?? null;
+  if (!circle) throw new Error(slug ? `No circle "${slug}".` : "You're not in a class yet.");
+  if (!mine.some((c) => c.id === circle.id) && me.role !== "admin") throw new Error(`You're not in ${circle.name}.`);
+  const chatIds = (
+    await env.DB.prepare("SELECT chat_id FROM telegram_groups WHERE circle_id = ? AND purpose = 'stretches'").bind(circle.id).all<{ chat_id: number }>()
+  ).results.map((r) => r.chat_id);
+  return { circle, chatIds };
+}
+
+/** Accountability captains, coaches of the class, and admins steward the count. */
+async function mustSteward(env: Env, me: Member, circleId: string): Promise<void> {
+  if (me.role === "admin") return;
+  const r = await env.DB.prepare("SELECT role FROM memberships WHERE circle_id = ? AND member_id = ?").bind(circleId, me.id).first<{ role: string }>();
+  if (r?.role !== "captain" && r?.role !== "coach") throw new Error("Only the class's accountability captains, coaches and admins can see or change the count.");
+}
+
+async function participants(env: Env, chatIds: number[]): Promise<{ tg_user_id: number; name: string }[]> {
+  if (!chatIds.length) return [];
+  return (
+    await env.DB.prepare(
+      `SELECT tg_user_id, MAX(name) AS name FROM telegram_members WHERE role = 'participant' AND chat_id IN (${chatIds.map(() => "?").join(",")}) GROUP BY tg_user_id ORDER BY name`,
+    )
+      .bind(...chatIds)
+      .all<{ tg_user_id: number; name: string }>()
+  ).results;
+}
+
+async function stretchesWithCounts(env: Env, chatIds: number[]) {
+  return (
+    await env.DB.prepare(
+      `SELECT s.id, s.title, s.announced_at, s.due_text, s.due_at,
+         (SELECT count(DISTINCT p.tg_user_id) FROM stretch_posts p JOIN telegram_members t ON t.chat_id = p.chat_id AND t.tg_user_id = p.tg_user_id AND t.role = 'participant'
+          WHERE p.class_stretch_id = s.id AND p.completes = 1) AS done
+       FROM class_stretches s WHERE s.chat_id IN (${chatIds.map(() => "?").join(",")}) ORDER BY s.announced_at`,
+    )
+      .bind(...chatIds)
+      .all<{ id: number; title: string; announced_at: string; due_text: string | null; due_at: string | null; done: number }>()
+  ).results;
+}
+
 function postLine(p: StretchPost): string {
   const media = p.media ? ` [${JSON.parse(p.media).map((m: any) => m.type).join(", ")}]` : "";
-  const what = p.stretch ? STRETCHES[p.stretch]?.title ?? p.stretch : p.stretch_guess ? `${p.stretch_guess} (not in the Stretch list yet)` : "Stretch not identified";
-  return `#${p.id} · ${p.posted_at.slice(0, 16).replace("T", " ")} · ${p.author_name ?? "Someone"} · ${p.kind} · ${what}${media}\n${(p.text ?? "").trim()}`;
+  const what = p.class_stretch_id ? `Stretch [${p.class_stretch_id}]` : p.stretch ? STRETCHES[p.stretch]?.title ?? p.stretch : p.stretch_guess ?? "Stretch not identified";
+  return `#${p.id} · ${p.posted_at.slice(0, 16).replace("T", " ")} · ${p.author_name ?? "Someone"} · ${p.kind}${p.completes ? " ✓ completion" : ""} · ${what}${media}\n${(p.text ?? "").trim()}`;
 }
 
 async function ownPost(env: Env, me: Member, id: number): Promise<StretchPost> {
