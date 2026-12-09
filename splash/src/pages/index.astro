@@ -4,6 +4,8 @@ import { STATIC_SEO, REPO_URL, SKILL_ZIP } from '@lib/seo';
 
 const base = import.meta.env.BASE_URL;
 
+const CONNECTOR_URL = 'https://hope-ai.lossless-group.workers.dev/mcp';
+
 const SKILL_RAW =
   'https://raw.githubusercontent.com/lossless-group/hope-ai/main/context-v/agent-skills/personal-strategic-plan/SKILL.md';
 
@@ -85,6 +87,20 @@ const inside = [
     body: 'Your plan, your logs, and your Sunday answers live in one folder. Claude, ChatGPT, or a text editor all work from it, whether that’s a connected folder, a Project, or a single chat.',
     stamp: 'new',
     file: 'references/PSP-Folder-and-Modes.md',
+  },
+  {
+    day: '09',
+    title: 'Stretches, kept private',
+    body: 'The program’s homework, word for word, so Claude can walk you through it. Your answers name the people you called, so they stay with you, never on this site.',
+    stamp: 'new',
+    file: 'stretches/README.md',
+  },
+  {
+    day: '10',
+    title: 'A connector, if you want one',
+    body: 'Optional. Log from your phone, open a live dashboard, and share the goals you choose with your coach or group. Private by default; export or delete any time.',
+    stamp: 'new',
+    file: 'connector/README.md',
   },
 ];
 
@@ -217,6 +233,63 @@ const deload = new Set([8, 12]);
       </div>
     </section>
 
+    <!-- ─── Where your plan lives ────────────────────────────────────── -->
+    <section class="section" id="where">
+      <div class="container">
+        <p class="folio" data-num="ANY DAY">where your plan lives</p>
+        <h2 class="section__title">One chat is enough. <em>The rest is your call.</em></h2>
+        <p class="section__lede">
+          Most people keep their whole PSP in a single conversation with Claude, and nothing is
+          stored anywhere else. If you'd rather log from your phone or let your coach see your
+          week without forwarding anything, there's an optional connector. You choose what goes
+          where.
+        </p>
+
+        <div class="ways">
+          <article class="card">
+            <header class="card__head">
+              <h3>Just the chat</h3>
+              <span class="stamp">default</span>
+            </header>
+            <ul class="facts">
+              <li><strong>Where it's kept:</strong> in your chat or Claude Project, and in any files you save. Nowhere else.</li>
+              <li><strong>What you get:</strong> drafting, daily check-ins, your weekly scores, a dashboard Claude draws for you, and your Sunday form.</li>
+              <li><strong>What it asks of you:</strong> stay in the same chat or Project, or download your latest files and attach them to a new chat. Claude reminds you each Sunday.</li>
+              <li><strong>Sharing:</strong> only what you copy and send yourself.</li>
+            </ul>
+            <p class="card__note">Start with the message at the top of this page. No account needed.</p>
+          </article>
+
+          <article class="card">
+            <header class="card__head">
+              <h3>Add the Hope AI connector</h3>
+              <span class="stamp" data-ink="warm">optional</span>
+            </header>
+            <ul class="facts">
+              <li><strong>Where it's kept:</strong> on a server Lossless runs on Cloudflare, so any chat on any device picks up where you left off.</li>
+              <li><strong>What you get:</strong> "log today" from your phone, a live dashboard link, and goals or Stretch answers you can share with your coach, power group or team.</li>
+              <li><strong>Private by default:</strong> each goal starts visible only to you and your coach, and each Stretch answer only to you. Daily notes are never shared.</li>
+              <li><strong>Leave any time:</strong> say "export my data" for your files, then "delete my data" to remove everything.</li>
+            </ul>
+            <div class="copyline" data-copy-root>
+              <code data-copy-text>{CONNECTOR_URL}</code>
+              <button class="btn btn-sm" type="button" data-copy><span data-copy-label>Copy URL</span></button>
+            </div>
+            <ol class="steps">
+              <li>In Claude, open <strong>Settings → Connectors → Add custom connector</strong>, name it <em>Hope AI</em>, paste the URL, and press <strong>Connect</strong>.</li>
+              <li>Sign in with your access code, or the cohort code and your name the first time.</li>
+              <li>Say <em>"Set up my PSP in Hope AI"</em> and paste your plan.</li>
+            </ol>
+            <p class="card__note">
+              Once it's connected on the web or desktop, it works in the Claude phone app too.
+              ChatGPT can connect it as a developer-mode connector on plans that allow it.{' '}
+              <a href="https://hope-ai.lossless-group.workers.dev/" target="_blank" rel="noopener">More on the connector →</a>
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ─── Inside ───────────────────────────────────────────────────── -->
     <section class="section" id="inside">
       <div class="container">
@@ -314,7 +387,7 @@ const deload = new Set([8, 12]);
       const label = btn.querySelector('[data-copy-label]');
       if (!label) return;
       const was = label.textContent;
-      label.textContent = 'Copied. Now paste it into Claude.';
+      label.textContent = btn.closest('.copyline') ? 'Copied' : 'Copied. Now paste it into Claude.';
       setTimeout(() => (label.textContent = was), 2600);
     };
     const copy = async (text, btn) => {
@@ -544,6 +617,26 @@ const deload = new Set([8, 12]);
     background: var(--color-accent);
   }
   .btn-sm { padding: 8px 16px; font-size: 0.86rem; }
+
+  .facts { display: grid; gap: var(--space-3); line-height: 1.6; }
+  .facts li { color: var(--color-text-soft); }
+  .facts strong { color: var(--color-text); }
+  .copyline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-5) 0;
+  }
+  .copyline code {
+    font-family: var(--font__mono);
+    font-size: 0.8rem;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border-strong);
+    word-break: break-all;
+  }
 
   .cards {
     display: grid;

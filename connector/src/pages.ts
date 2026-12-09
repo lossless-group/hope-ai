@@ -62,7 +62,9 @@ export function landingPage(connector: string, joinOpen: boolean): string {
 <p>In ChatGPT, open <b>Settings → Apps &amp; Connectors</b>, turn on developer mode under <b>Advanced</b>, then <b>Create</b> a connector with the URL above and OAuth sign-in. Connector support varies by plan; if yours doesn't offer it, use the skill and files instead (see the <a href="https://lossless-group.github.io/hope-ai/">Hope AI site</a>).</p>
 <h2>Then say</h2>
 <ul><li>"Set up my PSP in Hope AI" (paste your plan)</li><li>"Log today: morning move yes, two chunks, no carbs"</li><li>"How's my week?" · "Show my progress" · "Am I on track for Day 30?"</li><li>"Help me with my Sunday form"</li><li>"Share my career goal with my power group"</li></ul>
-<p class="small">Your data stays private by default: each goal starts visible only to you and your coach. You can export everything at any time ("export my data"). No access code? Ask your program admin.</p>`,
+<h2>Do you need this?</h2>
+<p>Not to do the program. Most people keep their whole PSP in one chat with the <a href="https://lossless-group.github.io/hope-ai/">Hope AI skill</a>, with nothing stored anywhere else. The connector is for people who want to log from their phone without carrying files between chats, open a live dashboard, or share chosen goals with their coach, power group or team.</p>
+<p class="small">If you connect, your plan, logs and Stretch responses are stored on a server Lossless runs on Cloudflare. Each goal starts visible only to you and your coach, and each Stretch response only to you. You can export everything ("export my data") or delete it all ("delete my data") at any time. No access code? Ask your program admin.</p>`,
   );
 }
 

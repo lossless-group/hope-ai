@@ -22,7 +22,7 @@ repo root (on GitHub). If you can't read a bundled file, fetch it from
 | `templates/psp-blank.md` | The program form, blank. The structure every plan follows. |
 | `references/goal-pacing.md` | **The scoring philosophy.** Leading vs. lagging indicators, pacing process goals to an outcome, layering habits. Read before drafting or tightening any goal. |
 | `templates/goal-block-scored.md` | The scored goal block (process goals, pacing, 30/60/90 outcome milestones), plus the "How I keep score" section. |
-| [[references/PSP-Folder-and-Modes.md]] | The member's one PSP folder, and how to work in each setup: an assistant that can write files, a Claude/ChatGPT Project, or a single chat. Read on first run. |
+| [[references/PSP-Folder-and-Modes.md]] | The member's one PSP folder, and how to work in each setup: an assistant that can write files, a Claude/ChatGPT Project, or a single chat (the default), plus the optional hosted Hope AI connector. Read on first run. |
 | [[references/Weekly-Cadence.md]] | The cohort's Sunday-to-Saturday clock and the Sunday session, step by step. |
 | [[references/Weekly-Form.md]] | Every question on the program's weekly form, and where each answer comes from. |
 | [[references/Dashboard-Dataviz.md]] | **Read before building any dashboard.** Guidelines for showing process habits and outcome progress, built around what works for the member; our recommended setup when they have no preference. |

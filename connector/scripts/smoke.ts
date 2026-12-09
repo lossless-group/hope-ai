@@ -99,6 +99,10 @@ if (!back.includes("Sample Hero")) { fails++; console.log("✗ undo didn't resto
 if (!(await call("export_my_data", {}, ana)).includes("private/stretches/")) { fails++; console.log("✗ export missing responses"); }
 
 await call("restart", { day_one: today }, ana);
+await call("delete_my_data", { confirm: "yes" }, coach, true);
+await call("delete_my_data", { confirm: "delete everything" }, coach);
+if ((await call("members", {}, admin)).includes("Casey")) { fails++; console.log("✗ deleted member still listed"); }
+await call("delete_my_data", { confirm: "delete everything" }, admin, true); // last admin
 await call("get_guide", {}, ana);
 
 // MCP layer: admin tools hidden from members.

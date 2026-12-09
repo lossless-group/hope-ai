@@ -22,6 +22,7 @@ import {
   LEVELS,
   addToCircle,
   allMembers,
+  deleteMember,
   getResponse,
   responsesOf,
   saveResponse,
@@ -346,6 +347,12 @@ export const TOOLS: Tool[] = [
     description: "Responses to a Stretch that other members have shared with you (through a circle you're both in), or, with circle, only those shared at that circle's level.",
     inputSchema: obj({ stretch: { type: "string" }, circle: { type: "string", description: "Optional circle slug." } }, ["stretch"]),
     readOnly: true,
+  },
+  {
+    name: "delete_my_data",
+    description:
+      'Permanently delete the member\'s account and everything in it: plan, logs, Stretch responses, sharing settings and history. It can\'t be undone. Offer export_my_data first, and only call this after the member has said yes to deleting; pass confirm: "delete everything".',
+    inputSchema: obj({ confirm: { type: "string", description: 'Must be exactly "delete everything".' } }, ["confirm"]),
   },
   // ---- admin
   {
@@ -752,6 +759,16 @@ export const HANDLERS: Record<string, Handler> = {
       out.push(`## ${p.name} (@${p.handle})\n\n${r.body}`);
     }
     return out.length ? `Responses to ${STRETCHES[slug].title} shared with you:\n\n${out.join("\n\n")}` : `No one has shared a response to ${STRETCHES[slug].title} with you${a.circle ? " in that circle" : ""} yet.`;
+  },
+
+  async delete_my_data(a, env, me) {
+    if (a.confirm !== "delete everything") throw new Error('Not deleted. Confirm with the member, then pass confirm: "delete everything".');
+    if (me.role === "admin") {
+      const admins = (await allMembers(env)).filter((m) => m.role === "admin");
+      if (admins.length === 1) throw new Error("You're the only admin. Make someone else an admin first (invite with admin: true), then delete.");
+    }
+    await deleteMember(env, me.id);
+    return `Deleted ${me.name}'s account and everything in it. Nothing is kept. The connector won't work for this account any more; remove it from your assistant's connectors.`;
   },
 
   // ---- admin

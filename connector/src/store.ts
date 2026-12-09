@@ -404,3 +404,12 @@ export async function setResponseLevel(env: Env, memberId: string, stretch: stri
   const r = await env.DB.prepare("UPDATE stretch_responses SET level = ? WHERE member_id = ? AND stretch = ?").bind(level, memberId, stretch).run();
   return (r.meta.changes ?? 0) > 0;
 }
+
+/** Remove a member and everything they stored. Their sign-in stops working at once. */
+export async function deleteMember(env: Env, memberId: string): Promise<void> {
+  await env.DB.batch(
+    ["stretch_responses", "week_logs", "plans", "visibility", "memberships", "history"]
+      .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE member_id = ?`).bind(memberId))
+      .concat(env.DB.prepare("DELETE FROM members WHERE id = ?").bind(memberId)),
+  );
+}
