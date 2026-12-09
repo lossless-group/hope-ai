@@ -127,8 +127,13 @@ const ANA_TG = 111, ADMIN_TG = 222, OUTSIDER_TG = 333;
 let mid = 1;
 const msg = (from: any, text: string, extra: any = {}) =>
   processUpdate(env, { message: { message_id: mid++, date: Math.floor(Date.now() / 1000), chat: { id: CHAT, type: "supergroup", title: "LV236" }, from, text, ...extra } });
-await processUpdate(env, { my_chat_member: { chat: { id: CHAT, type: "supergroup", title: "LV236" }, old_chat_member: { status: "left" }, new_chat_member: { status: "member" } } });
-if (!sent.some((x) => x.method === "sendMessage" && /archive bot/.test(x.body.text))) { fails++; console.log("✗ no intro posted on join"); }
+await processUpdate(env, { my_chat_member: { chat: { id: CHAT, type: "supergroup", title: "LV236 STRETCH LINE" }, old_chat_member: { status: "left" }, new_chat_member: { status: "member" } } });
+if (sent.some((x) => x.method === "sendMessage")) { fails++; console.log("✗ bot spoke in a group nobody enabled"); }
+// A group nobody enabled: nothing is read or kept, even Stretch-like posts.
+const OTHER = -1009999;
+await processUpdate(env, { message: { message_id: 1, date: Math.floor(Date.now() / 1000), chat: { id: OTHER, type: "supergroup", title: "Some other group" }, from: { id: 444, first_name: "Zed" }, text: "Called my hero today, a long story about what she told me." } });
+const otherKept = await env.DB.prepare("SELECT count(*) AS n FROM stretch_posts WHERE chat_id = ?").bind(OTHER).first<{ n: number }>();
+if (otherKept?.n) { fails++; console.log("✗ archived a post from a group with no purpose"); }
 // Link the admin and Ana through the private /start deep link.
 for (const [member, tgUser] of [[admin, user(ADMIN_TG, "Michael")], [ana, user(ANA_TG, "Ana")]] as const) {
   const token = await linkToken(env, member.id);
@@ -137,6 +142,7 @@ for (const [member, tgUser] of [[admin, user(ADMIN_TG, "Michael")], [ana, user(A
 await msg(user(OUTSIDER_TG, "Olive"), "/class lv236");
 if (!/Only a Hope AI admin/.test(sent[sent.length - 1].body.text)) { fails++; console.log("✗ non-admin could bind the group"); }
 await msg(user(ADMIN_TG, "Michael"), "/class lv236");
+if (!sent.some((x) => x.method === "sendMessage" && /archive bot/.test(x.body.text))) { fails++; console.log("✗ no intro posted when enabled"); }
 await msg(user(ANA_TG, "Ana"), "lol see you thursday");
 await msg(user(ANA_TG, "Ana"), "Anyone know where we're meeting for the session on Saturday morning, and what time?");
 const heroMsgId = mid;

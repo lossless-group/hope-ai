@@ -463,8 +463,12 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "bind_telegram_group",
-    description: "Admin: bind a Telegram group (chat_id from telegram_groups) to its class circle.",
-    inputSchema: obj({ chat_id: { type: "number" }, circle: { type: "string" } }, ["chat_id", "circle"]),
+    description:
+      'Admin: give a Telegram group (chat_id from telegram_groups) its purpose. "stretches": archive its Stretch posts for the class (e.g. LV236 STRETCH LINE). "linked": tie it to the class but read nothing (e.g. LV236 OFFICIAL TEAM LINE). "none": ignore it. Every group the bot is in is ignored until this is set.',
+    inputSchema: obj(
+      { chat_id: { type: "number" }, circle: { type: "string", description: "Class circle slug, e.g. lv236 (not needed for none)." }, purpose: { type: "string", enum: ["stretches", "linked", "none"] } },
+      ["chat_id"],
+    ),
     admin: true,
   },
   {
@@ -945,17 +949,18 @@ export const HANDLERS: Record<string, Handler> = {
   async telegram_groups(_a, env) {
     const rows = (
       await env.DB.prepare(
-        `SELECT g.chat_id, g.title, g.active, c.slug, (SELECT count(*) FROM stretch_posts p WHERE p.chat_id = g.chat_id) AS posts
+        `SELECT g.chat_id, g.title, g.active, g.purpose, c.slug, (SELECT count(*) FROM stretch_posts p WHERE p.chat_id = g.chat_id) AS posts
          FROM telegram_groups g LEFT JOIN circles c ON c.id = g.circle_id ORDER BY g.added_at`,
-      ).all<{ chat_id: number; title: string; active: number; slug: string | null; posts: number }>()
+      ).all<{ chat_id: number; title: string; active: number; purpose: string; slug: string | null; posts: number }>()
     ).results;
+    const what: Record<string, string> = { stretches: "Stretch archive on", linked: "linked, nothing read", none: "ignored (nothing read)" };
     return rows.length
-      ? rows.map((g) => `${g.title ?? "(untitled)"} · chat_id ${g.chat_id} · ${g.slug ? `class ${g.slug}` : "not bound to a class"} · ${g.posts} archived posts${g.active ? "" : " · bot removed"}`).join("\n")
+      ? rows.map((g) => `${g.title ?? "(untitled)"} · chat_id ${g.chat_id} · ${what[g.purpose] ?? g.purpose}${g.slug ? ` · class ${g.slug}` : ""} · ${g.posts} archived posts${g.active ? "" : " · bot removed"}`).join("\n")
       : "The bot isn't in any groups yet. Add it to the class group in Telegram.";
   },
 
   async bind_telegram_group(a, env) {
-    return bindGroup(env, Number(a.chat_id), String(a.circle));
+    return bindGroup(env, Number(a.chat_id), String(a.circle ?? ""), (a.purpose ?? "stretches") as any);
   },
 
   async refile_stretch_post(a, env) {

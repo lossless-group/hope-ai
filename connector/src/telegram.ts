@@ -1,7 +1,8 @@
-// Telegram: the class's group, read by a bot, archived for Stretches only.
+// Telegram: the class's Stretch group, read by a bot, archived for Stretches only.
 //
-// The bot reads every message in a class group it's been added to (privacy
-// mode off), keeps only the posts that are about a Stretch (an announcement, a
+// The bot ignores every group until an admin gives it a purpose. In a group
+// whose purpose is "stretches" (e.g. LV236 STRETCH LINE) it reads each
+// message (privacy mode off), keeps only the posts that are about a Stretch (an announcement, a
 // response, a check-in, a reflection), and drops the rest without storing it.
 // The archive belongs to the class: members of the class circle can read it,
 // and each author can narrow or delete their own posts. Members who link their
@@ -164,6 +165,14 @@ async function postByMessage(env: Env, chatId: number, messageId: number): Promi
 async function groupCircle(env: Env, chatId: number): Promise<string | null> {
   const g = await env.DB.prepare("SELECT circle_id FROM telegram_groups WHERE chat_id = ?").bind(chatId).first<{ circle_id: string | null }>();
   return g?.circle_id ?? null;
+}
+
+export const PURPOSES = ["stretches", "linked", "none"] as const;
+export type Purpose = (typeof PURPOSES)[number];
+
+async function groupPurpose(env: Env, chatId: number): Promise<Purpose> {
+  const g = await env.DB.prepare("SELECT purpose FROM telegram_groups WHERE chat_id = ? AND active = 1").bind(chatId).first<{ purpose: Purpose }>();
+  return g?.purpose ?? "none";
 }
 
 async function ensureGroup(env: Env, chat: any): Promise<void> {
@@ -342,7 +351,10 @@ export async function processUpdate(env: Env, update: any): Promise<void> {
     const status = mcm.new_chat_member?.status;
     if (status === "member" || status === "administrator") {
       await ensureGroup(env, mcm.chat);
-      if (!["member", "administrator"].includes(mcm.old_chat_member?.status)) await say(env, mcm.chat.id, INTRO);
+      // Silent until an admin enables it; then it introduces itself (bindGroup).
+      if (!["member", "administrator"].includes(mcm.old_chat_member?.status) && (await groupPurpose(env, mcm.chat.id)) === "stretches") {
+        await say(env, mcm.chat.id, INTRO);
+      }
     } else if (status === "left" || status === "kicked") {
       await env.DB.prepare("UPDATE telegram_groups SET active = 0 WHERE chat_id = ?").bind(mcm.chat.id).run();
     }
@@ -365,9 +377,11 @@ export async function processUpdate(env: Env, update: any): Promise<void> {
   }
   if (!["group", "supergroup"].includes(m.chat?.type)) return;
   await ensureGroup(env, m.chat);
+  const purpose = await groupPurpose(env, m.chat.id);
 
-  // Commands in the group.
+  // Commands in the group. Outside a Stretch group, only an admin's /class is answered.
   const cmd = text.match(/^\/(\w+)(?:@\w+)?\s*(.*)$/s);
+  if (cmd && purpose !== "stretches" && cmd[1] !== "class") return;
   if (cmd) {
     const [, name, arg] = cmd;
     if (name === "help" || name === "start") return void (await say(env, m.chat.id, HELP, m.message_id, m.message_thread_id));
@@ -383,10 +397,14 @@ export async function processUpdate(env: Env, update: any): Promise<void> {
       const memberId = await linkedMemberId(env, m.from.id);
       const admin = memberId ? await env.DB.prepare("SELECT role FROM members WHERE id = ?").bind(memberId).first<{ role: string }>() : null;
       if (admin?.role !== "admin") return void (await say(env, m.chat.id, "Only a Hope AI admin with a linked Telegram account can bind this group.", m.message_id, m.message_thread_id));
-      return void (await say(env, m.chat.id, await bindGroup(env, m.chat.id, arg.trim()), m.message_id, m.message_thread_id));
+      const [slug, how] = arg.trim().split(/\s+/);
+      return void (await say(env, m.chat.id, await bindGroup(env, m.chat.id, slug ?? "", (how as Purpose) ?? "stretches"), m.message_id, m.message_thread_id));
     }
     return;
   }
+
+  // Only a Stretch group is read. Anywhere else, the message is dropped unread.
+  if (purpose !== "stretches") return;
 
   await ingest(env, {
     chatId: m.chat.id,
@@ -403,14 +421,35 @@ export async function processUpdate(env: Env, update: any): Promise<void> {
   });
 }
 
-/** Bind a group to a class circle and file its existing archive under it. */
-export async function bindGroup(env: Env, chatId: number, slug: string): Promise<string> {
+/**
+ * Give a group its purpose: "stretches" (archive its Stretch posts for the
+ * class), "linked" (tied to the class, nothing read or kept), or "none"
+ * (ignored, and its archive is left as it was).
+ */
+export async function bindGroup(env: Env, chatId: number, slug: string, purpose: Purpose = "stretches"): Promise<string> {
+  if (!PURPOSES.includes(purpose)) return `Purpose must be one of ${PURPOSES.join(", ")}.`;
+  const g = await env.DB.prepare("SELECT title, purpose FROM telegram_groups WHERE chat_id = ?").bind(chatId).first<{ title: string | null; purpose: Purpose }>();
+  if (!g) return `The bot hasn't seen chat ${chatId}. Add it to the group first (see telegram_groups).`;
+  if (purpose === "none") {
+    await env.DB.prepare("UPDATE telegram_groups SET purpose = 'none' WHERE chat_id = ?").bind(chatId).run();
+    return `${g.title ?? chatId}: ignored from now on. Nothing in it is read.`;
+  }
   const c = await env.DB.prepare("SELECT id, name, kind FROM circles WHERE slug = ?").bind(slug.toLowerCase()).first<{ id: string; name: string; kind: string }>();
   if (!c) return `No circle "${slug}". Create the class circle first (create_circle, kind class).`;
   if (c.kind !== "class") return `"${slug}" is a ${c.kind} circle; bind the group to its class.`;
-  await env.DB.prepare("UPDATE telegram_groups SET circle_id = ? WHERE chat_id = ?").bind(c.id, chatId).run();
+  await env.DB.prepare("UPDATE telegram_groups SET circle_id = ?, purpose = ? WHERE chat_id = ?").bind(c.id, purpose, chatId).run();
   await env.DB.prepare("UPDATE stretch_posts SET circle_id = ? WHERE chat_id = ?").bind(c.id, chatId).run();
-  return `This group is now ${c.name}'s. Its Stretch archive is visible to the class's Hope AI members.`;
+  if (purpose === "stretches" && g.purpose !== "stretches") {
+    try {
+      await say(env, chatId, INTRO);
+    } catch {
+      /* the bot may not be able to post; binding still stands */
+    }
+    return `${g.title ?? chatId} is now ${c.name}'s Stretch group. The bot introduced itself and archives Stretch posts from here on.`;
+  }
+  return purpose === "stretches"
+    ? `${g.title ?? chatId} is ${c.name}'s Stretch group.`
+    : `${g.title ?? chatId} is linked to ${c.name}. The bot doesn't read or keep anything from it.`;
 }
 
 // ---------------------------------------------------------------- history import

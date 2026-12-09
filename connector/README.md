@@ -106,8 +106,18 @@ coach"*.
 
 ## Telegram: the class's Stretch archive
 
-ChoiceCenter runs each class through a Telegram group, where Stretch posts get
-buried under chatter. The bot (`src/telegram.ts`) reads the group, sorts each
+ChoiceCenter runs each class through Telegram groups (LV236 has a STRETCH LINE
+for Stretches and an OFFICIAL TEAM LINE for announcements), where Stretch posts
+get buried under chatter. **The bot ignores every group until an admin gives it
+a purpose** (`bind_telegram_group`, or `/class lv236 stretches` in the group):
+
+| Purpose | Example | What the bot does |
+|---|---|---|
+| `stretches` | LV236 STRETCH LINE | Reads the group and archives its Stretch posts for the class |
+| `linked` | LV236 OFFICIAL TEAM LINE | Tied to the class; reads and keeps nothing |
+| `none` (default) | any other group | Records only the group's id and title; reads nothing, says nothing |
+
+In a `stretches` group, the bot (`src/telegram.ts`) reads each message, sorts each
 message with Workers AI (Llama 3.3 70B, on Cloudflare like the rest), and
 keeps only Stretch posts: **announcement**, **response**, **checkin**,
 **reflection**. Everything else is dropped without being stored. A short
@@ -138,9 +148,11 @@ model call.
 3. From an admin's Claude: *"Run telegram_setup."* It registers the webhook
    and confirms privacy mode is off.
 4. Create the class circle (*"create the class circle lv236"*), add the bot to
-   the class's Telegram group (a group admin has to), then *"bind the Telegram
-   group to lv236"* (`telegram_groups`, `bind_telegram_group`), or send
-   `/class lv236` in the group from a linked admin account.
+   the class's Stretch group (a group admin has to), then *"make that group
+   LV236's Stretch group"* (`telegram_groups`, then `bind_telegram_group` with
+   purpose `stretches`), or send `/class lv236 stretches` in the group from a
+   linked admin account. The bot stays silent until then, and introduces itself
+   when it's enabled.
 
 ## Not yet
 
