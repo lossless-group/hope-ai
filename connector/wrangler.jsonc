@@ -20,6 +20,8 @@
   ],
   // OAuth clients, grants and tokens (stored hashed by workers-oauth-provider).
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "73acee21db614c2b9551189b25a23e57" }],
+  // Workers AI: sorts the class's Telegram posts into Stretch / not Stretch.
+  "ai": { "binding": "AI" },
   "vars": {
     "COHORT": "LV236",
     // Used when a tracker.yaml has no timezone: (ChoiceCenter is in Las Vegas)
@@ -29,4 +31,6 @@
   // Secrets (wrangler secret put):
   //   LINK_SECRET  32+ random characters; signs dashboard links
   //   JOIN_CODE    optional; lets cohort members create their own account at sign-in
+  //   TELEGRAM_BOT_TOKEN       optional; from @BotFather, turns on the class archive
+  //   TELEGRAM_WEBHOOK_SECRET  32+ random chars; Telegram sends it with every update
 }

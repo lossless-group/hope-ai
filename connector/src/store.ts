@@ -18,6 +18,11 @@ export interface Env {
   PUBLIC_URL?: string;
   DEFAULT_TIMEZONE?: string;
   COHORT?: string;
+  AI: Ai;
+  /** From @BotFather. Optional: without it the Telegram features are off. */
+  TELEGRAM_BOT_TOKEN?: string;
+  /** Telegram sends it on every webhook call; also guards /telegram/import. */
+  TELEGRAM_WEBHOOK_SECRET?: string;
 }
 
 export interface Member {
@@ -28,11 +33,39 @@ export interface Member {
   role: "member" | "admin";
 }
 
-export type Level = "private" | "dyad" | "power-group" | "team";
-export const LEVELS: Level[] = ["private", "dyad", "power-group", "team"];
-export const LEVEL_RANK: Record<Level, number> = { private: 0, dyad: 1, "power-group": 2, team: 3 };
-export const KIND_REACH: Record<string, number> = { dyad: 1, "power-group": 2, team: 3 };
-export const DEFAULT_LEVEL: Level = "dyad";
+// The ChoiceCenter model (references/ChoiceCenter-Model.md): a pair is two
+// participants and their coach; a power group is a coach and 4–8 participants;
+// the class is everyone. Captains (two participants) see what the class sees.
+export type Level = "private" | "pair" | "power-group" | "class";
+export const LEVELS: Level[] = ["private", "pair", "power-group", "class"];
+export const LEVEL_RANK: Record<Level, number> = { private: 0, pair: 1, "power-group": 2, class: 3 };
+export const KIND_REACH: Record<string, number> = { pair: 1, "power-group": 2, class: 3, captains: 3 };
+export const CIRCLE_KINDS = ["pair", "power-group", "class", "captains"];
+export const DEFAULT_LEVEL: Level = "pair";
+
+export const LEVEL_WHO: Record<Level, string> = {
+  private: "only you",
+  pair: "your pair (your partner and your coach)",
+  "power-group": "your coach and power group",
+  class: "the whole class",
+};
+
+/** Accept the program's words and older names: buddy/dyad → pair, team/cohort → class. */
+export function normalizeLevel(raw: unknown): Level {
+  const s = String(raw ?? "").trim().toLowerCase().replace(/[\s_]+/g, "-");
+  const alias: Record<string, Level> = { dyad: "pair", buddy: "pair", "power-group": "power-group", powergroup: "power-group", team: "class", cohort: "class" };
+  const level = (alias[s] ?? s) as Level;
+  if (!LEVELS.includes(level)) throw new Error(`level must be one of ${LEVELS.join(", ")}.`);
+  return level;
+}
+
+export function normalizeKind(raw: unknown): string {
+  const s = String(raw ?? "").trim().toLowerCase().replace(/[\s_]+/g, "-");
+  const alias: Record<string, string> = { dyad: "pair", buddy: "pair", team: "class", cohort: "class", captain: "captains" };
+  const kind = alias[s] ?? s;
+  if (!CIRCLE_KINDS.includes(kind)) throw new Error(`kind must be one of ${CIRCLE_KINDS.join(", ")}.`);
+  return kind;
+}
 
 export const now = () => new Date().toISOString();
 
@@ -343,8 +376,8 @@ export async function setVisibility(env: Env, memberId: string, goalId: string, 
 export const levelFor = (vis: Record<string, Level>, goalId: string): Level => vis[goalId] ?? vis["*"] ?? DEFAULT_LEVEL;
 
 /**
- * The closest circle viewer and owner share: the smallest reach (a dyad is
- * closer than a team), or 0 when viewer is owner, or null when they share none.
+ * The closest circle viewer and owner share: the smallest reach (a pair is
+ * closer than the class), or 0 when viewer is owner, or null when they share none.
  */
 export async function closeness(env: Env, viewerId: string, ownerId: string): Promise<{ reach: number; viewerIsCoach: boolean } | null> {
   if (viewerId === ownerId) return { reach: 0, viewerIsCoach: false };
@@ -408,7 +441,7 @@ export async function setResponseLevel(env: Env, memberId: string, stretch: stri
 /** Remove a member and everything they stored. Their sign-in stops working at once. */
 export async function deleteMember(env: Env, memberId: string): Promise<void> {
   await env.DB.batch(
-    ["stretch_responses", "week_logs", "plans", "visibility", "memberships", "history"]
+    ["stretch_responses", "week_logs", "plans", "visibility", "memberships", "history", "telegram_links", "telegram_link_tokens"]
       .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE member_id = ?`).bind(memberId))
       .concat(env.DB.prepare("DELETE FROM members WHERE id = ?").bind(memberId)),
   );

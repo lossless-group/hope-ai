@@ -11,7 +11,7 @@ my-psp/
 ├── tracker.yaml             the plan as numbers: habits, base, stretch, milestones
 ├── log/week-01.yaml         what happened, by date, one file per program week
 ├── weekly-form/week-01.md   that Sunday's form answers, as submitted
-├── private/people.yaml      loved ones, enrolling conversations, team list, buddy
+├── private/people.yaml      loved ones, enrolling conversations, team list, pair partner
 └── private/stretches/       your responses to the program's Stretches (they name other people)
 ```
 
@@ -44,7 +44,7 @@ anywhere else. That's the default, and it's complete: nothing below is needed.
 
 Some members want more: logging from their phone with no files to carry
 between chats, a live dashboard link, or sharing chosen goals with their coach,
-power group or team. For them there's the **Hope AI connector**
+power group or class. For them there's the **Hope AI connector**
 (`https://hope-ai.lossless-group.workers.dev/mcp`). It's a hosted server that
 holds the same files for them, in the same format.
 
@@ -61,6 +61,6 @@ holds the same files for them, in the same format.
 
 - Never commit or publish a member's filled-in plan, logs, or form answers to a
   public place on their behalf.
-- Other people's names (family, enrolling conversations, buddy, team) go in
+- Other people's names (family, enrolling conversations, pair partner, team) go in
   `private/` only. A member may choose to show their own numbers publicly; that's
   their call, and it doesn't extend to anyone else's name.

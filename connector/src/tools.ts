@@ -19,8 +19,12 @@ import {
 } from "../../references/rendering/dashboard/tracker";
 import { GUIDES, STRETCHES } from "./skill.generated";
 import {
+  CIRCLE_KINDS,
   LEVELS,
+  LEVEL_WHO,
   addToCircle,
+  normalizeKind,
+  normalizeLevel,
   allMembers,
   deleteMember,
   getResponse,
@@ -57,6 +61,7 @@ import {
 } from "./store";
 import { clockLine, summaryView, today, weekView } from "./views";
 import { signLink } from "./links";
+import { bindGroup, botInfo, classify, linkToken, setupWebhook, tg, tgUserOf, type StretchPost } from "./telegram";
 
 type Args = Record<string, any>;
 type Handler = (args: Args, env: Env, me: Member) => Promise<string>;
@@ -267,7 +272,7 @@ export const TOOLS: Tool[] = [
   {
     name: "set_visibility",
     description:
-      'Who can see a goal: "private" (only you), "dyad" (you and your coach; the default), "power-group", or "team" (the whole cohort). Wider levels include the narrower circles. goal_id "*" sets the default for every goal without its own setting. Raw daily notes are never shown to anyone else.',
+      'Who can see a goal: "private" (only you), "pair" (your pair partner and your coach; the default), "power-group" (your coach\'s power group), or "class" (the whole class). Wider levels include the narrower circles. goal_id "*" sets the default for every goal without its own setting. Raw daily notes are never shown to anyone else.',
     inputSchema: obj(
       {
         goal_id: { type: "string", description: 'A goal id from the tracker, or "*" for all goals.' },
@@ -278,14 +283,14 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "my_circles",
-    description: "The member's circles (dyad with their coach, power group, team), who's in each, and what each goal's visibility is.",
+    description: "The member's circles (their pair: partner and coach; their power group; their class; captains), who's in each, and what each goal's visibility is.",
     inputSchema: obj(),
     readOnly: true,
   },
   {
     name: "circle_progress",
     description:
-      "How everyone in one of the member's circles is doing this week and last, showing only the goals each person has shared at that circle's level. A coach also sees when each dyad member last logged.",
+      "How everyone in one of the member's circles is doing this week and last, showing only the goals each person has shared at that circle's level. A coach also sees when each member of their pairs last logged.",
     inputSchema: obj({ circle: { type: "string", description: "Circle slug (from my_circles)." } }, ["circle"]),
     readOnly: true,
   },
@@ -339,7 +344,7 @@ export const TOOLS: Tool[] = [
   {
     name: "share_stretch_response",
     description:
-      'Who can see the member\'s response to a Stretch: "private" (default), "dyad" (their coach), "power-group", or "team". Confirm with the member first, and that the people quoted in it agreed to have their words shared.',
+      'Who can see the member\'s response to a Stretch: "private" (default), "pair" (partner and coach), "power-group", or "class". Confirm with the member first, and that the people quoted in it agreed to have their words shared.',
     inputSchema: obj({ stretch: { type: "string" }, level: { type: "string", enum: LEVELS } }, ["stretch", "level"]),
   },
   {
@@ -353,6 +358,53 @@ export const TOOLS: Tool[] = [
     description:
       'Permanently delete the member\'s account and everything in it: plan, logs, Stretch responses, sharing settings and history. It can\'t be undone. Offer export_my_data first, and only call this after the member has said yes to deleting; pass confirm: "delete everything".',
     inputSchema: obj({ confirm: { type: "string", description: 'Must be exactly "delete everything".' } }, ["confirm"]),
+  },
+  {
+    name: "link_telegram",
+    description:
+      "A one-time link (valid an hour) that ties the member's Telegram account to Hope AI. After they open it and press Start, their Stretch posts in the class group show up under their account (my_stretch_posts) and they can pull them into private responses.",
+    inputSchema: obj(),
+  },
+  {
+    name: "class_archive",
+    description:
+      "The class's Stretch archive from its Telegram group: assignments, responses, check-ins and reflections, so they don't get lost in the chat. Shows only posts the viewer may see (each author can narrow theirs). Filter by stretch, kind or author handle.",
+    inputSchema: obj({
+      circle: { type: "string", description: "Class circle slug; omit for the member's class." },
+      stretch: { type: "string" },
+      kind: { type: "string", enum: ["announcement", "response", "checkin", "reflection"] },
+      author: { type: "string", description: "A member handle." },
+      limit: { type: "number", description: "Default 30." },
+    }),
+    readOnly: true,
+  },
+  {
+    name: "my_stretch_posts",
+    description: "The member's own posts in the class archive (needs link_telegram), with each one's id and who can see it.",
+    inputSchema: obj(),
+    readOnly: true,
+  },
+  {
+    name: "pull_stretch_post",
+    description:
+      "Copy one of the member's archived Telegram posts into their private Stretch response (added below what's there, or as the response if there is none). The response stays private until they share it.",
+    inputSchema: obj({ post_id: { type: "number" }, stretch: { type: "string", description: "Which Stretch, if the post isn't already filed under one." } }, ["post_id"]),
+  },
+  {
+    name: "post_stretch_response",
+    description:
+      "Post the member's saved Stretch response to their class's Telegram group, from the Hope AI bot, signed with their name. Only after the member asks, and confirms the people they quote agreed. The response must already be shared at class level (share_stretch_response).",
+    inputSchema: obj({ stretch: { type: "string" } }, ["stretch"]),
+  },
+  {
+    name: "set_post_visibility",
+    description: 'Who can see one of the member\'s archived posts: "private", "pair", "power-group", or "class" (the default, matching who saw it in the group).',
+    inputSchema: obj({ post_id: { type: "number" }, level: { type: "string", enum: LEVELS } }, ["post_id", "level"]),
+  },
+  {
+    name: "delete_stretch_post",
+    description: "Delete one of the member's own posts from the class archive (the Telegram message itself is untouched).",
+    inputSchema: obj({ post_id: { type: "number" } }, ["post_id"]),
   },
   // ---- admin
   {
@@ -376,9 +428,10 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "create_circle",
-    description: 'Admin: create a circle. kind "dyad" (a member and their coach), "power-group", or "team".',
+    description:
+      'Admin: create a circle. kind "pair" (two participants and their coach), "power-group" (a coach and 4–8 participants), "class" (everyone, slug like lv236), or "captains" (a captain pair). See get_guide "choicecenter-model".',
     inputSchema: obj(
-      { slug: { type: "string" }, name: { type: "string" }, kind: { type: "string", enum: ["dyad", "power-group", "team"] } },
+      { slug: { type: "string" }, name: { type: "string" }, kind: { type: "string", enum: CIRCLE_KINDS } },
       ["slug", "name", "kind"],
     ),
     admin: true,
@@ -394,6 +447,38 @@ export const TOOLS: Tool[] = [
     description: "Admin: take a member out of a circle.",
     inputSchema: obj({ circle: { type: "string" }, handle: { type: "string" } }, ["circle", "handle"]),
     admin: true,
+  },
+  {
+    name: "telegram_setup",
+    description: "Admin: connect the Telegram bot (webhook, commands) and report whether it can read class groups.",
+    inputSchema: obj(),
+    admin: true,
+  },
+  {
+    name: "telegram_groups",
+    description: "Admin: the Telegram groups the bot is in, which class each is bound to, and how many Stretch posts each has archived.",
+    inputSchema: obj(),
+    admin: true,
+    readOnly: true,
+  },
+  {
+    name: "bind_telegram_group",
+    description: "Admin: bind a Telegram group (chat_id from telegram_groups) to its class circle.",
+    inputSchema: obj({ chat_id: { type: "number" }, circle: { type: "string" } }, ["chat_id", "circle"]),
+    admin: true,
+  },
+  {
+    name: "refile_stretch_post",
+    description: "Admin: correct the classifier: file a post under a different Stretch or kind, or remove it from the archive (kind \"other\").",
+    inputSchema: obj({ post_id: { type: "number" }, stretch: { type: "string" }, kind: { type: "string", enum: ["announcement", "response", "checkin", "reflection", "other"] } }, ["post_id"]),
+    admin: true,
+  },
+  {
+    name: "classify_preview",
+    description: "Admin: show how the archive would classify a message, without storing anything.",
+    inputSchema: obj({ text: { type: "string" }, has_photo: { type: "boolean" } }, ["text"]),
+    admin: true,
+    readOnly: true,
   },
 ];
 
@@ -416,7 +501,7 @@ export const HANDLERS: Record<string, Handler> = {
     lines.push(
       circles.length
         ? `Circles: ${circles.map((c) => `${c.name} (${c.kind}, ${c.slug}${c.role === "coach" ? ", you coach" : ""})`).join("; ")}.`
-        : "Not in any circles yet (the admin adds dyads, power groups and the team).",
+        : "Not in any circles yet (the admin adds pairs, power groups and the class).",
     );
     return lines.join("\n");
   },
@@ -591,8 +676,7 @@ export const HANDLERS: Record<string, Handler> = {
   },
 
   async set_visibility(a, env, me) {
-    const level = String(a.level) as Level;
-    if (!LEVELS.includes(level)) throw new Error(`level must be one of ${LEVELS.join(", ")}.`);
+    const level = normalizeLevel(a.level);
     const goalId = String(a.goal_id);
     if (goalId !== "*") {
       const plan = await getPlan(env, me.id);
@@ -601,7 +685,7 @@ export const HANDLERS: Record<string, Handler> = {
       }
     }
     await setVisibility(env, me.id, goalId, level);
-    const who = { private: "only you", dyad: "you and your coach", "power-group": "your coach and power group", team: "the whole team" }[level];
+    const who = LEVEL_WHO[level];
     return `${goalId === "*" ? "Default for your goals" : `Goal ${goalId}`}: ${level} (${who}).`;
   },
 
@@ -610,7 +694,7 @@ export const HANDLERS: Record<string, Handler> = {
     const plan = await getPlan(env, me.id);
     const vis = await visibilityOf(env, me.id);
     const lines: string[] = [];
-    if (!circles.length) lines.push("You're not in any circles yet. The admin adds dyads, power groups and the team.");
+    if (!circles.length) lines.push("You're not in any circles yet. The admin adds pairs, power groups and the class.");
     for (const c of circles) {
       const people = await circleMembers(env, c.id);
       lines.push(`${c.name} (${c.kind}, slug ${c.slug}): ${people.map((p) => `${p.name} @${p.handle}${p.circle_role === "coach" ? " (coach)" : ""}`).join(", ")}`);
@@ -672,7 +756,7 @@ export const HANDLERS: Record<string, Handler> = {
     const d = await dataset(env, other);
     if (!d) return `${other.name} hasn't set up their plan yet.`;
     if (!seen.goals.length) return `${other.name} hasn't shared any goals with a circle you're both in.`;
-    // Reasons are the member's own context: shown to their dyad, not wider.
+    // Reasons are the member's own context: shown to their pair, not wider.
     return summaryView(d, { goals: seen.goals, reasons: seen.reach <= 1, title: `${other.name}'s PSP (the goals they've shared with you)` });
   },
 
@@ -727,10 +811,9 @@ export const HANDLERS: Record<string, Handler> = {
 
   async share_stretch_response(a, env, me) {
     const slug = stretchSlug(a.stretch);
-    const level = String(a.level) as Level;
-    if (!LEVELS.includes(level)) throw new Error(`level must be one of ${LEVELS.join(", ")}.`);
+    const level = normalizeLevel(a.level);
     if (!(await setResponseLevel(env, me.id, slug, level))) throw new Error("There's no saved response to that Stretch yet.");
-    const who = { private: "only you", dyad: "you and your coach", "power-group": "your coach and power group", team: "the whole team" }[level];
+    const who = LEVEL_WHO[level];
     return `Your response to ${STRETCHES[slug].title} is now ${level} (${who}).`;
   },
 
@@ -771,6 +854,128 @@ export const HANDLERS: Record<string, Handler> = {
     return `Deleted ${me.name}'s account and everything in it. Nothing is kept. The connector won't work for this account any more; remove it from your assistant's connectors.`;
   },
 
+  async link_telegram(_a, env, me) {
+    const bot = await botInfo(env);
+    const token = await linkToken(env, me.id);
+    return `Open this on the phone or computer where you use Telegram, then press Start (valid for an hour):\nhttps://t.me/${bot.username}?start=${token}`;
+  },
+
+  async class_archive(a, env, me) {
+    const circle = a.circle ? await circleBySlug(env, String(a.circle)) : (await circlesOf(env, me.id)).find((c) => c.kind === "class") ?? null;
+    if (!circle) throw new Error(a.circle ? `No circle "${a.circle}".` : "You're not in a class circle yet.");
+    if (!(await circlesOf(env, me.id)).some((c) => c.id === circle.id)) throw new Error(`You're not in ${circle.name}.`);
+    const where = ["circle_id = ?"];
+    const binds: unknown[] = [circle.id];
+    if (a.stretch) { where.push("stretch = ?"); binds.push(stretchSlug(a.stretch)); }
+    if (a.kind) { where.push("kind = ?"); binds.push(String(a.kind)); }
+    if (a.author) {
+      const m = await memberByHandle(env, String(a.author));
+      const id = m ? await tgUserOf(env, m.id) : null;
+      if (!id) throw new Error(`@${a.author} hasn't linked their Telegram account.`);
+      where.push("tg_user_id = ?"); binds.push(id);
+    }
+    const rows = (await env.DB.prepare(`SELECT * FROM stretch_posts WHERE ${where.join(" AND ")} ORDER BY posted_at DESC LIMIT 200`).bind(...binds).all<StretchPost>()).results;
+    const mineTg = await tgUserOf(env, me.id);
+    const out: string[] = [];
+    for (const p of rows) {
+      if (out.length >= Math.min(Number(a.limit) || 30, 100)) break;
+      if (!(await canSeePost(env, me, p, mineTg))) continue;
+      out.push(postLine(p));
+    }
+    return out.length ? `${circle.name} · Stretch archive (newest first)\n\n${out.join("\n\n")}` : `Nothing in ${circle.name}'s Stretch archive matches${a.stretch || a.kind || a.author ? " that" : " yet"}.`;
+  },
+
+  async my_stretch_posts(_a, env, me) {
+    const tgId = await tgUserOf(env, me.id);
+    if (!tgId) return "Your Telegram account isn't linked yet. Use link_telegram.";
+    const rows = (await env.DB.prepare("SELECT * FROM stretch_posts WHERE tg_user_id = ? ORDER BY posted_at DESC LIMIT 100").bind(tgId).all<StretchPost>()).results;
+    return rows.length ? rows.map((p) => `${postLine(p)}\n  visible to: ${p.level}`).join("\n\n") : "No Stretch posts of yours in the archive yet.";
+  },
+
+  async pull_stretch_post(a, env, me) {
+    const p = await ownPost(env, me, Number(a.post_id));
+    const slug = a.stretch ? stretchSlug(a.stretch) : p.stretch;
+    if (!slug) throw new Error(`Post ${p.id} isn't filed under a Stretch yet${p.stretch_guess ? ` (it looks like "${p.stretch_guess}")` : ""}. Pass stretch.`);
+    const prev = await getResponse(env, me.id, slug);
+    const block = `<!-- from Telegram, ${p.posted_at.slice(0, 10)} -->\n${p.text ?? ""}`;
+    await saveResponse(env, me.id, slug, prev ? `${prev.body}\n\n${block}` : block);
+    const r = (await getResponse(env, me.id, slug))!;
+    return `Added post ${p.id} to your response to ${STRETCHES[slug].title}. Who can see the response: ${r.level}.`;
+  },
+
+  async post_stretch_response(a, env, me) {
+    const slug = stretchSlug(a.stretch);
+    const r = await getResponse(env, me.id, slug);
+    if (!r) throw new Error("There's no saved response to that Stretch.");
+    if (r.level !== "class") throw new Error(`Your response is shared at "${r.level}". Posting it to the class group makes it visible to the whole class: set it to class with share_stretch_response first, if the member agrees.`);
+    const classes = (await circlesOf(env, me.id)).filter((c) => c.kind === "class");
+    const group = classes.length
+      ? await env.DB.prepare(`SELECT chat_id FROM telegram_groups WHERE active = 1 AND circle_id IN (${classes.map(() => "?").join(",")}) LIMIT 1`).bind(...classes.map((c) => c.id)).first<{ chat_id: number }>()
+      : null;
+    if (!group) throw new Error("Your class doesn't have a connected Telegram group yet.");
+    const sent = await tg(env, "sendMessage", { chat_id: group.chat_id, text: `${me.name}'s response to ${STRETCHES[slug].title}:\n\n${r.body}`.slice(0, 4000), link_preview_options: { is_disabled: true } });
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO stretch_posts (chat_id, message_id, circle_id, tg_user_id, author_name, stretch, kind, text, posted_at, classified_by, confidence)
+       VALUES (?, ?, (SELECT circle_id FROM telegram_groups WHERE chat_id = ?), ?, ?, ?, 'response', ?, ?, 'manual', 1)`,
+    )
+      .bind(group.chat_id, sent.message_id, group.chat_id, await tgUserOf(env, me.id), me.name, slug, r.body, new Date().toISOString())
+      .run();
+    return `Posted your response to ${STRETCHES[slug].title} in the class group.`;
+  },
+
+  async set_post_visibility(a, env, me) {
+    const p = await ownPost(env, me, Number(a.post_id));
+    const level = normalizeLevel(a.level);
+    await env.DB.prepare("UPDATE stretch_posts SET level = ? WHERE id = ?").bind(level, p.id).run();
+    return `Post ${p.id} is now visible to ${LEVEL_WHO[level]}.`;
+  },
+
+  async delete_stretch_post(a, env, me) {
+    const p = await ownPost(env, me, Number(a.post_id));
+    await env.DB.prepare("DELETE FROM stretch_posts WHERE id = ?").bind(p.id).run();
+    return `Deleted post ${p.id} from the archive. The message in Telegram is untouched.`;
+  },
+
+  async telegram_setup(_a, env) {
+    if (!env.TELEGRAM_BOT_TOKEN) throw new Error("Set the bot token first: in connector/, run `npx wrangler secret put TELEGRAM_BOT_TOKEN`.");
+    if (!env.TELEGRAM_WEBHOOK_SECRET) throw new Error("Set TELEGRAM_WEBHOOK_SECRET first (any 32+ random characters).");
+    return setupWebhook(env);
+  },
+
+  async telegram_groups(_a, env) {
+    const rows = (
+      await env.DB.prepare(
+        `SELECT g.chat_id, g.title, g.active, c.slug, (SELECT count(*) FROM stretch_posts p WHERE p.chat_id = g.chat_id) AS posts
+         FROM telegram_groups g LEFT JOIN circles c ON c.id = g.circle_id ORDER BY g.added_at`,
+      ).all<{ chat_id: number; title: string; active: number; slug: string | null; posts: number }>()
+    ).results;
+    return rows.length
+      ? rows.map((g) => `${g.title ?? "(untitled)"} · chat_id ${g.chat_id} · ${g.slug ? `class ${g.slug}` : "not bound to a class"} · ${g.posts} archived posts${g.active ? "" : " · bot removed"}`).join("\n")
+      : "The bot isn't in any groups yet. Add it to the class group in Telegram.";
+  },
+
+  async bind_telegram_group(a, env) {
+    return bindGroup(env, Number(a.chat_id), String(a.circle));
+  },
+
+  async refile_stretch_post(a, env) {
+    const id = Number(a.post_id);
+    if (a.kind === "other") {
+      await env.DB.prepare("DELETE FROM stretch_posts WHERE id = ?").bind(id).run();
+      return `Removed post ${id} from the archive.`;
+    }
+    const slug = a.stretch ? stretchSlug(a.stretch) : null;
+    await env.DB.prepare("UPDATE stretch_posts SET stretch = COALESCE(?, stretch), kind = COALESCE(?, kind), classified_by = 'manual' WHERE id = ?")
+      .bind(slug, a.kind ?? null, id)
+      .run();
+    return `Refiled post ${id}.`;
+  },
+
+  async classify_preview(a, env) {
+    const c = await classify(env, { text: String(a.text), hasMedia: !!a.has_photo, author: "Preview", date: new Date().toISOString() });
+    return JSON.stringify(c);
+  },
+
   // ---- admin
 
   async invite(a, env) {
@@ -791,7 +996,7 @@ export const HANDLERS: Record<string, Handler> = {
 
   async create_circle(a, env) {
     if (await circleBySlug(env, String(a.slug))) throw new Error(`A circle "${a.slug}" already exists.`);
-    const c = await createCircle(env, String(a.slug), String(a.name), String(a.kind));
+    const c = await createCircle(env, String(a.slug), String(a.name), normalizeKind(a.kind));
     return `Created ${c.name} (${c.kind}, slug ${c.slug}). Add people with add_to_circle.`;
   },
 
@@ -816,6 +1021,30 @@ export const HANDLERS: Record<string, Handler> = {
 
 // ---------------------------------------------------------------- helpers
 
+function postLine(p: StretchPost): string {
+  const media = p.media ? ` [${JSON.parse(p.media).map((m: any) => m.type).join(", ")}]` : "";
+  const what = p.stretch ? STRETCHES[p.stretch]?.title ?? p.stretch : p.stretch_guess ? `${p.stretch_guess} (not in the Stretch list yet)` : "Stretch not identified";
+  return `#${p.id} · ${p.posted_at.slice(0, 16).replace("T", " ")} · ${p.author_name ?? "Someone"} · ${p.kind} · ${what}${media}\n${(p.text ?? "").trim()}`;
+}
+
+async function ownPost(env: Env, me: Member, id: number): Promise<StretchPost> {
+  const p = await env.DB.prepare("SELECT * FROM stretch_posts WHERE id = ?").bind(id).first<StretchPost>();
+  const mine = await tgUserOf(env, me.id);
+  if (!p || !mine || p.tg_user_id !== mine) throw new Error(`Post ${id} isn't one of yours${mine ? "" : " (link your Telegram account first)"}.`);
+  return p;
+}
+
+/** A class member sees a post at class level; narrower levels need a closer circle with its (linked) author. */
+async function canSeePost(env: Env, viewer: Member, p: StretchPost, viewerTg: number | null): Promise<boolean> {
+  if (viewerTg !== null && p.tg_user_id === viewerTg) return true;
+  if (p.level === "class") return true; // the caller already checked class membership
+  if (p.level === "private" || p.tg_user_id === null) return false;
+  const authorId = await env.DB.prepare("SELECT member_id FROM telegram_links WHERE tg_user_id = ?").bind(p.tg_user_id).first<{ member_id: string }>();
+  if (!authorId) return false;
+  const close = await closeness(env, viewer.id, authorId.member_id);
+  return !!close && canSee(close.reach, normalizeLevel(p.level));
+}
+
 function stretchSlug(raw: unknown): string {
   const want = String(raw ?? "").trim().toLowerCase().replace(/\.md$/, "");
   const slug = Object.keys(STRETCHES).find((k) => k.toLowerCase() === want || STRETCHES[k].title.toLowerCase() === want);
@@ -831,7 +1060,7 @@ export function connectorUrl(env: Env): string {
 /**
  * The goals of owner's that viewer may see: through the closest circle they
  * share, or, with atReach, only what's shared at that circle's level (so a
- * team listing never shows dyad-only goals, even to the coach).
+ * class listing never shows pair-only goals, even to the coach).
  */
 export async function visibleGoals(
   env: Env,

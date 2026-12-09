@@ -4,7 +4,7 @@ A remote MCP server that lets a ChoiceCenter cohort member keep their
 Personal Strategic Plan from the assistant they already use: Claude (web,
 desktop, phone) or ChatGPT. They say what they did; it logs the day, scores the
 week against that week's base and stretch, and shows their progress. Their
-coach, power group and team see only the goals they choose to share.
+pair (partner and coach), power group and class see only the goals they choose to share. If the class adds the Hope AI bot to its Telegram group, its Stretch posts are kept in a private class archive.
 
 **Live:** `https://hope-ai.lossless-group.workers.dev/mcp` (landing page at the root).
 
@@ -39,13 +39,18 @@ The connector also offers four prompts: `check_in`, `sunday_review`,
 
 ### Privacy, enforced in code
 
-- Each goal has a level: `private`, `dyad` (default: member + coach),
-  `power-group`, `team`. Circles have a reach (dyad 1, power group 2, team 3);
+- The circles follow the ChoiceCenter model (`references/ChoiceCenter-Model.md`):
+  a **pair** is two participants and their coach, a **power group** is a coach
+  and 4–8 participants, the **class** is everyone, and **captains** come in
+  pairs (they see what the class sees, for now). Old words still work as
+  aliases: dyad/buddy → pair, team/cohort → class.
+- Each goal has a level: `private`, `pair` (the default), `power-group`,
+  `class`. Circles have a reach (pair 1, power group 2, class and captains 3);
   a goal shows in a circle only if its level reaches that far
   (`canSee` in `src/store.ts`).
 - `view_member` uses the closest circle two people share; `circle_progress`
-  uses the circle being viewed, so a team listing never shows dyad-only goals.
-- A member's reasons for a miss show to their dyad only. Daily notes are never
+  uses the circle being viewed, so a class listing never shows pair-only goals.
+- A member's reasons for a miss show to their pair only. Daily notes are never
   shown to anyone else. "Last logged" shows only to their coach.
 - Stretch responses start private, and are shared only at the level the
   member sets, through the same circle rules as goals. The Worker bundles
@@ -62,9 +67,16 @@ drawing an artifact), `dashboard_link`, `set_visibility`, `my_circles`,
 
 Stretches: `list_stretches`, `get_stretch` (the assignment, verbatim, from
 `stretches/` at the last commit), `save_stretch_response` (starts private),
-`share_stretch_response` (private, dyad, power-group, team), and
+`share_stretch_response` (private, pair, power-group, class), and
 `stretch_responses` (what others shared with you, optionally limited to one
 circle's level).
+
+Telegram (the class archive): `link_telegram`, `class_archive`,
+`my_stretch_posts`, `pull_stretch_post` (into the private response),
+`post_stretch_response` (to the class group, only at class level),
+`set_post_visibility`, `delete_stretch_post`. Admin: `telegram_setup`,
+`telegram_groups`, `bind_telegram_group`, `refile_stretch_post`,
+`classify_preview`.
 
 Admin: `invite`, `members`, `reset_code`, `create_circle`, `add_to_circle`,
 `remove_from_circle`.
@@ -89,13 +101,53 @@ wrangler secret put JOIN_CODE     # optional: cohort self-signup; rotate or dele
 ```
 
 Setting circles up is conversational from an admin's Claude: *"Create the
-team circle lv236 and add everyone"*, *"Make a dyad for Ana with Casey as
+class circle lv236 and add everyone"*, *"Make a pair for Ana and Ben with Casey as
 coach"*.
+
+## Telegram: the class's Stretch archive
+
+ChoiceCenter runs each class through a Telegram group, where Stretch posts get
+buried under chatter. The bot (`src/telegram.ts`) reads the group, sorts each
+message with Workers AI (Llama 3.3 70B, on Cloudflare like the rest), and
+keeps only Stretch posts: **announcement**, **response**, **checkin**,
+**reflection**. Everything else is dropped without being stored. A short
+reply like "Done ✅" to an archived post is filed as a check-in without a
+model call.
+
+- The archive belongs to the class: only members of the class circle can read
+  it (`class_archive`). Each post starts at `class`; its author can narrow it,
+  hide it (`/hide` as a reply in the group), or delete it (`/forget`).
+- Photos in an album, or a photo posted right after its text, attach to their
+  post. A photo on its own is never archived.
+- Linked members (`link_telegram`, a one-time `t.me/<bot>?start=` link) can
+  pull their posts into their private Stretch response, or post their response
+  to the group from the bot once it's shared at `class`.
+- The bot posts a short notice when it joins, saying what it keeps and how to
+  opt out.
+- **History:** a bot only sees messages sent after it joins. To backfill,
+  export the group from Telegram Desktop (⋮ → Export chat history → JSON) and
+  run `TELEGRAM_WEBHOOK_SECRET=... node scripts/import-telegram-export.mjs result.json`.
+  It goes through the same classifier and keeps only Stretch posts.
+
+### Setting up a class
+
+1. In Telegram, talk to **@BotFather**: `/newbot`, give it a name. Then
+   `/setprivacy` → choose the bot → **Disable**, so it can read the group.
+2. In `connector/`: `npx wrangler secret put TELEGRAM_BOT_TOKEN` and paste the
+   token (never commit it). `TELEGRAM_WEBHOOK_SECRET` is already set.
+3. From an admin's Claude: *"Run telegram_setup."* It registers the webhook
+   and confirms privacy mode is off.
+4. Create the class circle (*"create the class circle lv236"*), add the bot to
+   the class's Telegram group (a group admin has to), then *"bind the Telegram
+   group to lv236"* (`telegram_groups`, `bind_telegram_group`), or send
+   `/class lv236` in the group from a linked admin account.
 
 ## Not yet
 
 - Phase 3 discussion: posts, replies and reactions in a circle.
-- A coach brief across all dyads in one call (today: `circle_progress` per dyad).
+- A coach brief across all their pairs in one call (today: `circle_progress` per pair).
+- What captains can see beyond the class (they steward particular behaviors; not modeled yet).
+- Archiving photos themselves (today the archive keeps Telegram file ids, and an export's file paths).
 - Email magic-link sign-in instead of codes.
 - mpstaton-site's `/psp/dashboard` reading from this store instead of committed YAML.
 - Open questions in the spec (program consent norms, data retention, the Google Doc's role) still stand.

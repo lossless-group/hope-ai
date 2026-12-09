@@ -51,7 +51,7 @@ export function landingPage(connector: string, joinOpen: boolean): string {
   return page(
     "Hope AI · track your PSP from Claude or ChatGPT",
     `${SUN}<h1>Track your 100 days from the assistant you already use</h1>
-<p class="lede">Hope AI is a connector for the ChoiceCenter Personal Strategic Plan. Say what you did today, and it keeps your log, scores your week against your base and stretch, and shows your progress. Your coach, power group and team see only what you choose to share.</p>
+<p class="lede">Hope AI is a connector for the ChoiceCenter Personal Strategic Plan. Say what you did today, and it keeps your log, scores your week against your base and stretch, and shows your progress. Your pair, power group and class see only what you choose to share.</p>
 <div class="card"><h3>Your connector URL</h3><div class="copy"><code id="u">${esc(connector)}</code><button class="ghost" onclick="navigator.clipboard.writeText(document.getElementById('u').textContent);this.textContent='Copied'">Copy</button></div></div>
 <h2>Add it to Claude</h2>
 <ol><li>On claude.ai or the Claude desktop app, open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li>
@@ -63,7 +63,7 @@ export function landingPage(connector: string, joinOpen: boolean): string {
 <h2>Then say</h2>
 <ul><li>"Set up my PSP in Hope AI" (paste your plan)</li><li>"Log today: morning move yes, two chunks, no carbs"</li><li>"How's my week?" · "Show my progress" · "Am I on track for Day 30?"</li><li>"Help me with my Sunday form"</li><li>"Share my career goal with my power group"</li></ul>
 <h2>Do you need this?</h2>
-<p>Not to do the program. Most people keep their whole PSP in one chat with the <a href="https://lossless-group.github.io/hope-ai/">Hope AI skill</a>, with nothing stored anywhere else. The connector is for people who want to log from their phone without carrying files between chats, open a live dashboard, or share chosen goals with their coach, power group or team.</p>
+<p>Not to do the program. Most people keep their whole PSP in one chat with the <a href="https://lossless-group.github.io/hope-ai/">Hope AI skill</a>, with nothing stored anywhere else. The connector is for people who want to log from their phone without carrying files between chats, open a live dashboard, or share chosen goals with their pair, power group or class.</p>
 <p class="small">If you connect, your plan, logs and Stretch responses are stored on a server Lossless runs on Cloudflare. Each goal starts visible only to you and your coach, and each Stretch response only to you. You can export everything ("export my data") or delete it all ("delete my data") at any time. No access code? Ask your program admin.</p>`,
   );
 }

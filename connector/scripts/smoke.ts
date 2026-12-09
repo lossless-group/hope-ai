@@ -5,10 +5,32 @@ import { readFileSync, readdirSync } from "node:fs";
 import { HANDLERS } from "../src/tools";
 import { handle } from "../src/mcp";
 import { createMember, type Env } from "../src/store";
+import { processUpdate, linkToken } from "../src/telegram";
 
 const ex = new URL("../../references/rendering/dashboard/example/", import.meta.url);
 const proxy = await getPlatformProxy<Env>({ persist: false });
-const env = { ...proxy.env, DEFAULT_TIMEZONE: "America/Los_Angeles", LINK_SECRET: "x".repeat(40), PUBLIC_URL: "https://hope-ai.test" } as Env;
+// Fake Workers AI: a message is a Stretch response if it mentions "hero".
+const AI = {
+  async run(_m: string, input: any) {
+    const msg = String(input.messages[1].content);
+    const stretchy = /hero/i.test(msg);
+    return { response: JSON.stringify({ kind: stretchy ? "response" : "other", stretch: stretchy ? "Enroll-Your-Juiciest-Hero" : null, stretch_guess: null, confidence: 0.9 }) };
+  },
+};
+// Fake Telegram Bot API.
+const sent: any[] = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = (async (url: any, init?: any) => {
+  if (String(url).startsWith("https://api.telegram.org/")) {
+    const method = String(url).split("/").pop();
+    const body = init?.body ? JSON.parse(init.body) : {};
+    sent.push({ method, body });
+    const result = method === "getMe" ? { id: 999, username: "hope_ai_test_bot", can_read_all_group_messages: true } : { message_id: 5000 + sent.length };
+    return new Response(JSON.stringify({ ok: true, result }), { headers: { "content-type": "application/json" } });
+  }
+  return realFetch(url, init);
+}) as typeof fetch;
+const env = { ...proxy.env, AI, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_WEBHOOK_SECRET: "s".repeat(40), DEFAULT_TIMEZONE: "America/Los_Angeles", LINK_SECRET: "x".repeat(40), PUBLIC_URL: "https://hope-ai.test" } as Env;
 for (const sql of readdirSync(new URL("../migrations/", import.meta.url)).sort()) {
   const text = readFileSync(new URL(`../migrations/${sql}`, import.meta.url), "utf8").replace(/--.*$/gm, "");
   for (const stmt of text.split(";").map((s) => s.trim()).filter(Boolean)) await env.DB.prepare(stmt).run();
@@ -52,14 +74,14 @@ await call("undo", {}, ana);
 await call("dashboard_link", {}, ana);
 
 // Circles and visibility.
-await call("create_circle", { slug: "ana-dyad", name: "Ana + Casey", kind: "dyad" }, admin);
-await call("create_circle", { slug: "lv236", name: "LV236 team", kind: "team" }, admin);
-await call("add_to_circle", { circle: "ana-dyad", handle: "ana", role: "member" }, admin);
-await call("add_to_circle", { circle: "ana-dyad", handle: "casey", role: "coach" }, admin);
+await call("create_circle", { slug: "ana-pair", name: "Ana + Casey", kind: "pair" }, admin);
+await call("create_circle", { slug: "lv236", name: "LV236 team", kind: "class" }, admin);
+await call("add_to_circle", { circle: "ana-pair", handle: "ana", role: "member" }, admin);
+await call("add_to_circle", { circle: "ana-pair", handle: "casey", role: "coach" }, admin);
 for (const h of ["ana", "casey", "michael"]) await call("add_to_circle", { circle: "lv236", handle: h }, admin);
 await call("view_member", { handle: "ana" }, coach); // dyad default → coach sees all
 await call("view_member", { handle: "ana" }, admin); // team only → sees nothing yet
-await call("set_visibility", { goal_id: "career", level: "team" }, ana);
+await call("set_visibility", { goal_id: "career", level: "class" }, ana);
 await call("set_visibility", { goal_id: "body", level: "private" }, ana);
 const teamView = await call("view_member", { handle: "ana" }, admin);
 if (!teamView.includes("Career") || teamView.includes("Goal 1 · Body")) { fails++; console.log("✗ team view should show only career"); }
@@ -68,7 +90,7 @@ if (coachView.includes("Goal 1 · Body")) { fails++; console.log("✗ private go
 const team = await call("circle_progress", { circle: "lv236" }, coach);
 if (team.includes("Writing") || team.includes("Body")) { fails++; console.log("✗ team listing showed dyad-only or private goals"); }
 if (teamView.includes("Travel.")) { fails++; console.log("✗ reasons leaked beyond the dyad"); }
-await call("circle_progress", { circle: "ana-dyad" }, coach);
+await call("circle_progress", { circle: "ana-pair" }, coach);
 await call("my_circles", {}, ana);
 await call("dashboard_link", { handle: "ana" }, admin);
 await call("export_my_data", {}, ana);
@@ -79,24 +101,70 @@ const S = "Enroll-Your-Juiciest-Hero";
 await call("list_stretches", {}, ana);
 const assignment = await call("get_stretch", { stretch: S }, ana);
 if (!assignment.includes("juiciest hero") && !assignment.includes("JUICIEST HERO")) { fails++; console.log("✗ stretch text missing"); }
-await call("share_stretch_response", { stretch: S, level: "team" }, ana, true); // nothing saved yet
+await call("share_stretch_response", { stretch: S, level: "class" }, ana, true); // nothing saved yet
 await call("save_stretch_response", { stretch: S, response_md: "My hero: Sample Hero (fictional). They said: be present." }, ana);
 const expect = async (who: any, circle: string | undefined, see: boolean, label: string) => {
   const out = await call("stretch_responses", circle ? { stretch: S, circle } : { stretch: S }, who);
   if (out.includes("Sample Hero") !== see) { fails++; console.log(`✗ ${label}`); }
 };
 await expect(coach, undefined, false, "private response visible to coach");
-await call("share_stretch_response", { stretch: S, level: "dyad" }, ana);
+await call("share_stretch_response", { stretch: S, level: "pair" }, ana);
 await expect(coach, undefined, true, "dyad response hidden from coach");
 await expect(admin, undefined, false, "dyad response visible to team");
 await expect(coach, "lv236", false, "dyad response shown in team circle listing");
-await call("share_stretch_response", { stretch: S, level: "team" }, ana);
+await call("share_stretch_response", { stretch: S, level: "class" }, ana);
 await expect(admin, "lv236", true, "team response hidden from team");
 await call("save_stretch_response", { stretch: S, response_md: "Edited." }, ana);
 await call("undo", {}, ana);
 const back = await call("get_stretch", { stretch: S }, ana);
 if (!back.includes("Sample Hero")) { fails++; console.log("✗ undo didn't restore the response"); }
 if (!(await call("export_my_data", {}, ana)).includes("private/stretches/")) { fails++; console.log("✗ export missing responses"); }
+
+// ---- Telegram: the class archive
+const CHAT = -1001234;
+const user = (id: number, first: string) => ({ id, is_bot: false, first_name: first });
+const ANA_TG = 111, ADMIN_TG = 222, OUTSIDER_TG = 333;
+let mid = 1;
+const msg = (from: any, text: string, extra: any = {}) =>
+  processUpdate(env, { message: { message_id: mid++, date: Math.floor(Date.now() / 1000), chat: { id: CHAT, type: "supergroup", title: "LV236" }, from, text, ...extra } });
+await processUpdate(env, { my_chat_member: { chat: { id: CHAT, type: "supergroup", title: "LV236" }, old_chat_member: { status: "left" }, new_chat_member: { status: "member" } } });
+if (!sent.some((x) => x.method === "sendMessage" && /archive bot/.test(x.body.text))) { fails++; console.log("✗ no intro posted on join"); }
+// Link the admin and Ana through the private /start deep link.
+for (const [member, tgUser] of [[admin, user(ADMIN_TG, "Michael")], [ana, user(ANA_TG, "Ana")]] as const) {
+  const token = await linkToken(env, member.id);
+  await processUpdate(env, { message: { message_id: mid++, date: 0, chat: { id: tgUser.id, type: "private" }, from: tgUser, text: `/start ${token}` } });
+}
+await msg(user(OUTSIDER_TG, "Olive"), "/class lv236");
+if (!/Only a Hope AI admin/.test(sent[sent.length - 1].body.text)) { fails++; console.log("✗ non-admin could bind the group"); }
+await msg(user(ADMIN_TG, "Michael"), "/class lv236");
+await msg(user(ANA_TG, "Ana"), "lol see you thursday");
+await msg(user(ANA_TG, "Ana"), "Anyone know where we're meeting for the session on Saturday morning, and what time?");
+const heroMsgId = mid;
+await msg(user(ANA_TG, "Ana"), "Called my hero today! She said the most important thing is to be present with the people in front of you.", { media_group_id: "alb1", photo: [{ file_id: "p1" }] });
+await processUpdate(env, { message: { message_id: mid++, date: Math.floor(Date.now() / 1000), chat: { id: CHAT, type: "supergroup" }, from: user(ANA_TG, "Ana"), media_group_id: "alb1", photo: [{ file_id: "p2" }] } });
+await msg(user(OUTSIDER_TG, "Olive"), "Done ✅", { reply_to_message: { message_id: heroMsgId } });
+const arch = await call("class_archive", {}, coach);
+if (!arch.includes("Called my hero") || arch.includes("lol see you") || arch.includes("meeting for the session")) { fails++; console.log("✗ archive kept the wrong posts"); }
+if (!arch.includes("[photo, photo]")) { fails++; console.log("✗ album photo not attached"); }
+if (!arch.includes("checkin")) { fails++; console.log("✗ reply check-in not archived"); }
+await msg(user(OUTSIDER_TG, "Olive"), "/forget", { reply_to_message: { message_id: heroMsgId } });
+if (!(await call("class_archive", {}, coach)).includes("Called my hero")) { fails++; console.log("✗ someone else could forget Ana's post"); }
+const mine = await call("my_stretch_posts", {}, ana);
+const postId = Number(mine.match(/#(\d+)/)?.[1]);
+await call("set_post_visibility", { post_id: postId, level: "private" }, ana);
+if ((await call("class_archive", {}, coach)).includes("Called my hero")) { fails++; console.log("✗ private post visible to coach"); }
+await call("set_post_visibility", { post_id: postId, level: "pair" }, ana);
+if (!(await call("class_archive", {}, coach)).includes("Called my hero")) { fails++; console.log("✗ pair post hidden from pair coach"); }
+if ((await call("class_archive", {}, admin)).includes("Called my hero")) { fails++; console.log("✗ pair post visible to the class"); }
+await call("set_post_visibility", { post_id: postId, level: "class" }, coach, true); // not the author
+await call("pull_stretch_post", { post_id: postId }, ana);
+if (!(await call("get_stretch", { stretch: S }, ana)).includes("be present with the people")) { fails++; console.log("✗ pull didn't reach the response"); }
+await call("share_stretch_response", { stretch: S, level: "pair" }, ana);
+await call("post_stretch_response", { stretch: S }, ana, true); // only pair-level: refused
+await call("share_stretch_response", { stretch: S, level: "class" }, ana);
+await call("post_stretch_response", { stretch: S }, ana);
+if (!sent.some((x) => x.body.chat_id === CHAT && /Ana Sample's response/.test(x.body.text ?? ""))) { fails++; console.log("✗ response not posted to the group"); }
+await call("telegram_groups", {}, admin);
 
 await call("restart", { day_one: today }, ana);
 await call("delete_my_data", { confirm: "yes" }, coach, true);

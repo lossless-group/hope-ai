@@ -79,6 +79,12 @@ ChatGPT.
   layout), with raw GitHub URLs as the fallback.
 - **After editing the skill, re-run the skills sync** so the link stays current:
   `bash /Users/mpstaton/code/lossless-monorepo/context-v/agent-skills/sync-skills-symlinks.sh`
+- **Use the ChoiceCenter model's words** (`references/ChoiceCenter-Model.md`):
+  pair (two participants and their coach; the program says "buddy"), power
+  group, class, captains. Quote the program's own wording where it's quoted.
+- **The class's Telegram archive is the class's.** The bot keeps Stretch posts
+  only and drops all other messages unstored. Never copy archived posts into
+  this repo or anywhere public, and never widen who can read them.
 - **A Stretch is public; a response to it is private.** `stretches/` holds the
   program's assignments only. Responses name other people (a hero, what they
   said), so they go in the connector (`save_stretch_response`, private until

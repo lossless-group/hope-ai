@@ -40,6 +40,11 @@ related:
 > sign-in is an access code or cohort join code behind OAuth instead of an
 > email magic link. Phase 3 (discussion) is not built. See `connector/README.md`.
 >
+> **Vocabulary, 2026-12-08:** the "dyad" below turned out to be wrong. The
+> program's unit is a **pair**: two participants and their coach. "Team" is the
+> **class**. The connector uses the corrected model; see
+> `references/ChoiceCenter-Model.md`.
+>
 > **Stub.** This was written so the idea isn't lost. The shapes below are a
 > first proposal to argue with, not decisions. Open questions are at the end.
 

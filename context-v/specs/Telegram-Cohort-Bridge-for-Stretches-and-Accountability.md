@@ -12,7 +12,7 @@ authors:
   - Michael Staton
 augmented_with:
   - Claude Code on Claude Opus 5.5
-at_semantic_version: 0.0.0.1
+at_semantic_version: 0.0.0.2
 tags:
   - Spec
   - Personal-Strategic-Plan
@@ -20,7 +20,7 @@ tags:
   - Stretches
   - Accountability
   - MCP
-status: Draft
+status: In-Build
 type: Specs
 related:
   - "[[Shared-PSP-Workspace-with-Circles-and-a-Native-Connector]]"
@@ -30,9 +30,18 @@ related:
 
 # Telegram Cohort Bridge for Stretches and Accountability
 
-> **Draft.** A proposal for the class's accountability captain and group admin to
-> react to. Nothing here runs yet, and nothing should touch the class's group
-> until its admin has agreed to add a bot.
+> **Update 2026-12-08: the direction changed, and the archive is built.** The
+> class's stream buries content that matters, so the bot now **reads the
+> group** (privacy mode off) and keeps a private, class-only **Stretch archive**:
+> it classifies each message with Workers AI, keeps announcements, responses,
+> check-ins and reflections, and drops everything else unstored. Each author can
+> narrow, hide or delete their posts, and linked members can pull them into
+> their private responses or post a response to the group. History comes from a
+> Telegram Desktop export. The roll call (Phase A below) isn't built yet; the
+> archive is the base it will read from. See `connector/README.md` → Telegram,
+> and `references/ChoiceCenter-Model.md` for pairs, power groups, the class and
+> captains. Still true: nothing touches a class's group until its admin adds the
+> bot, and the bot announces itself when it joins.
 
 ## Why Care?
 

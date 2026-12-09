@@ -8,7 +8,7 @@ import { touch, type Env, type Member } from "./store";
 const SERVER = { name: "hope-ai", title: "Hope AI · PSP progress", version: "0.1.0" };
 const PROTOCOLS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
-export const INSTRUCTIONS = `hope-ai is the ChoiceCenter Personal Strategic Plan (PSP) toolkit: a member's 100-day plan, their daily and weekly logs, and their progress, kept for them and shared only as they choose with their coach (dyad), power group and team.
+export const INSTRUCTIONS = `hope-ai is the ChoiceCenter Personal Strategic Plan (PSP) toolkit: a member's 100-day plan, their daily and weekly logs, and their progress, kept for them and shared only as they choose with their pair (partner and coach), power group and class.
 
 How to use it:
 - Start with whoami: who they are, Day N and Week N, when the Sunday form is due, and whether their plan is set up. If it isn't, help them set it up: read get_guide "skill" first, then turn their PSP into tracker.yaml (get_guide "dashboard-guidelines") and save it with set_plan once they've confirmed the goals, habits, base and stretch.
@@ -17,7 +17,8 @@ How to use it:
 - Never invent a result or tick a box the member didn't confirm.
 - Progress: my_progress for the summary (format "data" to draw a dashboard artifact; follow get_guide "dashboard-dataviz"), get_week for the detail, dashboard_link for a live page they can open on their phone or send to their coach. Answer "On track?" from the numbers; if it's No, say No, kindly.
 - Sunday afternoon is the deadline for the program's weekly form (get_guide "weekly-form"). Draft the answers the logs support, ask for the rest, use the form's exact wording and option text, and never submit it for them.
-- Sharing: every goal defaults to "dyad" (member and coach). set_visibility widens or narrows it per goal. Other people's data comes only through view_member and circle_progress, which show only what each person shared. Daily notes are never shown to anyone else. Other people's names the member mentions (loved ones, enrolling conversations) stay out of logs and notes unless the member asks.
+- The class model (get_guide "choicecenter-model"): a pair is two participants and their coach; a power group is a coach and 4–8 participants; the class is everyone; captains come in pairs. The program says "buddy" for the pair partner; say "pair partner".
+- Sharing: every goal defaults to "pair" (the member's partner and coach). set_visibility widens or narrows it per goal. Other people's data comes only through view_member and circle_progress, which show only what each person shared. Daily notes are never shown to anyone else. Other people's names the member mentions (loved ones, enrolling conversations) stay out of logs and notes unless the member asks.
 - Stretches are the program's homework (list_stretches, get_stretch). A member's response (who they spoke with, what was said) is private data: save it with save_stretch_response, where it starts private, and share it only when they ask, with the permission of anyone they quote. Never write a response into the hope-ai repo or any public file.
 - Members choose this connector; they don't need it. If one asks to leave, offer export_my_data, then delete_my_data once they confirm.
 - Coming back is part of the program: if they've stopped logging, help them pick up from today (or restart from a new Day 1) without dwelling on the gap.

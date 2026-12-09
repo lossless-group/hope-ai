@@ -114,7 +114,7 @@ const principles = [
   ['Rest on purpose.', 'Weeks 8 and 12 are deload weeks: base only, nothing new.'],
   ['Two check-ins a day.', 'Morning: what you will do. Evening: what you did. That fills the scorecard.'],
   ['Not logged isn’t missed.', 'Catch up on Friday, or on Sunday. A day nobody wrote down yet is blank, never red.'],
-  ['A reason beside the result.', 'Missed a bar? Note why. It stays a miss, and your coach and buddy can see the context when they ask.'],
+  ['A reason beside the result.', 'Missed a bar? Note why. It stays a miss, and your coach and pair partner can see the context when they ask.'],
 ];
 
 const weeks = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -267,8 +267,9 @@ const deload = new Set([8, 12]);
             </header>
             <ul class="facts">
               <li><strong>Where it's kept:</strong> on a server Lossless runs on Cloudflare, so any chat on any device picks up where you left off.</li>
-              <li><strong>What you get:</strong> "log today" from your phone, a live dashboard link, and goals or Stretch answers you can share with your coach, power group or team.</li>
-              <li><strong>Private by default:</strong> each goal starts visible only to you and your coach, and each Stretch answer only to you. Daily notes are never shared.</li>
+              <li><strong>What you get:</strong> "log today" from your phone, a live dashboard link, and goals or Stretch answers you can share with your pair, power group or class.</li>
+              <li><strong>Your class's Stretch archive:</strong> if your class adds the Hope AI bot to its Telegram group, Stretch posts are kept in a private archive for the class instead of getting buried in the chat. Everything else is skipped, and you can hide or delete your own posts</li>
+              <li><strong>Private by default:</strong> each goal starts visible only to your pair (your partner and coach), and each Stretch answer only to you. Daily notes are never shared.</li>
               <li><strong>Leave any time:</strong> say "export my data" for your files, then "delete my data" to remove everything.</li>
             </ul>
             <div class="copyline" data-copy-root>

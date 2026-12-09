@@ -22,6 +22,7 @@ repo root (on GitHub). If you can't read a bundled file, fetch it from
 | `templates/psp-blank.md` | The program form, blank. The structure every plan follows. |
 | `references/goal-pacing.md` | **The scoring philosophy.** Leading vs. lagging indicators, pacing process goals to an outcome, layering habits. Read before drafting or tightening any goal. |
 | `templates/goal-block-scored.md` | The scored goal block (process goals, pacing, 30/60/90 outcome milestones), plus the "How I keep score" section. |
+| [[references/ChoiceCenter-Model.md]] | How a class is organized: pairs (two participants and a coach; the program says "buddy"), power groups, the class, captains, and Telegram. Use its words. |
 | [[references/PSP-Folder-and-Modes.md]] | The member's one PSP folder, and how to work in each setup: an assistant that can write files, a Claude/ChatGPT Project, or a single chat (the default), plus the optional hosted Hope AI connector. Read on first run. |
 | [[references/Weekly-Cadence.md]] | The cohort's Sunday-to-Saturday clock and the Sunday session, step by step. |
 | [[references/Weekly-Form.md]] | Every question on the program's weekly form, and where each answer comes from. |
@@ -96,7 +97,7 @@ and money numbers, and two worked examples.
 - **Privacy.** The plan holds personal details. Don't suggest posting it
   anywhere; the identity table (name, phone, age, city, handles) stays out of
   anything they share publicly. Other people's names (loved ones, enrolling
-  conversations, buddy, team) go only in the member's `private/` folder.
+  conversations, pair partner, team) go only in the member's `private/` folder.
 - **Say which setup you're in.** If you can write files, use the member's PSP
   folder. In a Project, hand back changed files to re-upload. In a single chat,
   tell them plainly to stay in this chat or re-attach their files to a new one.
@@ -183,7 +184,7 @@ editor, can update: `tracker.yaml` (the plan as numbers) and one
 - **Reasons beside results.** When a habit lands below base, ask whether
   there's context worth recording and log it under `reasons:` (by habit or
   goal id). Never invent one; the status doesn't change, the reason just
-  sits beside it for the coach or buddy who asks.
+  sits beside it for the coach or pair partner who asks.
 - **Continuous things count their longest stretch.** A fast is
   `measure: hours` with `aggregate: max`: the week's longest fast counts, so
   24 hours against a 36-hour bar is two-thirds done, not a miss. Log it on

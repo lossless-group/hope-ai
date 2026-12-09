@@ -13,6 +13,7 @@ import { html, landingPage, messagePage, newCodePage, signInPage, type SignInVie
 import { dashboardPage } from "./dashboard";
 import { verifyLink } from "./links";
 import { connectorUrl, visibleGoals } from "./tools";
+import { handleImport, handleWebhook } from "./telegram";
 
 const MAX_ATTEMPTS_PER_HOUR = 20;
 
@@ -30,9 +31,11 @@ const apiHandler = {
 // ---------------------------------------------------------------- everything else
 
 const defaultHandler = {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (!env.PUBLIC_URL) env.PUBLIC_URL = url.origin;
+    if (url.pathname === "/telegram/webhook" && request.method === "POST") return handleWebhook(request, env, ctx);
+    if (url.pathname === "/telegram/import" && request.method === "POST") return handleImport(request, env);
 
     if (url.pathname === "/" && request.method === "GET") return html(landingPage(connectorUrl(env), !!env.JOIN_CODE));
     if (url.pathname === "/health") return new Response("ok");

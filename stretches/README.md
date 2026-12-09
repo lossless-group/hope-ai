@@ -19,10 +19,15 @@ scoring level; this folder is the program's assignments.
   this public repo, not even below the assignment in the same file.
 - **Responses live in the Hope AI connector** (`save_stretch_response`), where
   each one starts **private** and the member can later share it with their
-  coach, power group or team (`share_stretch_response`), enforced in code. A
+  pair, power group or class (`share_stretch_response`), enforced in code. A
   member who doesn't use the connector keeps theirs in their own PSP folder
   under `private/`, outside any public repo.
 - Share someone else's words only with their permission.
+- **The class archive.** When the Hope AI bot is in a class's Telegram group, it
+  keeps that class's Stretch posts (assignments, responses, check-ins,
+  reflections) in a private archive only the class can read, and drops all
+  other chatter. Authors can hide or delete their own posts, and pull them into
+  their private response.
 - `.gitignore` blocks `responses/` folders and `*response*` files here, and
   the connector ships Stretches from the last commit only, so an uncommitted
   answer typed under an assignment can't reach other members.

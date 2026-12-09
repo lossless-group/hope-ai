@@ -3,3 +3,4 @@ node_modules/
 .dev.vars
 .env
 src/skill.generated.ts
+worker-configuration.d.ts
