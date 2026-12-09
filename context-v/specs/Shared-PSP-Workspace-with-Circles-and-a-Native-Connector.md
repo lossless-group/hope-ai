@@ -6,7 +6,7 @@ lede: "Each member's PSP lives in their own versioned repo; they choose what the
 summary: "Stub spec for moving hope-ai from download-and-run to a hosted, multiplayer PSP workspace. Borrows event-hog's storage pattern (Cloudflare Artifacts repos as the human-readable, git-history record, D1 for structure, a Worker serving a remote MCP connector) and adds what event-hog doesn't have: identity, nested groups (dyad, power group, team), per-circle sharing with permissions enforced in code, and discussion on shared progress. mpstaton-site's /psp dashboard becomes the first reader of the new data. Not yet scheduled for build."
 publish: false
 date_created: 2026-11-11
-date_modified: 2026-11-11
+date_modified: 2026-12-08
 date_authored_initial_draft: 2026-11-11
 date_authored_current_draft: 2026-11-11
 date_authored_final_draft:
@@ -22,7 +22,7 @@ tags:
   - MCP
   - Permissions
   - Group-Coaching
-status: Draft
+status: In-Build
 type: Specs
 related:
   - "[[Progress-Dashboard-for-Flexible-PSP-Dataviz]]"
@@ -33,6 +33,13 @@ related:
 
 # Shared PSP Workspace with Circles and a Native Connector
 
+> **Update 2026-12-08: Phases 1 and 2 are built and live** in `connector/`
+> (`https://hope-ai.lossless-group.workers.dev/mcp`), with two changes from
+> this sketch: D1 holds each member's files as YAML text instead of one
+> Artifacts repo per member (same file format, exported unchanged), and
+> sign-in is an access code or cohort join code behind OAuth instead of an
+> email magic link. Phase 3 (discussion) is not built. See `connector/README.md`.
+>
 > **Stub.** This was written so the idea isn't lost. The shapes below are a
 > first proposal to argue with, not decisions. Open questions are at the end.
 

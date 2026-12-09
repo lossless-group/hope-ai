@@ -11,7 +11,9 @@ goal document a Leadership Legacy (LV) cohort works through together.
 reference patterns that skill points at, and a `splash/` page whose job is to
 get cohort members (mostly Claude desktop users, not developers) to hand
 Claude the repo link or install the skill zip. Don't scaffold an app here
-unless asked.
+unless asked. The one exception, asked for: `connector/`, the hosted MCP
+server that keeps a member's PSP and shows their progress from Claude or
+ChatGPT.
 
 ## Layout
 
@@ -22,6 +24,7 @@ unless asked.
 | `scripts/build-psp.sh` | plan markdown → Google-Docs-pasteable HTML + .docx (needs `pandoc`, `python3`) |
 | `references/` | goal pacing (the philosophy), dashboard guidelines, template anatomy, one finished example plan, the Astro rendering patterns |
 | `scripts/package-skill.sh` | builds `personal-strategic-plan.zip` for Claude's Customize → Skills upload; the splash build runs it |
+| `connector/` | the Hope AI connector: a Cloudflare Worker serving a remote MCP server (OAuth, D1) at `hope-ai.lossless-group.workers.dev/mcp`. Imports `references/rendering/dashboard/tracker.ts` directly and bundles the skill at build. See `connector/README.md` |
 | `splash/` | GitHub Pages site (Astro), deployed on push to `main`; see `splash/README.md` and `splash/DESIGN.md` |
 | `stretches/` | program homework ("Stretches"), one file per assignment, wording verbatim; not the goal-level `stretch` target |
 | `changelog/` | ship log, per `changelog-conventions` |
@@ -76,6 +79,10 @@ unless asked.
   layout), with raw GitHub URLs as the fallback.
 - **After editing the skill, re-run the skills sync** so the link stays current:
   `bash /Users/mpstaton/code/lossless-monorepo/context-v/agent-skills/sync-skills-symlinks.sh`
+- **The connector holds members' real data.** Its D1 database is the one
+  place filled-in plans and logs live outside a member's own folder. Never
+  copy rows from it into this repo, a fixture, or a changelog; test against
+  `references/rendering/dashboard/example/` (fictional) or a local D1.
 - **Python: `uv`**, not plain `pip`, if a script ever grows dependencies.
 
 ## Branches and shipping

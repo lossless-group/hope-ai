@@ -1,0 +1,32 @@
+// hope-ai connector. Deployed in the lossless-group Cloudflare account.
+// To run your own: create a D1 database and a KV namespace, put their ids
+// below, set the secrets, apply migrations, deploy (see README.md).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hope-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // The skill, references and templates ship inside the Worker (src/skill.generated.ts).
+  "build": { "command": "node scripts/bundle-skill.mjs" },
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hope-ai",
+      "database_id": "3905044a-10b0-4a44-8c6c-1f688ebaf2b6",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // OAuth clients, grants and tokens (stored hashed by workers-oauth-provider).
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "73acee21db614c2b9551189b25a23e57" }],
+  "vars": {
+    "COHORT": "LV236",
+    // Used when a tracker.yaml has no timezone: (ChoiceCenter is in Las Vegas)
+    "DEFAULT_TIMEZONE": "America/Los_Angeles",
+    "PUBLIC_URL": "https://hope-ai.lossless-group.workers.dev"
+  }
+  // Secrets (wrangler secret put):
+  //   LINK_SECRET  32+ random characters; signs dashboard links
+  //   JOIN_CODE    optional; lets cohort members create their own account at sign-in
+}

@@ -1,0 +1,806 @@
+// The connector's tools. Each takes (args, env, caller) and returns text.
+
+import { parse } from "yaml";
+import {
+  STATUS_LABEL,
+  addDays,
+  checkpoint,
+  currentWeek,
+  dayNumber,
+  goalWeek,
+  lengthDays,
+  outcomeProgress,
+  outcomeSeries,
+  totalWeeks,
+  weekOfDay,
+  type Goal,
+  type Tracker,
+  type WeekLog,
+} from "../../references/rendering/dashboard/tracker";
+import { GUIDES } from "./skill.generated";
+import {
+  LEVELS,
+  addToCircle,
+  allMembers,
+  canSee,
+  circleBySlug,
+  circleMembers,
+  circlesOf,
+  closeness,
+  createCircle,
+  createMember,
+  dataset,
+  getLogs,
+  getPlan,
+  getWeekLog,
+  levelFor,
+  memberByHandle,
+  removeFromCircle,
+  resetCode,
+  restart,
+  savePlanMd,
+  saveTracker,
+  saveWeekLog,
+  setVisibility,
+  undoLast,
+  visibilityOf,
+  weekYaml,
+  type Dataset,
+  type Env,
+  type Level,
+  type Member,
+} from "./store";
+import { clockLine, summaryView, today, weekView } from "./views";
+import { signLink } from "./links";
+
+type Args = Record<string, any>;
+type Handler = (args: Args, env: Env, me: Member) => Promise<string>;
+
+export interface Tool {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  admin?: boolean;
+  readOnly?: boolean;
+}
+
+const obj = (properties: Record<string, unknown> = {}, required: string[] = []) => ({
+  type: "object",
+  properties,
+  ...(required.length ? { required } : {}),
+  additionalProperties: false,
+});
+
+const NO_PLAN =
+  "You don't have a plan in the connector yet. Set it up with set_plan: turn the member's PSP into tracker.yaml (get_guide topic \"dashboard-guidelines\" for the format, \"template:tracker.yaml\" for a blank) and, if they have it, the plan itself as markdown.";
+
+async function mine(env: Env, me: Member): Promise<Dataset> {
+  const d = await dataset(env, me);
+  if (!d) throw new Error(NO_PLAN);
+  return d;
+}
+
+// ---------------------------------------------------------------- validation
+
+const CADENCES = ["daily", "weekly", "biweekly", "monthly"];
+const MEASURES = ["check", "count", "minutes", "hours", "amount"];
+const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+export function validateTracker(t: any): string[] {
+  const errs: string[] = [];
+  if (!t || typeof t !== "object") return ["tracker.yaml must be a YAML mapping."];
+  if (!t.person) errs.push("person: required (the member's name).");
+  if (!isDate(String(t.day_one ?? ""))) errs.push("day_one: required, as YYYY-MM-DD (Day 1 of the 100 days).");
+  if (t.timezone) {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: t.timezone });
+    } catch {
+      errs.push(`timezone: "${t.timezone}" isn't an IANA time zone (e.g. America/Chicago).`);
+    }
+  }
+  if (!Array.isArray(t.goals) || !t.goals.length) {
+    errs.push("goals: required, a list of goals.");
+    return errs;
+  }
+  const ids = new Set<string>();
+  const seen = (id: string, where: string) => {
+    if (ids.has(id)) errs.push(`${where}: id "${id}" is used twice; habit, outcome and goal ids must all be unique (logs are keyed by them).`);
+    ids.add(id);
+  };
+  t.goals.forEach((g: any, i: number) => {
+    const where = `goals[${i}]`;
+    if (!g?.id) errs.push(`${where}.id: required.`);
+    else seen(String(g.id), where);
+    if (g?.number === undefined) errs.push(`${where}.number: required (1, 2, 3…).`);
+    if (!g?.area) errs.push(`${where}.area: required (e.g. Body, Career).`);
+    if (!g?.title) errs.push(`${where}.title: required.`);
+    if (!Array.isArray(g?.process)) errs.push(`${where}.process: required, a list of habits (may be empty).`);
+    (g?.process ?? []).forEach((h: any, j: number) => {
+      const hw = `${where}.process[${j}]`;
+      if (!h?.id) errs.push(`${hw}.id: required.`);
+      else seen(String(h.id), hw);
+      if (!h?.label) errs.push(`${hw}.label: required.`);
+      if (!CADENCES.includes(h?.cadence)) errs.push(`${hw}.cadence: one of ${CADENCES.join(", ")}.`);
+      if (!MEASURES.includes(h?.measure)) errs.push(`${hw}.measure: one of ${MEASURES.join(", ")}.`);
+    });
+    (g?.outcomes ?? []).forEach((o: any, j: number) => {
+      const ow = `${where}.outcomes[${j}]`;
+      if (!o?.id) errs.push(`${ow}.id: required.`);
+      else seen(String(o.id), ow);
+      if (!o?.label) errs.push(`${ow}.label: required.`);
+    });
+  });
+  return errs;
+}
+
+function habitIndex(t: Tracker) {
+  const habits = new Map<string, { measure: string; label: string; goal: Goal }>();
+  const outcomes = new Map<string, { label: string; goal: Goal }>();
+  for (const g of t.goals) {
+    for (const h of g.process ?? []) habits.set(h.id, { measure: h.measure, label: h.label, goal: g });
+    for (const o of g.outcomes ?? []) outcomes.set(o.id, { label: o.label, goal: g });
+  }
+  return { habits, outcomes };
+}
+
+/** "today", "yesterday", "2 days ago", a weekday name (the most recent one), or YYYY-MM-DD. */
+export function resolveDate(t: Tracker, raw: unknown): string {
+  const now = today(t);
+  const s = String(raw ?? "today").trim().toLowerCase();
+  if (!s || s === "today") return now;
+  if (s === "yesterday") return addDays(now, -1);
+  const ago = s.match(/^(\d+)\s+days?\s+ago$/);
+  if (ago) return addDays(now, -Number(ago[1]));
+  const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const wd = days.findIndex((d) => s.length >= 3 && d.startsWith(s.slice(0, 3)));
+  if (wd >= 0 && /^[a-z]+$/.test(s)) {
+    const dow = new Date(`${now}T00:00:00Z`).getUTCDay();
+    return addDays(now, -((dow - wd + 7) % 7));
+  }
+  if (isDate(s)) return s;
+  throw new Error(`I couldn't read the date "${raw}". Use YYYY-MM-DD, "today", "yesterday", or a weekday name.`);
+}
+
+function weekForDate(t: Tracker, date: string): number {
+  const day = dayNumber(t, date);
+  if (day < 1) throw new Error(`${date} is before Day 1 (${t.day_one}).`);
+  if (day > lengthDays(t)) throw new Error(`${date} is after the last day of the plan (Day ${lengthDays(t)}).`);
+  if (date > today(t)) throw new Error(`${date} hasn't happened yet (today is ${today(t)}). Log days once they're done.`);
+  return weekOfDay(t, day);
+}
+
+function coerce(measure: string, raw: unknown, id: string): boolean | number {
+  if (measure === "check") {
+    if (typeof raw === "boolean") return raw;
+    if (typeof raw === "number") return raw > 0;
+    if (typeof raw === "string") {
+      if (/^(y|yes|true|done|1|✓)$/i.test(raw.trim())) return true;
+      if (/^(n|no|false|not done|0|✗)$/i.test(raw.trim())) return false;
+    }
+    throw new Error(`${id} is a yes/no habit: send true or false.`);
+  }
+  const n = typeof raw === "string" ? Number(raw.trim()) : Number(raw);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`${id} needs a number (got ${JSON.stringify(raw)}).`);
+  return n;
+}
+
+// ---------------------------------------------------------------- tool list
+
+export const TOOLS: Tool[] = [
+  {
+    name: "whoami",
+    description:
+      "Who the signed-in member is, where they are in their 100 days (Day N, Week N, when the Sunday form is due), whether their plan is set up, and the circles they're in. Call this first in every conversation.",
+    inputSchema: obj(),
+    readOnly: true,
+  },
+  {
+    name: "get_guide",
+    description:
+      'The program\'s instructions, served from the hope-ai repo. topic "skill" is the personal-strategic-plan skill (read it before drafting, scoring, checking in or filling the Sunday form). Others: goal-pacing, dashboard-guidelines, dashboard-dataviz, outcome-progress, weekly-cadence, weekly-form, template-anatomy, psp-folder-and-modes, example-plan, template:tracker.yaml, template:log-week.yaml, template:psp-blank.md, template:goal-block-scored.md.',
+    inputSchema: obj({ topic: { type: "string", description: "Guide name; omit to list them." } }),
+    readOnly: true,
+  },
+  {
+    name: "get_plan",
+    description: "The member's tracker.yaml (their plan as numbers: goals, habits with base and stretch, outcomes and milestones) and their plan as markdown, if saved.",
+    inputSchema: obj(),
+    readOnly: true,
+  },
+  {
+    name: "set_plan",
+    description:
+      "Save the member's tracker.yaml and/or their plan markdown. Replaces the whole file; the previous version is kept (undo restores it). Validate with the member before saving: read back goals, habits, base and stretch. tracker.yaml format: get_guide topic \"dashboard-guidelines\".",
+    inputSchema: obj({
+      tracker_yaml: { type: "string", description: "The full tracker.yaml text." },
+      plan_md: { type: "string", description: "The full plan as markdown (the program's PSP wording)." },
+    }),
+  },
+  {
+    name: "log_day",
+    description:
+      "Log what the member did on one day. entries maps habit ids to values: true/false for yes/no habits, numbers for counts, minutes, hours or amounts. Logging a day marks it as logged, so any habit left out counts as not done that day: ask about each daily habit, or log only what they told you and say which ones you left as not done. Backfill earlier days by date; never put one day's numbers under another. Weekly habits can be logged on the day they happened or as week totals. reasons (by habit or goal id) are the member's own context for a miss; ask for one, never invent it.",
+    inputSchema: obj({
+      date: { type: "string", description: 'YYYY-MM-DD, "today" (default), "yesterday", or a weekday name (the most recent one).' },
+      entries: { type: "object", description: 'Habit id → value, e.g. {"am-move": true, "chunks": 3}.', additionalProperties: true },
+      note: { type: "string", description: "Optional free text for the day, in the member's words." },
+      totals: { type: "object", description: "Optional week totals for the week this date falls in (habit id → number). A total wins over summing the days.", additionalProperties: true },
+      reasons: { type: "object", description: "Optional, for the week this date falls in: habit or goal id → the member's reason.", additionalProperties: true },
+    }),
+  },
+  {
+    name: "log_readings",
+    description: "Log outcome readings (weight, income, words written…), usually once a week at the Sunday session. readings maps outcome ids to numbers. Readings are a trend, scored only at Day 30/60/90.",
+    inputSchema: obj(
+      {
+        date: { type: "string", description: 'The day the reading was taken: YYYY-MM-DD, "today" (default) or "yesterday".' },
+        readings: { type: "object", description: 'Outcome id → number, e.g. {"weight": 207.2}.', additionalProperties: true },
+      },
+      ["readings"],
+    ),
+  },
+  {
+    name: "get_week",
+    description: "The detailed view of one program week: each habit's value against that week's base and stretch, day by day for daily habits, with status, reasons, notes and outcome readings. Also returns the week's log file.",
+    inputSchema: obj({ week: { type: "number", description: "Program week; omit for the current week." } }),
+    readOnly: true,
+  },
+  {
+    name: "my_progress",
+    description:
+      'The member\'s summary: goals × weeks grid, this week so far, last week, outcome trends and the Day 30/60/90 checkpoints. format "data" returns the same numbers as JSON for drawing a dashboard artifact (follow get_guide "dashboard-dataviz"). Answer "On track?" from these numbers; if the answer is No, say No.',
+    inputSchema: obj({ format: { type: "string", enum: ["text", "data"], description: 'Default "text".' } }),
+    readOnly: true,
+  },
+  {
+    name: "dashboard_link",
+    description:
+      "A private link to a live dashboard page (works on a phone, no sign-in) for the member's own progress, or for another member's goals they've shared with the caller. Valid for 30 days. Anyone with the link can view it, so share it only with people the member chooses.",
+    inputSchema: obj({ handle: { type: "string", description: "Another member's handle; omit for your own dashboard." } }),
+    readOnly: true,
+  },
+  {
+    name: "set_visibility",
+    description:
+      'Who can see a goal: "private" (only you), "dyad" (you and your coach; the default), "power-group", or "team" (the whole cohort). Wider levels include the narrower circles. goal_id "*" sets the default for every goal without its own setting. Raw daily notes are never shown to anyone else.',
+    inputSchema: obj(
+      {
+        goal_id: { type: "string", description: 'A goal id from the tracker, or "*" for all goals.' },
+        level: { type: "string", enum: LEVELS },
+      },
+      ["goal_id", "level"],
+    ),
+  },
+  {
+    name: "my_circles",
+    description: "The member's circles (dyad with their coach, power group, team), who's in each, and what each goal's visibility is.",
+    inputSchema: obj(),
+    readOnly: true,
+  },
+  {
+    name: "circle_progress",
+    description:
+      "How everyone in one of the member's circles is doing this week and last, showing only the goals each person has shared at that circle's level. A coach also sees when each dyad member last logged.",
+    inputSchema: obj({ circle: { type: "string", description: "Circle slug (from my_circles)." } }, ["circle"]),
+    readOnly: true,
+  },
+  {
+    name: "view_member",
+    description: "Another member's summary, limited to the goals they've shared with a circle you're both in.",
+    inputSchema: obj({ handle: { type: "string" } }, ["handle"]),
+    readOnly: true,
+  },
+  {
+    name: "undo",
+    description: "Undo the member's most recent change (a log edit or a plan save).",
+    inputSchema: obj(),
+  },
+  {
+    name: "restart",
+    description:
+      "Start the 100 days again from a new Day 1, without erasing anything: the old cycle's logs are set aside in history. Coming back is part of the program, never a failure. Confirm with the member first.",
+    inputSchema: obj({ day_one: { type: "string", description: "The new Day 1, YYYY-MM-DD (default today)." } }),
+  },
+  {
+    name: "export_my_data",
+    description: "Everything the member has stored, as the PSP folder's files (tracker.yaml, plan.md, log/week-NN.yaml), ready to save or take elsewhere.",
+    inputSchema: obj(),
+    readOnly: true,
+  },
+  // ---- admin
+  {
+    name: "invite",
+    description: "Admin: create an account for a cohort member and return their personal access code (shown once). Send it to them privately.",
+    inputSchema: obj({ name: { type: "string" }, email: { type: "string" }, admin: { type: "boolean" } }, ["name"]),
+    admin: true,
+  },
+  {
+    name: "members",
+    description: "Admin: everyone with an account, their handle, role and when they were last active.",
+    inputSchema: obj(),
+    admin: true,
+    readOnly: true,
+  },
+  {
+    name: "reset_code",
+    description: "Admin: issue a member a new access code (the old one stops working for new sign-ins). Send it privately.",
+    inputSchema: obj({ handle: { type: "string" } }, ["handle"]),
+    admin: true,
+  },
+  {
+    name: "create_circle",
+    description: 'Admin: create a circle. kind "dyad" (a member and their coach), "power-group", or "team".',
+    inputSchema: obj(
+      { slug: { type: "string" }, name: { type: "string" }, kind: { type: "string", enum: ["dyad", "power-group", "team"] } },
+      ["slug", "name", "kind"],
+    ),
+    admin: true,
+  },
+  {
+    name: "add_to_circle",
+    description: "Admin: add a member to a circle, as member or coach.",
+    inputSchema: obj({ circle: { type: "string" }, handle: { type: "string" }, role: { type: "string", enum: ["member", "coach"] } }, ["circle", "handle"]),
+    admin: true,
+  },
+  {
+    name: "remove_from_circle",
+    description: "Admin: take a member out of a circle.",
+    inputSchema: obj({ circle: { type: "string" }, handle: { type: "string" } }, ["circle", "handle"]),
+    admin: true,
+  },
+];
+
+// ---------------------------------------------------------------- handlers
+
+export const HANDLERS: Record<string, Handler> = {
+  async whoami(_a, env, me) {
+    const plan = await getPlan(env, me.id);
+    const circles = await circlesOf(env, me.id);
+    const lines = [`Signed in as ${me.name} (@${me.handle})${me.role === "admin" ? ", admin" : ""}.`];
+    if (plan.tracker) {
+      lines.push(clockLine(plan.tracker));
+      lines.push(`Plan: ${plan.tracker.goals.length} goals${plan.planMd ? ", plan text saved" : ", plan text not saved yet"}. Time zone ${plan.tracker.timezone ?? "UTC (set timezone: in tracker.yaml so 'today' is right)"}.`);
+      const logs = await getLogs(env, me.id);
+      const days = logs.flatMap((l) => Object.keys(l.log.days ?? {})).sort();
+      lines.push(days.length ? `Last day logged: ${days[days.length - 1]}.` : "Nothing logged yet.");
+    } else {
+      lines.push(NO_PLAN);
+    }
+    lines.push(
+      circles.length
+        ? `Circles: ${circles.map((c) => `${c.name} (${c.kind}, ${c.slug}${c.role === "coach" ? ", you coach" : ""})`).join("; ")}.`
+        : "Not in any circles yet (the admin adds dyads, power groups and the team).",
+    );
+    return lines.join("\n");
+  },
+
+  async get_guide(a) {
+    const topic = String(a.topic ?? "").trim().toLowerCase().replace(/\.md$/, "");
+    const key = Object.keys(GUIDES).find((k) => k.toLowerCase() === topic || k.toLowerCase() === `template:${topic}`);
+    if (!key) return `Guides: ${Object.keys(GUIDES).join(", ")}.`;
+    let text = GUIDES[key];
+    if (key === "skill") {
+      text =
+        "NOTE: You are connected to the hope-ai connector. It is the member's PSP folder: plan → get_plan/set_plan, tracker.yaml → set_plan, log/ → log_day/log_readings/get_week, dashboard → my_progress/dashboard_link. Where the skill says to read or write files, use these tools instead.\n\n" +
+        text;
+    }
+    return text;
+  },
+
+  async get_plan(_a, env, me) {
+    const p = await getPlan(env, me.id);
+    if (!p.trackerYaml && !p.planMd) return NO_PLAN;
+    return [
+      p.trackerYaml ? `tracker.yaml:\n\`\`\`yaml\n${p.trackerYaml}\`\`\`` : "No tracker.yaml yet.",
+      p.planMd ? `plan.md:\n${p.planMd}` : "No plan markdown saved.",
+    ].join("\n\n");
+  },
+
+  async set_plan(a, env, me) {
+    if (!a.tracker_yaml && !a.plan_md) throw new Error("Send tracker_yaml, plan_md, or both.");
+    const out: string[] = [];
+    if (a.tracker_yaml) {
+      let t: any;
+      try {
+        t = parse(String(a.tracker_yaml));
+      } catch (e: any) {
+        throw new Error(`tracker.yaml isn't valid YAML: ${e?.message}`);
+      }
+      const errs = validateTracker(t);
+      if (errs.length) throw new Error(`tracker.yaml needs fixing:\n- ${errs.join("\n- ")}`);
+      await saveTracker(env, me.id, String(a.tracker_yaml));
+      const habits = t.goals.reduce((n: number, g: any) => n + (g.process?.length ?? 0), 0);
+      out.push(`Saved tracker.yaml: ${t.goals.length} goals, ${habits} habits. ${clockLine(t)}`);
+    }
+    if (a.plan_md) {
+      await savePlanMd(env, me.id, String(a.plan_md));
+      out.push("Saved the plan text.");
+    }
+    return out.join("\n");
+  },
+
+  async log_day(a, env, me) {
+    const d = await mine(env, me);
+    const t = d.tracker;
+    const date = resolveDate(t, a.date);
+    const week = weekForDate(t, date);
+    const { habits, outcomes } = habitIndex(t);
+    const log: WeekLog = await getWeekLog(env, me.id, week);
+    const entry: Record<string, unknown> = { ...(log.days?.[date] ?? {}) };
+
+    const unknown: string[] = [];
+    for (const [id, raw] of Object.entries(a.entries ?? {})) {
+      const h = habits.get(id);
+      if (!h) {
+        unknown.push(id);
+        continue;
+      }
+      entry[id] = coerce(h.measure, raw, id);
+    }
+    if (unknown.length) {
+      const hint = unknown.some((u) => outcomes.has(u)) ? " (outcomes go in log_readings)" : "";
+      throw new Error(`Unknown habit id(s): ${unknown.join(", ")}${hint}. This plan's habits: ${[...habits.keys()].join(", ")}. Nothing was saved.`);
+    }
+    if (a.note) entry.note = String(a.note);
+    log.days = { ...(log.days ?? {}), [date]: entry };
+
+    if (a.totals) {
+      for (const [id, raw] of Object.entries(a.totals)) {
+        if (!habits.has(id)) throw new Error(`Unknown habit id in totals: ${id}. Nothing was saved.`);
+        const n = Number(raw);
+        if (!Number.isFinite(n)) throw new Error(`totals.${id} needs a number.`);
+        log.totals = { ...(log.totals ?? {}), [id]: n };
+      }
+    }
+    if (a.reasons) {
+      for (const [id, why] of Object.entries(a.reasons)) {
+        if (!habits.has(id) && !t.goals.some((g) => g.id === id)) throw new Error(`Unknown habit or goal id in reasons: ${id}. Nothing was saved.`);
+        log.reasons = { ...(log.reasons ?? {}), [id]: String(why) };
+      }
+    }
+    await saveWeekLog(env, me.id, log);
+
+    // Left-out daily habits count as not done on a logged day: say so.
+    const daily = t.goals.flatMap((g) => g.process.filter((h) => h.cadence === "daily"));
+    const notDone = daily.filter((h) => !(h.id in entry) || entry[h.id] === false || entry[h.id] === 0).map((h) => h.label);
+    const fresh = (await dataset(env, me))!;
+    const now = today(t);
+    const touched = t.goals.filter((g) => g.process.some((h) => h.id in entry || h.id in (a.totals ?? {})));
+    const lines = [`Logged ${date} (Day ${dayNumber(t, date)}, Week ${week}).`];
+    if (notDone.length) lines.push(`Counted as not done that day: ${notDone.join(", ")}. If any of those happened, log them too.`);
+    lines.push(`Week ${week} so far:`);
+    for (const g of touched.length ? touched : t.goals) {
+      const gw = goalWeek(fresh.tracker, fresh.idx, g, week, now);
+      lines.push(`  Goal ${g.number} · ${g.area} → ${STATUS_LABEL[gw.status]}`);
+      for (const hw of gw.habits) {
+        const st = hw.complete ? STATUS_LABEL[hw.status] : hw.provisional ? `${STATUS_LABEL[hw.provisional].toLowerCase()} so far` : "in progress";
+        lines.push(`    ${hw.habit.label}: ${hw.value} (base ${hw.base ?? "—"}, stretch ${hw.stretch ?? "—"}) · ${st}`);
+      }
+    }
+    return lines.join("\n");
+  },
+
+  async log_readings(a, env, me) {
+    const d = await mine(env, me);
+    const t = d.tracker;
+    const date = resolveDate(t, a.date);
+    const week = weekForDate(t, date);
+    const { outcomes, habits } = habitIndex(t);
+    const values: Record<string, number> = {};
+    for (const [id, raw] of Object.entries(a.readings ?? {})) {
+      if (!outcomes.has(id)) {
+        const hint = habits.has(id) ? " (that's a habit: use log_day)" : "";
+        throw new Error(`Unknown outcome id: ${id}${hint}. This plan's outcomes: ${[...outcomes.keys()].join(", ") || "none"}. Nothing was saved.`);
+      }
+      const n = Number(raw);
+      if (!Number.isFinite(n)) throw new Error(`${id} needs a number.`);
+      values[id] = n;
+    }
+    if (!Object.keys(values).length) throw new Error("Send at least one reading.");
+    const log = await getWeekLog(env, me.id, week);
+    const readings = [...(log.readings ?? [])];
+    const i = readings.findIndex((r) => String(r.date) === date);
+    if (i >= 0) readings[i] = { ...readings[i], ...values };
+    else readings.push({ date, ...values });
+    log.readings = readings;
+    await saveWeekLog(env, me.id, log);
+    const fresh = (await dataset(env, me))!;
+    const lines = [`Logged readings for ${date} (Week ${week}).`];
+    for (const id of Object.keys(values)) {
+      const o = t.goals.flatMap((g) => g.outcomes ?? []).find((x) => x.id === id)!;
+      const p = outcomeProgress(fresh.tracker, fresh.idx, o, today(t));
+      const share = p.share === null ? "" : `, ${Math.round(p.share * 100)}% of the way to the Day ${p.goal?.day} goal`;
+      lines.push(`  ${o.label}: ${values[id]}${o.unit ? " " + o.unit : ""}${share}.`);
+    }
+    return lines.join("\n");
+  },
+
+  async get_week(a, env, me) {
+    const d = await mine(env, me);
+    const week = a.week ? Number(a.week) : Math.max(currentWeek(d.tracker, today(d.tracker)), 1);
+    const log = d.logs.find((l) => l.week === week);
+    return `${weekView(d, week, { notes: true })}\n\nlog/week-${String(week).padStart(2, "0")}.yaml:\n\`\`\`yaml\n${log ? weekYaml(log) : `week: ${week}\n`}\`\`\``;
+  },
+
+  async my_progress(a, env, me) {
+    const d = await mine(env, me);
+    if (a.format === "data") return JSON.stringify(progressData(d, d.tracker.goals), null, 1);
+    return summaryView(d);
+  },
+
+  async dashboard_link(a, env, me) {
+    let owner = me;
+    if (a.handle) {
+      const other = await memberByHandle(env, String(a.handle));
+      if (!other) throw new Error(`No member @${a.handle}.`);
+      const visible = await visibleGoals(env, me, other);
+      if (!visible?.goals.length) throw new Error(`${other.name} hasn't shared any goals with a circle you're both in.`);
+      owner = other;
+    } else {
+      await mine(env, me);
+    }
+    const url = await signLink(env, owner.id, me.id);
+    return `${owner.id === me.id ? "Your" : `${owner.name}'s`} dashboard (private link, valid 30 days; anyone with it can view, so share it only with people ${owner.id === me.id ? "you choose" : "they'd choose"}):\n${url}`;
+  },
+
+  async set_visibility(a, env, me) {
+    const level = String(a.level) as Level;
+    if (!LEVELS.includes(level)) throw new Error(`level must be one of ${LEVELS.join(", ")}.`);
+    const goalId = String(a.goal_id);
+    if (goalId !== "*") {
+      const plan = await getPlan(env, me.id);
+      if (!plan.tracker?.goals.some((g) => g.id === goalId)) {
+        throw new Error(`No goal "${goalId}". Goal ids: ${plan.tracker?.goals.map((g) => g.id).join(", ") ?? "(no plan yet)"}, or "*" for all.`);
+      }
+    }
+    await setVisibility(env, me.id, goalId, level);
+    const who = { private: "only you", dyad: "you and your coach", "power-group": "your coach and power group", team: "the whole team" }[level];
+    return `${goalId === "*" ? "Default for your goals" : `Goal ${goalId}`}: ${level} (${who}).`;
+  },
+
+  async my_circles(_a, env, me) {
+    const circles = await circlesOf(env, me.id);
+    const plan = await getPlan(env, me.id);
+    const vis = await visibilityOf(env, me.id);
+    const lines: string[] = [];
+    if (!circles.length) lines.push("You're not in any circles yet. The admin adds dyads, power groups and the team.");
+    for (const c of circles) {
+      const people = await circleMembers(env, c.id);
+      lines.push(`${c.name} (${c.kind}, slug ${c.slug}): ${people.map((p) => `${p.name} @${p.handle}${p.circle_role === "coach" ? " (coach)" : ""}`).join(", ")}`);
+    }
+    if (plan.tracker) {
+      lines.push("", "Who can see your goals:");
+      for (const g of plan.tracker.goals) lines.push(`  Goal ${g.number} · ${g.area} (${g.id}): ${levelFor(vis, g.id)}`);
+      lines.push("Change with set_visibility. Daily notes are never shared.");
+    }
+    return lines.join("\n");
+  },
+
+  async circle_progress(a, env, me) {
+    const c = await circleBySlug(env, String(a.circle));
+    if (!c) throw new Error(`No circle "${a.circle}". See my_circles.`);
+    const mineCircles = await circlesOf(env, me.id);
+    const myRole = mineCircles.find((x) => x.id === c.id)?.role;
+    if (!myRole && me.role !== "admin") throw new Error(`You're not in ${c.name}.`);
+    const people = await circleMembers(env, c.id);
+    const lines = [`${c.name} (${c.kind}) · ${people.length} people`];
+    for (const p of people) {
+      if (p.id === me.id) continue;
+      const seen = await visibleGoals(env, me, p, c.reach);
+      const d = await dataset(env, p);
+      const head = `\n${p.name} @${p.handle}${p.circle_role === "coach" ? " (coach)" : ""}`;
+      if (!d) {
+        lines.push(`${head}: no plan set up yet.`);
+        continue;
+      }
+      const now = today(d.tracker);
+      const w = currentWeek(d.tracker, now);
+      const shown = seen?.goals ?? [];
+      lines.push(`${head}: ${clockLine(d.tracker, now).split(". The weekly")[0]}.`);
+      if (seen?.coach) {
+        const days = [...d.idx.days.keys()].sort();
+        lines.push(`  Last logged: ${days.length ? days[days.length - 1] : "never"} (you see this as their coach; it's not shown to the group).`);
+      }
+      if (!shown.length) {
+        lines.push("  Hasn't shared any goals at this level.");
+        continue;
+      }
+      for (const g of shown) {
+        const cur = w >= 1 ? goalWeek(d.tracker, d.idx, g, w, now) : null;
+        const prev = w > 1 ? goalWeek(d.tracker, d.idx, g, w - 1, now) : null;
+        lines.push(
+          `  Goal ${g.number} · ${g.area}: ${g.title} · this week ${cur ? STATUS_LABEL[cur.status] : "—"}${prev ? ` · last week ${STATUS_LABEL[prev.status]}${prev.partlyLogged && prev.status !== "unlogged" ? " (partly logged)" : ""}` : ""}`,
+        );
+      }
+    }
+    return lines.join("\n");
+  },
+
+  async view_member(a, env, me) {
+    const other = await memberByHandle(env, String(a.handle));
+    if (!other) throw new Error(`No member @${a.handle}.`);
+    if (other.id === me.id) return HANDLERS.my_progress({}, env, me);
+    const seen = await visibleGoals(env, me, other);
+    if (!seen) return `You and ${other.name} aren't in a circle together.`;
+    const d = await dataset(env, other);
+    if (!d) return `${other.name} hasn't set up their plan yet.`;
+    if (!seen.goals.length) return `${other.name} hasn't shared any goals with a circle you're both in.`;
+    // Reasons are the member's own context: shown to their dyad, not wider.
+    return summaryView(d, { goals: seen.goals, reasons: seen.reach <= 1, title: `${other.name}'s PSP (the goals they've shared with you)` });
+  },
+
+  async undo(_a, env, me) {
+    return undoLast(env, me.id);
+  },
+
+  async restart(a, env, me) {
+    const plan = await getPlan(env, me.id);
+    if (!plan.tracker) throw new Error(NO_PLAN);
+    const dayOne = a.day_one ? String(a.day_one) : today(plan.tracker);
+    if (!isDate(dayOne)) throw new Error("day_one must be YYYY-MM-DD.");
+    await restart(env, me.id, dayOne, `restart ${dayOne}`);
+    const fresh = await getPlan(env, me.id);
+    return `Day 1 is now ${dayOne}. The earlier cycle's logs are kept in history, not erased. ${clockLine(fresh.tracker!)}\nThe ramp (weeks: overrides) now counts from the new Day 1; review it with the member and set_plan if it should change.`;
+  },
+
+  async export_my_data(_a, env, me) {
+    const p = await getPlan(env, me.id);
+    const logs = await getLogs(env, me.id);
+    const parts = [`Your PSP folder, ${logs.length} week logs. Save each block as the file named above it.`];
+    if (p.trackerYaml) parts.push(`tracker.yaml\n\`\`\`yaml\n${p.trackerYaml}\`\`\``);
+    if (p.planMd) parts.push(`plan.md\n\`\`\`markdown\n${p.planMd}\n\`\`\``);
+    for (const l of logs) parts.push(`log/week-${String(l.week).padStart(2, "0")}.yaml\n\`\`\`yaml\n${l.yaml}\`\`\``);
+    return parts.join("\n\n");
+  },
+
+  // ---- admin
+
+  async invite(a, env) {
+    const { member, code } = await createMember(env, String(a.name), a.email ? String(a.email) : null, a.admin ? "admin" : "member");
+    return `Created ${member.name} (@${member.handle}).\nAccess code (shown once, send it privately): ${code}\nThey add the connector ${connectorUrl(env)} in Claude or ChatGPT and enter this code when asked to sign in.`;
+  },
+
+  async members(_a, env) {
+    const all = await allMembers(env);
+    return all.map((m) => `${m.name} @${m.handle}${m.role === "admin" ? " (admin)" : ""} · last active ${m.last_seen?.slice(0, 10) ?? "never"}`).join("\n") || "No members yet.";
+  },
+
+  async reset_code(a, env) {
+    const m = await memberByHandle(env, String(a.handle));
+    if (!m) throw new Error(`No member @${a.handle}.`);
+    return `New access code for ${m.name} (send it privately): ${await resetCode(env, m.id)}`;
+  },
+
+  async create_circle(a, env) {
+    if (await circleBySlug(env, String(a.slug))) throw new Error(`A circle "${a.slug}" already exists.`);
+    const c = await createCircle(env, String(a.slug), String(a.name), String(a.kind));
+    return `Created ${c.name} (${c.kind}, slug ${c.slug}). Add people with add_to_circle.`;
+  },
+
+  async add_to_circle(a, env) {
+    const c = await circleBySlug(env, String(a.circle));
+    if (!c) throw new Error(`No circle "${a.circle}".`);
+    const m = await memberByHandle(env, String(a.handle));
+    if (!m) throw new Error(`No member @${a.handle}.`);
+    await addToCircle(env, c.id, m.id, a.role === "coach" ? "coach" : "member");
+    return `Added ${m.name} to ${c.name}${a.role === "coach" ? " as coach" : ""}.`;
+  },
+
+  async remove_from_circle(a, env) {
+    const c = await circleBySlug(env, String(a.circle));
+    if (!c) throw new Error(`No circle "${a.circle}".`);
+    const m = await memberByHandle(env, String(a.handle));
+    if (!m) throw new Error(`No member @${a.handle}.`);
+    await removeFromCircle(env, c.id, m.id);
+    return `Removed ${m.name} from ${c.name}.`;
+  },
+};
+
+// ---------------------------------------------------------------- helpers
+
+export function connectorUrl(env: Env): string {
+  return `${(env.PUBLIC_URL ?? "").replace(/\/$/, "")}/mcp`;
+}
+
+/** The goals of owner's that viewer may see, through the closest circle they share. */
+/**
+ * The goals of owner's that viewer may see: through the closest circle they
+ * share, or, with atReach, only what's shared at that circle's level (so a
+ * team listing never shows dyad-only goals, even to the coach).
+ */
+export async function visibleGoals(
+  env: Env,
+  viewer: Member,
+  owner: Member,
+  atReach?: number,
+): Promise<{ goals: Goal[]; coach: boolean; reach: number } | null> {
+  const close = await closeness(env, viewer.id, owner.id);
+  if (!close) return null;
+  const reach = atReach === undefined ? close.reach : Math.max(close.reach, atReach);
+  const plan = await getPlan(env, owner.id);
+  if (!plan.tracker) return { goals: [], coach: close.viewerIsCoach, reach };
+  const vis = await visibilityOf(env, owner.id);
+  return { goals: plan.tracker.goals.filter((g) => canSee(reach, levelFor(vis, g.id))), coach: close.viewerIsCoach, reach };
+}
+
+/** The summary's numbers as JSON, for drawing a dashboard. */
+export function progressData(d: Dataset, goals: Goal[], opts: { reasons?: boolean } = {}) {
+  const showReasons = opts.reasons ?? true;
+  const t = d.tracker;
+  const now = today(t);
+  const w = currentWeek(t, now);
+  const weeks = totalWeeks(t);
+  return {
+    person: d.member.name,
+    cohort: t.cohort ?? null,
+    today: now,
+    day: dayNumber(t, now),
+    length_days: lengthDays(t),
+    week: w,
+    total_weeks: weeks,
+    status_labels: STATUS_LABEL,
+    goals: goals.map((g) => ({
+      id: g.id,
+      number: g.number,
+      kind: g.kind ?? null,
+      area: g.area,
+      title: g.title,
+      weeks: Array.from({ length: weeks }, (_, i) => {
+        const gw = goalWeek(t, d.idx, g, i + 1, now);
+        return { week: i + 1, status: gw.status, partly_logged: gw.partlyLogged && gw.status !== "unlogged", reasons: showReasons ? gw.reasons : [] };
+      }),
+      this_week: w >= 1
+        ? goalWeek(t, d.idx, g, w, now).habits.map((hw) => ({
+            id: hw.habit.id,
+            label: hw.habit.label,
+            cadence: hw.habit.cadence,
+            direction: hw.habit.direction ?? "up",
+            value: hw.value,
+            base: hw.base,
+            stretch: hw.stretch,
+            status: hw.status,
+            provisional: hw.provisional,
+            complete: hw.complete,
+            days: hw.cells.filter((c) => c.state !== "outside").map((c) => ({ date: c.date, day: c.day, state: c.state, value: c.value })),
+          }))
+        : [],
+      outcomes: (g.outcomes ?? []).map((o) => {
+        const s = outcomeSeries(t, d.idx, o, now);
+        const p = outcomeProgress(t, d.idx, o, now);
+        return {
+          id: o.id,
+          label: o.label,
+          unit: o.unit ?? null,
+          direction: o.direction ?? "up",
+          points: s.points,
+          band: s.band,
+          latest: p.latest,
+          goal: p.goal,
+          share: p.share,
+          projected: p.projected,
+          status: p.status,
+          note: p.reason,
+        };
+      }),
+    })),
+    checkpoints: (t.checkpoints ?? [30, 60, 90]).map((day) => {
+      const cp = checkpoint(t, d.idx, day, now);
+      const ids = new Set(goals.map((g) => g.id));
+      return {
+        day,
+        date: cp.date,
+        reached: cp.reached,
+        through_day: cp.throughDay,
+        goals: cp.goals
+          .filter((gc) => ids.has(gc.goal.id))
+          .map((gc) => ({
+            goal: gc.goal.id,
+            process: gc.process,
+            share: gc.share,
+            outcomes: gc.outcomes.map((op) => ({ id: op.outcome.id, milestone: op.milestone, reading: op.reading, status: op.status })),
+          })),
+      };
+    }),
+  };
+}
+
