@@ -134,10 +134,14 @@ model call.
   to the group from the bot once it's shared at `class`.
 - The bot posts a short notice when it joins, saying what it keeps and how to
   opt out.
-- **History:** a bot only sees messages sent after it joins. To backfill,
-  export the group from Telegram Desktop (⋮ → Export chat history → JSON) and
-  run `TELEGRAM_WEBHOOK_SECRET=... node scripts/import-telegram-export.mjs result.json`.
-  It goes through the same classifier and keeps only Stretch posts.
+- **Exports instead of (or before) the bot.** A bot only sees messages sent
+  after it joins, and some groups won't allow one. Either way, export the group
+  from Telegram Desktop (⋮ → Export chat history → Machine-readable JSON) and
+  run `pnpm import-telegram <path/to/result.json>` in `connector/`. It uses the
+  same classifier and keeps only Stretch posts. Messages already imported are
+  skipped, so exporting the whole group **weekly** and importing it again only
+  processes what's new. The secret comes from `TELEGRAM_WEBHOOK_SECRET` or
+  Doppler (`hope-ai`/`prd`, `HOPE_AI_TELEGRAM_WEBHOOK_SECRET`).
 
 ### Setting up a class
 

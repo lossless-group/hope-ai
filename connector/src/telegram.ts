@@ -465,9 +465,19 @@ export async function handleImport(request: Request, env: Env): Promise<Response
   }
   const body = (await request.json()) as { chat_id: number; title?: string; messages: any[] };
   await ensureGroup(env, { id: body.chat_id, title: body.title });
+  // Weekly re-imports of a full export only process what's new since the last one.
+  const lastKey = `hopeai-tg-import-last:${body.chat_id}`;
+  const last = Number((await env.OAUTH_KV.get(lastKey)) ?? 0);
   let kept = 0;
+  let skipped = 0;
+  let newest = last;
   for (const msg of body.messages ?? []) {
     if (msg.type !== "message") continue;
+    if (Number(msg.id) <= last) {
+      skipped++;
+      continue;
+    }
+    newest = Math.max(newest, Number(msg.id));
     const text = Array.isArray(msg.text) ? msg.text.map((t: any) => (typeof t === "string" ? t : t.text)).join("") : String(msg.text ?? "");
     const media = msg.photo ? [{ type: "photo", path: msg.photo }] : msg.media_type ? [{ type: msg.media_type, path: msg.file }] : [];
     const id = await ingest(env, {
@@ -485,7 +495,8 @@ export async function handleImport(request: Request, env: Env): Promise<Response
     });
     if (id) kept++;
   }
-  return Response.json({ received: body.messages?.length ?? 0, kept });
+  if (newest > last) await env.OAUTH_KV.put(lastKey, String(newest));
+  return Response.json({ received: body.messages?.length ?? 0, kept, skipped });
 }
 
 export async function setupWebhook(env: Env): Promise<string> {

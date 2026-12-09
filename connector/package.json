@@ -10,7 +10,8 @@
     "deploy": "wrangler deploy",
     "bundle-skill": "node scripts/bundle-skill.mjs",
     "check": "node scripts/bundle-skill.mjs && tsc --noEmit",
-    "test": "node scripts/bundle-skill.mjs && tsx scripts/smoke.ts"
+    "test": "node scripts/bundle-skill.mjs && tsx scripts/smoke.ts",
+    "import-telegram": "node scripts/import-telegram-export.mjs"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.4.1",
