@@ -10,3 +10,11 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Stretch responses are private (they name other people and repeat what they
+# said). They live in the member's Hope AI connector account or their own
+# private/ folder, never here. Only the assignments in stretches/*.md are public.
+stretches/**/responses/
+stretches/**/*response*
+stretches/**/*Response*
+private/

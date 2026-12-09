@@ -47,6 +47,9 @@ The connector also offers four prompts: `check_in`, `sunday_review`,
   uses the circle being viewed, so a team listing never shows dyad-only goals.
 - A member's reasons for a miss show to their dyad only. Daily notes are never
   shown to anyone else. "Last logged" shows only to their coach.
+- Stretch responses start private, and are shared only at the level the
+  member sets, through the same circle rules as goals. The Worker bundles
+  Stretches from the last commit, never the working tree.
 - Dashboard links are HMAC-signed and expire in 30 days; visibility is
   re-checked on every view, so narrowing a goal hides it on links already sent.
 
@@ -56,6 +59,12 @@ Member: `whoami`, `get_guide`, `get_plan`, `set_plan`, `log_day`,
 `log_readings`, `get_week`, `my_progress` (text, or `format: "data"` JSON for
 drawing an artifact), `dashboard_link`, `set_visibility`, `my_circles`,
 `circle_progress`, `view_member`, `undo`, `restart`, `export_my_data`.
+
+Stretches: `list_stretches`, `get_stretch` (the assignment, verbatim, from
+`stretches/` at the last commit), `save_stretch_response` (starts private),
+`share_stretch_response` (private, dyad, power-group, team), and
+`stretch_responses` (what others shared with you, optionally limited to one
+circle's level).
 
 Admin: `invite`, `members`, `reset_code`, `create_circle`, `add_to_circle`,
 `remove_from_circle`.

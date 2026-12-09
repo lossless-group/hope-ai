@@ -79,6 +79,11 @@ ChatGPT.
   layout), with raw GitHub URLs as the fallback.
 - **After editing the skill, re-run the skills sync** so the link stays current:
   `bash /Users/mpstaton/code/lossless-monorepo/context-v/agent-skills/sync-skills-symlinks.sh`
+- **A Stretch is public; a response to it is private.** `stretches/` holds the
+  program's assignments only. Responses name other people (a hero, what they
+  said), so they go in the connector (`save_stretch_response`, private until
+  shared) or the member's own `private/` folder, never in this repo, not even
+  appended to the assignment file.
 - **The connector holds members' real data.** Its D1 database is the one
   place filled-in plans and logs live outside a member's own folder. Never
   copy rows from it into this repo, a fixture, or a changelog; test against

@@ -229,7 +229,15 @@ export async function undoLast(env: Env, memberId: string): Promise<string> {
     .bind(memberId)
     .first<{ id: number; kind: string; ref: string | null; before: string | null }>();
   if (!last) return "There's nothing to undo.";
-  if (last.kind === "week") {
+  if (last.kind === "stretch") {
+    if (last.before === null) {
+      await env.DB.prepare("DELETE FROM stretch_responses WHERE member_id = ? AND stretch = ?").bind(memberId, last.ref).run();
+    } else {
+      await env.DB.prepare("UPDATE stretch_responses SET body = ?, updated_at = ? WHERE member_id = ? AND stretch = ?")
+        .bind(last.before, now(), memberId, last.ref)
+        .run();
+    }
+  } else if (last.kind === "week") {
     if (last.before === null) {
       await env.DB.prepare("DELETE FROM week_logs WHERE member_id = ? AND week = ?").bind(memberId, Number(last.ref)).run();
     } else {
@@ -244,6 +252,7 @@ export async function undoLast(env: Env, memberId: string): Promise<string> {
       .run();
   }
   await env.DB.prepare("DELETE FROM history WHERE id = ?").bind(last.id).run();
+  if (last.kind === "stretch") return `Undid the last change to your response to ${last.ref}.`;
   return last.kind === "week" ? `Undid the last change to Week ${last.ref}'s log.` : `Undid the last change to your ${last.kind === "tracker" ? "tracker" : "plan"}.`;
 }
 
@@ -355,4 +364,43 @@ export async function closeness(env: Env, viewerId: string, ownerId: string): Pr
 export function canSee(reach: number, level: Level): boolean {
   if (reach === 0) return true;
   return LEVEL_RANK[level] >= reach;
+}
+
+// ---------------------------------------------------------------- stretch responses
+
+export interface StretchResponse {
+  stretch: string;
+  body: string;
+  level: Level;
+  updated_at: string;
+}
+
+export async function getResponse(env: Env, memberId: string, stretch: string): Promise<StretchResponse | null> {
+  return env.DB.prepare("SELECT stretch, body, level, updated_at FROM stretch_responses WHERE member_id = ? AND stretch = ?")
+    .bind(memberId, stretch)
+    .first<StretchResponse>();
+}
+
+export async function responsesOf(env: Env, memberId: string): Promise<StretchResponse[]> {
+  const r = await env.DB.prepare("SELECT stretch, body, level, updated_at FROM stretch_responses WHERE member_id = ? ORDER BY stretch")
+    .bind(memberId)
+    .all<StretchResponse>();
+  return r.results;
+}
+
+/** Save a response, keeping its level (private for a new one) and the version it replaces. */
+export async function saveResponse(env: Env, memberId: string, stretch: string, body: string): Promise<void> {
+  const prev = await getResponse(env, memberId, stretch);
+  await remember(env, memberId, "stretch", stretch, prev?.body ?? null);
+  await env.DB.prepare(
+    `INSERT INTO stretch_responses (member_id, stretch, body, level, updated_at) VALUES (?, ?, ?, 'private', ?)
+     ON CONFLICT(member_id, stretch) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at`,
+  )
+    .bind(memberId, stretch, body, now())
+    .run();
+}
+
+export async function setResponseLevel(env: Env, memberId: string, stretch: string, level: Level): Promise<boolean> {
+  const r = await env.DB.prepare("UPDATE stretch_responses SET level = ? WHERE member_id = ? AND stretch = ?").bind(level, memberId, stretch).run();
+  return (r.meta.changes ?? 0) > 0;
 }

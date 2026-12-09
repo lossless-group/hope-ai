@@ -17,11 +17,15 @@ import {
   type Tracker,
   type WeekLog,
 } from "../../references/rendering/dashboard/tracker";
-import { GUIDES } from "./skill.generated";
+import { GUIDES, STRETCHES } from "./skill.generated";
 import {
   LEVELS,
   addToCircle,
   allMembers,
+  getResponse,
+  responsesOf,
+  saveResponse,
+  setResponseLevel,
   canSee,
   circleBySlug,
   circleMembers,
@@ -305,6 +309,42 @@ export const TOOLS: Tool[] = [
     name: "export_my_data",
     description: "Everything the member has stored, as the PSP folder's files (tracker.yaml, plan.md, log/week-NN.yaml), ready to save or take elsewhere.",
     inputSchema: obj(),
+    readOnly: true,
+  },
+  {
+    name: "list_stretches",
+    description: "The program's Stretches (homework the cohort is assigned, like Enroll Your Juiciest Hero): title, when it was assigned and due, and whether the member has saved a response and who can see it.",
+    inputSchema: obj(),
+    readOnly: true,
+  },
+  {
+    name: "get_stretch",
+    description: "One Stretch's assignment, in the program's words (verbatim, emoji included), plus the member's saved response if any. Quote the program's questions exactly when helping them answer.",
+    inputSchema: obj({ stretch: { type: "string", description: "The Stretch's slug from list_stretches." } }, ["stretch"]),
+    readOnly: true,
+  },
+  {
+    name: "save_stretch_response",
+    description:
+      "Save the member's response to a Stretch (markdown, in their words: who they spoke with, what was said, what they learned). Replaces the saved response; the previous version is kept (undo restores it). A new response is private: only the member sees it until they choose a level with share_stretch_response. Responses usually name other people and repeat what they said, so never move one into a shared place without the member asking, and remind them to share someone else's words only with that person's permission. Never put responses in the hope-ai repo or any public file.",
+    inputSchema: obj(
+      {
+        stretch: { type: "string", description: "The Stretch's slug." },
+        response_md: { type: "string", description: "The full response, as markdown." },
+      },
+      ["stretch", "response_md"],
+    ),
+  },
+  {
+    name: "share_stretch_response",
+    description:
+      'Who can see the member\'s response to a Stretch: "private" (default), "dyad" (their coach), "power-group", or "team". Confirm with the member first, and that the people quoted in it agreed to have their words shared.',
+    inputSchema: obj({ stretch: { type: "string" }, level: { type: "string", enum: LEVELS } }, ["stretch", "level"]),
+  },
+  {
+    name: "stretch_responses",
+    description: "Responses to a Stretch that other members have shared with you (through a circle you're both in), or, with circle, only those shared at that circle's level.",
+    inputSchema: obj({ stretch: { type: "string" }, circle: { type: "string", description: "Optional circle slug." } }, ["stretch"]),
     readOnly: true,
   },
   // ---- admin
@@ -650,7 +690,68 @@ export const HANDLERS: Record<string, Handler> = {
     if (p.trackerYaml) parts.push(`tracker.yaml\n\`\`\`yaml\n${p.trackerYaml}\`\`\``);
     if (p.planMd) parts.push(`plan.md\n\`\`\`markdown\n${p.planMd}\n\`\`\``);
     for (const l of logs) parts.push(`log/week-${String(l.week).padStart(2, "0")}.yaml\n\`\`\`yaml\n${l.yaml}\`\`\``);
+    for (const r of await responsesOf(env, me.id)) parts.push(`private/stretches/${r.stretch}.md (${r.level})\n\`\`\`markdown\n${r.body}\n\`\`\``);
     return parts.join("\n\n");
+  },
+
+  async list_stretches(_a, env, me) {
+    const mine = new Map((await responsesOf(env, me.id)).map((r) => [r.stretch, r]));
+    const rows = Object.entries(STRETCHES).map(([slug, s]) => {
+      const r = mine.get(slug);
+      return `- ${s.title} (${slug})${s.assigned ? ` · assigned ${s.assigned}` : ""}${s.due ? ` · due ${s.due}` : ""} · ${r ? `your response saved ${r.updated_at.slice(0, 10)}, ${r.level}` : "no response saved"}`;
+    });
+    return rows.length ? `Stretches:\n${rows.join("\n")}` : "No Stretches have been published yet.";
+  },
+
+  async get_stretch(a, env, me) {
+    const slug = stretchSlug(a.stretch);
+    const r = await getResponse(env, me.id, slug);
+    return `${STRETCHES[slug].text}\n\n---\n${r ? `Your response (${r.level}, saved ${r.updated_at.slice(0, 10)}):\n\n${r.body}` : "You haven't saved a response yet (save_stretch_response; it starts private)."}`;
+  },
+
+  async save_stretch_response(a, env, me) {
+    const slug = stretchSlug(a.stretch);
+    const body = String(a.response_md ?? "").trim();
+    if (!body) throw new Error("The response is empty.");
+    await saveResponse(env, me.id, slug, body);
+    const r = (await getResponse(env, me.id, slug))!;
+    return `Saved your response to ${STRETCHES[slug].title}. Who can see it: ${r.level}${r.level === "private" ? " (only you)" : ""}. Share it with share_stretch_response when you're ready, with the permission of anyone you quote.`;
+  },
+
+  async share_stretch_response(a, env, me) {
+    const slug = stretchSlug(a.stretch);
+    const level = String(a.level) as Level;
+    if (!LEVELS.includes(level)) throw new Error(`level must be one of ${LEVELS.join(", ")}.`);
+    if (!(await setResponseLevel(env, me.id, slug, level))) throw new Error("There's no saved response to that Stretch yet.");
+    const who = { private: "only you", dyad: "you and your coach", "power-group": "your coach and power group", team: "the whole team" }[level];
+    return `Your response to ${STRETCHES[slug].title} is now ${level} (${who}).`;
+  },
+
+  async stretch_responses(a, env, me) {
+    const slug = stretchSlug(a.stretch);
+    let people: Member[];
+    let atReach: number | undefined;
+    if (a.circle) {
+      const c = await circleBySlug(env, String(a.circle));
+      if (!c) throw new Error(`No circle "${a.circle}".`);
+      if (!(await circlesOf(env, me.id)).some((x) => x.id === c.id)) throw new Error(`You're not in ${c.name}.`);
+      people = await circleMembers(env, c.id);
+      atReach = c.reach;
+    } else {
+      people = await allMembers(env);
+    }
+    const out: string[] = [];
+    for (const p of people) {
+      if (p.id === me.id) continue;
+      const r = await getResponse(env, p.id, slug);
+      if (!r) continue;
+      const close = await closeness(env, me.id, p.id);
+      if (!close) continue;
+      const reach = atReach === undefined ? close.reach : Math.max(close.reach, atReach);
+      if (!canSee(reach, r.level)) continue;
+      out.push(`## ${p.name} (@${p.handle})\n\n${r.body}`);
+    }
+    return out.length ? `Responses to ${STRETCHES[slug].title} shared with you:\n\n${out.join("\n\n")}` : `No one has shared a response to ${STRETCHES[slug].title} with you${a.circle ? " in that circle" : ""} yet.`;
   },
 
   // ---- admin
@@ -697,6 +798,13 @@ export const HANDLERS: Record<string, Handler> = {
 };
 
 // ---------------------------------------------------------------- helpers
+
+function stretchSlug(raw: unknown): string {
+  const want = String(raw ?? "").trim().toLowerCase().replace(/\.md$/, "");
+  const slug = Object.keys(STRETCHES).find((k) => k.toLowerCase() === want || STRETCHES[k].title.toLowerCase() === want);
+  if (!slug) throw new Error(`No Stretch "${raw}". Stretches: ${Object.keys(STRETCHES).join(", ") || "none yet"}.`);
+  return slug;
+}
 
 export function connectorUrl(env: Env): string {
   return `${(env.PUBLIC_URL ?? "").replace(/\/$/, "")}/mcp`;

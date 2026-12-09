@@ -13,9 +13,19 @@ scoring level; this folder is the program's assignments.
 
 - Keep the program's text verbatim, emoji included. Notes and agent guidance go
   in frontmatter or a section below the original, never edited into it.
-- Never commit a member's answers to a Stretch here. Responses (a hero's name,
-  what they said, photos) belong in the member's own PSP folder, under
-  `private/`.
+- **The Stretch and the response are separate things.** This folder holds the
+  assignment only. A member's response (a hero's name, what they said, photos,
+  what they learned) is private data about other people, so it never goes in
+  this public repo, not even below the assignment in the same file.
+- **Responses live in the Hope AI connector** (`save_stretch_response`), where
+  each one starts **private** and the member can later share it with their
+  coach, power group or team (`share_stretch_response`), enforced in code. A
+  member who doesn't use the connector keeps theirs in their own PSP folder
+  under `private/`, outside any public repo.
+- Share someone else's words only with their permission.
+- `.gitignore` blocks `responses/` folders and `*response*` files here, and
+  the connector ships Stretches from the last commit only, so an uncommitted
+  answer typed under an assignment can't reach other members.
 
 ## Index
 

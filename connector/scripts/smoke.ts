@@ -74,6 +74,30 @@ await call("dashboard_link", { handle: "ana" }, admin);
 await call("export_my_data", {}, ana);
 await call("invite", { name: "New Person" }, admin);
 await call("members", {}, admin);
+// Stretch responses: private until shared, then only as far as the level reaches.
+const S = "Enroll-Your-Juiciest-Hero";
+await call("list_stretches", {}, ana);
+const assignment = await call("get_stretch", { stretch: S }, ana);
+if (!assignment.includes("juiciest hero") && !assignment.includes("JUICIEST HERO")) { fails++; console.log("✗ stretch text missing"); }
+await call("share_stretch_response", { stretch: S, level: "team" }, ana, true); // nothing saved yet
+await call("save_stretch_response", { stretch: S, response_md: "My hero: Sample Hero (fictional). They said: be present." }, ana);
+const expect = async (who: any, circle: string | undefined, see: boolean, label: string) => {
+  const out = await call("stretch_responses", circle ? { stretch: S, circle } : { stretch: S }, who);
+  if (out.includes("Sample Hero") !== see) { fails++; console.log(`✗ ${label}`); }
+};
+await expect(coach, undefined, false, "private response visible to coach");
+await call("share_stretch_response", { stretch: S, level: "dyad" }, ana);
+await expect(coach, undefined, true, "dyad response hidden from coach");
+await expect(admin, undefined, false, "dyad response visible to team");
+await expect(coach, "lv236", false, "dyad response shown in team circle listing");
+await call("share_stretch_response", { stretch: S, level: "team" }, ana);
+await expect(admin, "lv236", true, "team response hidden from team");
+await call("save_stretch_response", { stretch: S, response_md: "Edited." }, ana);
+await call("undo", {}, ana);
+const back = await call("get_stretch", { stretch: S }, ana);
+if (!back.includes("Sample Hero")) { fails++; console.log("✗ undo didn't restore the response"); }
+if (!(await call("export_my_data", {}, ana)).includes("private/stretches/")) { fails++; console.log("✗ export missing responses"); }
+
 await call("restart", { day_one: today }, ana);
 await call("get_guide", {}, ana);
 
