@@ -1,0 +1,2604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Captains' Broadcast</title>
+<meta name="description" content="Momentum Board, Spike C: what the accountability captains post and the bot sends in the class's Telegram Stretch line, with a small captain console. Fictional data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --apricot: #f28c5b; --apricot-deep: #c95a2c; --apricot-soft: #fbd2bb;
+  --marigold: #f5b83d; --marigold-deep: #b97f0c; --marigold-soft: #fde6b0;
+  --sky: #5aa6d6; --sky-deep: #2b6f9e; --sky-soft: #cfe6f4;
+  --cream: #fffaf2; --cream-soft: #fbf2e4; --cream-deep: #f3e5cf;
+  --ink: #2a1f1a; --ink-soft: #5a4a40;
+
+  --bg: var(--cream);
+  --bg-band: linear-gradient(180deg, #fde9d6 0%, var(--cream) 340px);
+  --surface: #ffffff;
+  --surface-2: var(--cream-soft);
+  --border: var(--cream-deep);
+  --text: var(--ink);
+  --text-soft: var(--ink-soft);
+  --accent: #9e4220;          /* apricot-deep darkened for AA text on cream */
+  --accent-fill: var(--apricot-deep);
+  --on-accent: #fffaf2;
+  --link: #1f5f8b;
+  --focus: #2b6f9e;
+
+  /* Telegram mock */
+  --tg-head: #fff4e8;
+  --tg-chat: #e9eef0;
+  --tg-chat-dots: rgba(90,166,214,.12);
+  --tg-in: #ffffff;
+  --tg-out: #fde3cf;
+  --tg-meta: #6b5d53;
+  --tg-btn: rgba(255,255,255,.78);
+  --tg-btn-text: #1f5f8b;
+  --tg-sched: rgba(43,111,158,.55);
+  --chip: #fff;
+
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --r-sm: 3px; --r-md: 6px; --r-lg: 10px; --pill: 999px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0f24;
+    --bg-band: linear-gradient(180deg, #1b2046 0%, #0c0f24 340px);
+    --surface: #121633;
+    --surface-2: #1b2046;
+    --border: #2b3166;
+    --text: #fffaf2;
+    --text-soft: #d9cfc4;
+    --accent: #f6a57c;
+    --accent-fill: #f28c5b;
+    --on-accent: #1a0c1f;
+    --link: #8cc6ea;
+    --focus: #f5b83d;
+    --tg-head: #171b3d;
+    --tg-chat: #0f1330;
+    --tg-chat-dots: rgba(245,184,61,.06);
+    --tg-in: #1d2250;
+    --tg-out: #4a2a24;
+    --tg-meta: #b9b0c9;
+    --tg-btn: rgba(29,34,80,.92);
+    --tg-btn-text: #8cc6ea;
+    --tg-sched: rgba(140,198,234,.5);
+    --chip: #262c5e;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg-band), var(--bg);
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+}
+a { color: var(--link); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+header.top { max-width: 1320px; margin: 0 auto; padding: 28px 16px 8px; display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.mark { width: 44px; height: 44px; flex: none; }
+.top h1 { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: clamp(30px, 5vw, 44px); line-height: 1; margin: 0; }
+.top .eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
+.top p.sub { margin: 6px 0 0; color: var(--text-soft); max-width: 70ch; }
+.fiction { font-family: var(--font-mono); font-size: 11.5px; padding: 3px 10px; border: 1px dashed var(--border); border-radius: var(--pill); color: var(--text-soft); }
+
+nav.tabs { max-width: 1320px; margin: 10px auto 0; padding: 0 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+nav.tabs button { border: 1px solid var(--border); background: var(--surface); border-radius: var(--pill); padding: 7px 14px; cursor: pointer; font-weight: 600; }
+nav.tabs button[aria-selected="true"] { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+
+main.stage { max-width: 1320px; margin: 0 auto; padding: 14px 16px 40px; display: grid; gap: 22px; grid-template-columns: 1fr; }
+.panel { display: none; min-width: 0; }
+body[data-tab="group"] .panel[data-panel="group"],
+body[data-tab="dm"] .panel[data-panel="dm"],
+body[data-tab="console"] .panel[data-panel="console"] { display: block; }
+@media (min-width: 1180px) {
+  nav.tabs { display: none; }
+  main.stage { grid-template-columns: 380px 380px minmax(0, 1fr); align-items: start; }
+  .panel { display: block !important; }
+}
+.panel-label { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
+
+/* ---------- phone / Telegram mock ---------- */
+.phone { width: 100%; max-width: 380px; margin: 0 auto; height: min(760px, 82vh); border-radius: 30px; border: 1px solid var(--border); background: var(--tg-chat); box-shadow: 0 14px 40px rgba(42,31,26,.14); overflow: hidden; display: flex; flex-direction: column; }
+.tg-head { background: var(--tg-head); border-bottom: 1px solid var(--border); padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
+.tg-head .av { width: 38px; height: 38px; font-size: 15px; }
+.tg-head b { display: block; font-size: 15px; }
+.tg-head small { color: var(--tg-meta); font-size: 12px; }
+.tg-body { flex: 1; overflow-y: auto; padding: 10px 10px 14px; background-image: radial-gradient(var(--tg-chat-dots) 1.2px, transparent 1.3px); background-size: 16px 16px; scroll-behavior: smooth; }
+.tg-foot { border-top: 1px solid var(--border); background: var(--tg-head); padding: 9px 12px; display: flex; gap: 8px; align-items: center; }
+.tg-foot .fake-input { flex: 1; border-radius: var(--pill); background: var(--surface); border: 1px solid var(--border); padding: 8px 14px; color: var(--tg-meta); font-size: 14px; }
+.daysep { text-align: center; margin: 10px 0 6px; }
+.daysep span { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: var(--pill); background: rgba(42,31,26,.32); color: #fff; }
+@media (prefers-color-scheme: dark) { .daysep span { background: rgba(255,250,242,.14); } }
+.hint { font-size: 12px; color: var(--tg-meta); text-align: center; margin: 4px 8px 10px; font-style: italic; }
+
+.msg { display: flex; gap: 7px; align-items: flex-end; margin: 5px 0; }
+.msg.out { justify-content: flex-end; }
+.av { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; }
+.col { max-width: 84%; min-width: 0; }
+.bubble { background: var(--tg-in); border-radius: 14px 14px 14px 4px; padding: 7px 10px 5px; box-shadow: 0 1px 1px rgba(0,0,0,.08); overflow-wrap: anywhere; }
+.msg.out .bubble { background: var(--tg-out); border-radius: 14px 14px 4px 14px; }
+.bubble .from { font-weight: 700; font-size: 13px; margin-bottom: 2px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tag { font-family: var(--font-mono); font-size: 10px; font-weight: 500; padding: 0 6px; border-radius: var(--pill); border: 1px solid currentColor; opacity: .85; }
+.bubble .txt { font-size: 14.5px; white-space: normal; }
+.bubble .txt a { word-break: break-all; }
+.bubble .meta { font-size: 11px; color: var(--tg-meta); text-align: right; margin-top: 2px; }
+.bubble.stub .txt { color: var(--text-soft); }
+.photo { margin: 2px -6px 6px; border-radius: 10px; overflow: hidden; line-height: 0; background: var(--cream); }
+.photo svg { width: 100%; height: auto; display: block; }
+.kbd { display: grid; gap: 4px; margin-top: 4px; }
+.kbd .row { display: flex; gap: 4px; }
+.kbd button { flex: 1; min-width: 0; border: 0; border-radius: 8px; background: var(--tg-btn); color: var(--tg-btn-text); font-weight: 600; font-size: 13px; padding: 7px 6px; cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 1px 1px rgba(0,0,0,.08); }
+.kbd button:hover { filter: brightness(.97); }
+.kbd button.url::after { content: " ↗"; font-size: 11px; opacity: .7; }
+.reactions { display: flex; gap: 4px; margin-top: 4px; }
+.react { font-size: 12.5px; padding: 1px 8px; border-radius: var(--pill); background: var(--chip); border: 1px solid var(--border); }
+.react small { color: var(--tg-meta); }
+.sched { outline: 2px dashed var(--tg-sched); outline-offset: 3px; border-radius: 14px; }
+.sched-label { font-family: var(--font-mono); font-size: 10.5px; color: var(--tg-meta); margin: 8px 0 2px 38px; }
+.new { animation: pop .5s ease-out; }
+@keyframes pop { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .new { animation: none; } .tg-body { scroll-behavior: auto; } }
+.blockq { border-left: 3px solid var(--accent-fill); padding-left: 8px; margin: 4px 0; }
+
+.botcard { background: var(--tg-in); border-radius: 14px; padding: 18px 16px; text-align: center; margin: 30px 8px; }
+.botcard h3 { margin: 6px 0; font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 26px; }
+.botcard p { margin: 6px 0; color: var(--text-soft); font-size: 14px; }
+.startbtn { width: 100%; border: 0; border-radius: 10px; padding: 12px; font-weight: 700; letter-spacing: .06em; background: var(--accent-fill); color: var(--on-accent); cursor: pointer; }
+
+/* toast (answerCallbackQuery show_alert) */
+.alert-back { position: fixed; inset: 0; background: rgba(12,15,36,.45); display: none; place-items: center; z-index: 50; padding: 16px; }
+.alert-back.show { display: grid; }
+.alert { background: var(--surface); color: var(--text); border-radius: 14px; max-width: 320px; width: 100%; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+.alert small { font-family: var(--font-mono); color: var(--text-soft); font-size: 11px; display: block; margin-bottom: 6px; }
+.alert p { margin: 0 0 14px; }
+.alert button { float: right; border: 0; background: none; color: var(--link); font-weight: 700; cursor: pointer; padding: 4px 8px; }
+
+/* ---------- console ---------- */
+.console { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; }
+.console h2 { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 30px; margin: 0 0 2px; }
+.console h3 { font-size: 13px; font-family: var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--accent); margin: 22px 0 8px; }
+.console p.note { color: var(--text-soft); margin: 4px 0 10px; font-size: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.tile { border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 12px; background: var(--surface-2); }
+.tile b { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 34px; line-height: 1; display: block; }
+.tile span { font-size: 12.5px; color: var(--text-soft); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.controls label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-soft); }
+select, textarea { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 7px 9px; }
+select { max-width: 100%; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--pill); overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 7px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
+.compose { display: grid; gap: 14px; grid-template-columns: 1fr; margin-top: 12px; }
+@media (min-width: 760px) { .compose { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.preview { background: var(--tg-chat); background-image: radial-gradient(var(--tg-chat-dots) 1.2px, transparent 1.3px); background-size: 16px 16px; border-radius: var(--r-lg); padding: 10px; border: 1px solid var(--border); }
+.preview .col { max-width: 100%; }
+textarea { width: 100%; min-height: 230px; resize: vertical; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; }
+.count { font-family: var(--font-mono); font-size: 12px; color: var(--text-soft); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.count .over { color: #b3261e; font-weight: 700; }
+@media (prefers-color-scheme: dark) { .count .over { color: #ff8a80; } }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn { border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--pill); padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+.btn.primary { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.flash { font-size: 13px; color: var(--accent); min-height: 1.4em; margin-top: 6px; }
+.rules { font-size: 13px; color: var(--text-soft); margin: 8px 0 0; padding-left: 18px; }
+.rules li { margin: 2px 0; }
+
+.gridwrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md); }
+table.acct { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 620px; }
+.acct th, .acct td { padding: 4px 5px; text-align: center; border-bottom: 1px solid var(--border); }
+.acct th { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--text-soft); position: sticky; top: 0; background: var(--surface); }
+.acct th button { border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: 2px 5px; border-radius: var(--r-sm); }
+.acct th button[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
+.acct td.name { text-align: left; white-space: nowrap; }
+.acct td.name button { border: 0; background: none; cursor: pointer; font-weight: 600; padding: 2px 4px; border-radius: var(--r-sm); text-align: left; }
+.acct tr.sel td { background: var(--surface-2); }
+.acct td.hl, .acct th.hl { background: rgba(245,184,61,.16); }
+.cell { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; }
+.cell.ot { background: var(--marigold-soft); }
+.cell.cu { background: var(--sky-soft); }
+.cell.open { border: 1.5px dotted var(--text-soft); }
+.cell.miss { border: 1.5px dashed var(--text-soft); opacity: .7; }
+@media (prefers-color-scheme: dark) { .cell.ot { background: #5c4413; } .cell.cu { background: #1d4a6b; } }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--text-soft); margin: 8px 0; align-items: center; }
+.legend .cell { width: 20px; height: 20px; font-size: 11px; margin-right: 4px; vertical-align: middle; }
+.person { border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; margin-top: 12px; background: var(--surface-2); }
+.person h4 { margin: 0 0 4px; font-size: 16px; }
+.person ul { margin: 6px 0; padding-left: 20px; }
+.person textarea { min-height: 150px; }
+footer.foot { max-width: 1320px; margin: 0 auto; padding: 0 16px 40px; color: var(--text-soft); font-size: 13px; }
+</style>
+</head>
+<body data-tab="group">
+
+<header class="top">
+  <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+    <defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5b83d"/><stop offset="1" stop-color="#f28c5b"/></linearGradient></defs>
+    <path d="M8 32a16 16 0 0 1 32 0z" fill="url(#mk)"/>
+    <line x1="4" y1="33" x2="44" y2="33" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    <g stroke="#c95a2c" stroke-width="2" stroke-linecap="round"><line x1="24" y1="6" x2="24" y2="11"/><line x1="10" y1="12" x2="13" y2="16"/><line x1="38" y1="12" x2="35" y2="16"/></g>
+  </svg>
+  <div>
+    <p class="eyebrow">Momentum Board · Spike C</p>
+    <h1>Captains' Broadcast</h1>
+    <p class="sub">The class lives in Telegram, so the momentum shows up there: a weekly card the captains post, a bot that cheers with reactions and rarely speaks, and a private DM with your own catch-up list. Tap the buttons. Everything is computed from the fixture.</p>
+  </div>
+  <span class="fiction">Fictional class & people</span>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Views">
+  <button role="tab" data-tab="group" aria-selected="true">Stretch line</button>
+  <button role="tab" data-tab="dm" aria-selected="false">Kai's DM</button>
+  <button role="tab" data-tab="console" aria-selected="false">Captain console</button>
+</nav>
+
+<main class="stage">
+  <section class="panel" data-panel="group" aria-labelledby="lbl-group">
+    <p class="panel-label" id="lbl-group"><span>Group · what everyone sees</span><span id="grp-day"></span></p>
+    <div class="phone">
+      <div class="tg-head">
+        <div class="av" style="background:#c95a2c">LV</div>
+        <div><b id="grp-title">STRETCH LINE</b><small id="grp-members"></small></div>
+      </div>
+      <div class="tg-body" id="grp-body" aria-live="polite"></div>
+      <div class="tg-foot"><div class="fake-input">Message</div></div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="dm" aria-labelledby="lbl-dm">
+    <p class="panel-label" id="lbl-dm"><span>Private DM · only Kai sees this</span><span>@hopeai_stretch_bot</span></p>
+    <div class="phone">
+      <div class="tg-head">
+        <div class="av" style="background:linear-gradient(#f5b83d,#f28c5b);color:#2a1f1a">☀</div>
+        <div><b>hope.ai Stretch bot</b><small>bot</small></div>
+      </div>
+      <div class="tg-body" id="dm-body" aria-live="polite"></div>
+      <div class="tg-foot" id="dm-foot"></div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="console" aria-labelledby="lbl-console">
+    <p class="panel-label" id="lbl-console"><span>Captain console · web page, captains & coaches only</span></p>
+    <div class="console">
+      <h2>Captain console</h2>
+      <p class="note" id="con-sub"></p>
+      <div class="tiles" id="tiles"></div>
+
+      <h3>Compose a post</h3>
+      <div class="controls">
+        <label>Post
+          <select id="sel-type">
+            <option value="weekly">Weekly momentum card</option>
+            <option value="nudge">6-hour nudge</option>
+            <option value="roll">Catch-up roll</option>
+            <option value="tally">Stretch tally</option>
+          </select>
+        </label>
+        <label id="lab-week">Week
+          <select id="sel-week"></select>
+        </label>
+        <label id="lab-stretch">Stretch
+          <select id="sel-stretch"></select>
+        </label>
+        <label id="lab-day">Day
+          <select id="sel-day"></select>
+        </label>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-soft);margin-bottom:4px">Sent by</div>
+          <div class="seg" role="group" aria-label="Sender">
+            <button type="button" data-sender="captain" aria-pressed="true">Captain</button>
+            <button type="button" data-sender="bot" aria-pressed="false">Bot</button>
+          </div>
+        </div>
+      </div>
+      <ul class="rules" id="rules"></ul>
+
+      <div class="compose">
+        <div>
+          <div class="preview" id="preview"></div>
+        </div>
+        <div>
+          <label for="txt" style="font-size:12px;font-weight:600;color:var(--text-soft)">Text (Telegram's typed markdown: **bold**, __italic__)</label>
+          <textarea id="txt" spellcheck="true"></textarea>
+          <div class="count"><span id="count"></span><span>Edits reset when you change the selection</span></div>
+          <div class="actions">
+            <button class="btn primary" id="btn-copy" type="button">Copy post</button>
+            <button class="btn" id="btn-png" type="button">Download card (PNG)</button>
+            <button class="btn" id="btn-send" type="button">Post to the chat (demo)</button>
+          </div>
+          <div class="flash" id="flash" role="status"></div>
+        </div>
+      </div>
+
+      <h3>Accountability (captains only)</h3>
+      <p class="note">Alphabetical, never ranked. Tap a Stretch number to see who isn't in yet, or a name for their list and a note you can send from your own Telegram. The bot can only DM people who pressed Start; you can message anyone.</p>
+      <div class="legend">
+        <span><span class="cell ot">✨</span>on time</span>
+        <span><span class="cell cu">🔁</span>caught up</span>
+        <span><span class="cell open"></span>open now</span>
+        <span><span class="cell miss"></span>not yet (still counts)</span>
+      </div>
+      <div class="gridwrap"><table class="acct" id="acct"></table></div>
+      <div id="person"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Prototype for the Momentum Board spec (Spike C). FICTIONAL data: no real people or class content. Times are the class's local time (UTC−8). The bot never posts a list of who hasn't done a Stretch; only the DM and this console show gaps.</footer>
+
+<div class="alert-back" id="alert" role="dialog" aria-modal="true" aria-labelledby="alert-txt">
+  <div class="alert"><small>Popup only the tapper sees (answerCallbackQuery, show_alert)</small><p id="alert-txt"></p><button type="button" id="alert-ok">OK</button></div>
+</div>
+
+<script type="application/json" id="fixture">{
+ "_note": "FICTIONAL DATA for the Momentum Board spikes. Not real people, not a real class. Generated with a fixed seed; edit freely.",
+ "class": {
+  "slug": "lv236",
+  "name": "LV236",
+  "day_one": "2026-09-28T09:00:00-08:00",
+  "length_days": 100
+ },
+ "today": "2026-12-08T20:00:00-08:00",
+ "you": "Kai N.",
+ "participants": [
+  {
+   "name": "Ana R."
+  },
+  {
+   "name": "Ben T."
+  },
+  {
+   "name": "Carla M."
+  },
+  {
+   "name": "Dev P."
+  },
+  {
+   "name": "Elena S."
+  },
+  {
+   "name": "Farah K."
+  },
+  {
+   "name": "Gus W."
+  },
+  {
+   "name": "Hana L."
+  },
+  {
+   "name": "Ike O."
+  },
+  {
+   "name": "Jules B."
+  },
+  {
+   "name": "Kai N."
+  },
+  {
+   "name": "Lena F."
+  },
+  {
+   "name": "Marco D."
+  },
+  {
+   "name": "Nia J."
+  },
+  {
+   "name": "Omar H."
+  },
+  {
+   "name": "Priya V."
+  },
+  {
+   "name": "Quinn A."
+  },
+  {
+   "name": "Rosa G."
+  },
+  {
+   "name": "Sam C."
+  },
+  {
+   "name": "Tess Y."
+  },
+  {
+   "name": "Uma E."
+  },
+  {
+   "name": "Vic Z."
+  }
+ ],
+ "staff": [
+  {
+   "name": "Coach Dana (staff)"
+  },
+  {
+   "name": "Coach Lee (staff)"
+  },
+  {
+   "name": "Program Desk (staff)"
+  }
+ ],
+ "stretches": [
+  {
+   "id": 1,
+   "title": "Write Your Legacy Letter",
+   "ask": "Write a one-page letter from your 90-year-old self. Post a photo of the first paragraph.",
+   "announced_at": "2026-10-02T18:33:00-08:00",
+   "due_text": "Tuesday, 4:44 PM",
+   "due_at": "2026-10-06T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 2,
+   "title": "Ask Three People What You're Great At",
+   "ask": "Ask three people what they see as your greatest strength. Post their answers.",
+   "announced_at": "2026-10-07T19:11:00-08:00",
+   "due_text": "Sunday, 4:44 PM",
+   "due_at": "2026-10-11T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 3,
+   "title": "5 AM Club",
+   "ask": "Be up at 5 AM three days this week. Post a sunrise photo each day.",
+   "announced_at": "2026-10-14T09:22:00-08:00",
+   "due_text": "Saturday, 4:44 PM",
+   "due_at": "2026-10-17T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 4,
+   "title": "Gratitude Call",
+   "ask": "Call someone you haven't thanked properly. Post what you said.",
+   "announced_at": "2026-10-21T18:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-10-23T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 5,
+   "title": "Enroll Your Juiciest Hero",
+   "ask": "Call your #1 hero, ask the four questions, share why you chose them, and invite them to enroll. Post a photo, their answers and your learnings.",
+   "announced_at": "2026-10-26T09:00:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-10-29T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 6,
+   "title": "Clear One Incompletion",
+   "ask": "Finish one thing you've left undone for over a month. Post the before and after.",
+   "announced_at": "2026-10-31T08:22:00-08:00",
+   "due_text": "Monday, 4:44 PM",
+   "due_at": "2026-11-02T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 7,
+   "title": "A Day Without Complaint",
+   "ask": "Go one full day without complaining. Post what you noticed.",
+   "announced_at": "2026-11-07T08:33:00-08:00",
+   "due_text": "Wednesday, 4:44 PM",
+   "due_at": "2026-11-11T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 8,
+   "title": "Stand in Your Stand",
+   "ask": "Share your stand with five strangers. Post how it landed.",
+   "announced_at": "2026-11-13T18:33:00-08:00",
+   "due_text": "Sunday, 4:44 PM",
+   "due_at": "2026-11-15T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 9,
+   "title": "Forgiveness Letter",
+   "ask": "Write (not necessarily send) a letter of forgiveness. Post one line from it.",
+   "announced_at": "2026-11-18T09:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-11-20T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 10,
+   "title": "Random Act x3",
+   "ask": "Do three anonymous acts of kindness. Post one.",
+   "announced_at": "2026-11-24T19:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-11-27T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 11,
+   "title": "Mirror Work",
+   "ask": "Look in the mirror and acknowledge yourself for five minutes daily for three days. Post your biggest shift.",
+   "announced_at": "2026-12-01T09:00:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-12-03T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 12,
+   "title": "Enroll a Team Member",
+   "ask": "Have an enrolling conversation about the program with someone new. Post what happened.",
+   "announced_at": "2026-12-06T18:22:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-12-10T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  }
+ ],
+ "completions": [
+  {
+   "post_id": 1007,
+   "stretch_id": 1,
+   "who": "Hana L.",
+   "posted_at": "2026-10-03T20:20:20.314260-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1015,
+   "stretch_id": 1,
+   "who": "Rosa G.",
+   "posted_at": "2026-10-04T00:23:10.385130-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1003,
+   "stretch_id": 1,
+   "who": "Carla M.",
+   "posted_at": "2026-10-04T00:42:34.406972-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1002,
+   "stretch_id": 1,
+   "who": "Ben T.",
+   "posted_at": "2026-10-04T05:03:03.270047-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1009,
+   "stretch_id": 1,
+   "who": "Kai N.",
+   "posted_at": "2026-10-04T06:28:56.480149-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1004,
+   "stretch_id": 1,
+   "who": "Dev P.",
+   "posted_at": "2026-10-04T08:16:21.547695-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1016,
+   "stretch_id": 1,
+   "who": "Sam C.",
+   "posted_at": "2026-10-04T20:02:48.445004-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1008,
+   "stretch_id": 1,
+   "who": "Jules B.",
+   "posted_at": "2026-10-06T03:04:41.899104-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1005,
+   "stretch_id": 1,
+   "who": "Elena S.",
+   "posted_at": "2026-10-07T03:38:23.143814-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1011,
+   "stretch_id": 1,
+   "who": "Marco D.",
+   "posted_at": "2026-10-07T11:22:35.435379-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1017,
+   "stretch_id": 1,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-07T16:26:07.598237-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1010,
+   "stretch_id": 1,
+   "who": "Lena F.",
+   "posted_at": "2026-10-08T08:55:22.143142-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1001,
+   "stretch_id": 1,
+   "who": "Ana R.",
+   "posted_at": "2026-10-08T16:07:08.159624-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1018,
+   "stretch_id": 1,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-08T18:21:50.265686-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1019,
+   "stretch_id": 2,
+   "who": "Ana R.",
+   "posted_at": "2026-10-08T18:59:39.687263-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1013,
+   "stretch_id": 1,
+   "who": "Omar H.",
+   "posted_at": "2026-10-09T14:02:09.471018-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1025,
+   "stretch_id": 2,
+   "who": "Ike O.",
+   "posted_at": "2026-10-09T23:54:53.589689-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1006,
+   "stretch_id": 1,
+   "who": "Gus W.",
+   "posted_at": "2026-10-10T02:10:39.991969-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1012,
+   "stretch_id": 1,
+   "who": "Nia J.",
+   "posted_at": "2026-10-10T08:35:22.940805-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1031,
+   "stretch_id": 2,
+   "who": "Uma E.",
+   "posted_at": "2026-10-10T10:14:39.874145-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1023,
+   "stretch_id": 2,
+   "who": "Gus W.",
+   "posted_at": "2026-10-10T13:56:42.151105-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1026,
+   "stretch_id": 2,
+   "who": "Jules B.",
+   "posted_at": "2026-10-10T21:11:51.265165-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1030,
+   "stretch_id": 2,
+   "who": "Priya V.",
+   "posted_at": "2026-10-12T07:15:27.520058-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1029,
+   "stretch_id": 2,
+   "who": "Nia J.",
+   "posted_at": "2026-10-12T12:41:28.385558-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1020,
+   "stretch_id": 2,
+   "who": "Ben T.",
+   "posted_at": "2026-10-13T09:02:02.020550-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1022,
+   "stretch_id": 2,
+   "who": "Farah K.",
+   "posted_at": "2026-10-13T17:48:07.260323-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1021,
+   "stretch_id": 2,
+   "who": "Carla M.",
+   "posted_at": "2026-10-13T23:53:22.715481-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1024,
+   "stretch_id": 2,
+   "who": "Hana L.",
+   "posted_at": "2026-10-14T06:47:19.355958-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1027,
+   "stretch_id": 2,
+   "who": "Kai N.",
+   "posted_at": "2026-10-14T12:07:58.204548-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1014,
+   "stretch_id": 1,
+   "who": "Priya V.",
+   "posted_at": "2026-10-15T19:23:40.494900-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1028,
+   "stretch_id": 2,
+   "who": "Lena F.",
+   "posted_at": "2026-10-15T21:02:12.146687-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1034,
+   "stretch_id": 3,
+   "who": "Dev P.",
+   "posted_at": "2026-10-16T12:40:04.904597-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1035,
+   "stretch_id": 3,
+   "who": "Elena S.",
+   "posted_at": "2026-10-16T17:15:12.501629-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1033,
+   "stretch_id": 3,
+   "who": "Ben T.",
+   "posted_at": "2026-10-16T19:17:52.928892-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1041,
+   "stretch_id": 3,
+   "who": "Lena F.",
+   "posted_at": "2026-10-17T01:42:03.380870-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1044,
+   "stretch_id": 3,
+   "who": "Priya V.",
+   "posted_at": "2026-10-17T08:46:29.004367-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1046,
+   "stretch_id": 3,
+   "who": "Sam C.",
+   "posted_at": "2026-10-17T20:21:58.905215-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1038,
+   "stretch_id": 3,
+   "who": "Ike O.",
+   "posted_at": "2026-10-17T21:32:36.376317-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1032,
+   "stretch_id": 3,
+   "who": "Ana R.",
+   "posted_at": "2026-10-18T03:36:30.525293-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1047,
+   "stretch_id": 3,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-18T07:41:49.145421-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1045,
+   "stretch_id": 3,
+   "who": "Rosa G.",
+   "posted_at": "2026-10-19T07:31:06.964524-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1037,
+   "stretch_id": 3,
+   "who": "Hana L.",
+   "posted_at": "2026-10-19T11:22:44.707607-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1040,
+   "stretch_id": 3,
+   "who": "Kai N.",
+   "posted_at": "2026-10-19T16:21:26.913525-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1036,
+   "stretch_id": 3,
+   "who": "Gus W.",
+   "posted_at": "2026-10-20T15:34:05.457076-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1043,
+   "stretch_id": 3,
+   "who": "Omar H.",
+   "posted_at": "2026-10-21T08:02:08.895998-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1048,
+   "stretch_id": 4,
+   "who": "Ana R.",
+   "posted_at": "2026-10-22T13:00:58.081490-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1039,
+   "stretch_id": 3,
+   "who": "Jules B.",
+   "posted_at": "2026-10-22T23:51:32.512393-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1049,
+   "stretch_id": 4,
+   "who": "Dev P.",
+   "posted_at": "2026-10-24T09:25:11.524680-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1057,
+   "stretch_id": 4,
+   "who": "Sam C.",
+   "posted_at": "2026-10-24T09:59:35.147945-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1058,
+   "stretch_id": 4,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-24T10:33:47.982455-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1052,
+   "stretch_id": 4,
+   "who": "Hana L.",
+   "posted_at": "2026-10-24T11:29:27.002663-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1056,
+   "stretch_id": 4,
+   "who": "Nia J.",
+   "posted_at": "2026-10-25T08:38:11.779068-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1051,
+   "stretch_id": 4,
+   "who": "Gus W.",
+   "posted_at": "2026-10-25T17:03:33.174837-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1042,
+   "stretch_id": 3,
+   "who": "Nia J.",
+   "posted_at": "2026-10-25T18:48:34.074292-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1054,
+   "stretch_id": 4,
+   "who": "Lena F.",
+   "posted_at": "2026-10-26T15:55:40.469752-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1064,
+   "stretch_id": 5,
+   "who": "Gus W.",
+   "posted_at": "2026-10-27T16:08:21.185978-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1065,
+   "stretch_id": 5,
+   "who": "Hana L.",
+   "posted_at": "2026-10-28T00:10:14.902399-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1074,
+   "stretch_id": 5,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-28T07:57:55.026961-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1068,
+   "stretch_id": 5,
+   "who": "Marco D.",
+   "posted_at": "2026-10-28T10:07:05.542444-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1061,
+   "stretch_id": 5,
+   "who": "Dev P.",
+   "posted_at": "2026-10-28T23:15:58.786600-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1069,
+   "stretch_id": 5,
+   "who": "Nia J.",
+   "posted_at": "2026-10-29T01:00:18.848447-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1070,
+   "stretch_id": 5,
+   "who": "Omar H.",
+   "posted_at": "2026-10-30T00:34:11.683517-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1075,
+   "stretch_id": 5,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-30T13:17:42.859371-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1066,
+   "stretch_id": 5,
+   "who": "Jules B.",
+   "posted_at": "2026-10-30T15:25:44.242856-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1059,
+   "stretch_id": 5,
+   "who": "Ana R.",
+   "posted_at": "2026-10-30T16:10:04.136817-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1050,
+   "stretch_id": 4,
+   "who": "Elena S.",
+   "posted_at": "2026-10-31T21:09:00.421435-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1073,
+   "stretch_id": 5,
+   "who": "Sam C.",
+   "posted_at": "2026-11-01T22:11:52.716698-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1060,
+   "stretch_id": 5,
+   "who": "Carla M.",
+   "posted_at": "2026-11-02T08:25:20.134505-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1072,
+   "stretch_id": 5,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-02T12:01:37.406226-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1062,
+   "stretch_id": 5,
+   "who": "Elena S.",
+   "posted_at": "2026-11-02T14:35:45.607811-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1086,
+   "stretch_id": 6,
+   "who": "Marco D.",
+   "posted_at": "2026-11-02T22:16:03.040858-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1076,
+   "stretch_id": 6,
+   "who": "Ana R.",
+   "posted_at": "2026-11-03T05:50:01.532611-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1081,
+   "stretch_id": 6,
+   "who": "Gus W.",
+   "posted_at": "2026-11-03T06:38:31.274805-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1055,
+   "stretch_id": 4,
+   "who": "Marco D.",
+   "posted_at": "2026-11-03T16:07:41.308663-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1077,
+   "stretch_id": 6,
+   "who": "Ben T.",
+   "posted_at": "2026-11-03T18:58:20.736823-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1083,
+   "stretch_id": 6,
+   "who": "Jules B.",
+   "posted_at": "2026-11-03T19:50:42.959676-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1079,
+   "stretch_id": 6,
+   "who": "Dev P.",
+   "posted_at": "2026-11-04T01:07:42.362475-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1082,
+   "stretch_id": 6,
+   "who": "Hana L.",
+   "posted_at": "2026-11-04T03:28:49.960359-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1078,
+   "stretch_id": 6,
+   "who": "Carla M.",
+   "posted_at": "2026-11-04T13:27:37.033346-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1088,
+   "stretch_id": 6,
+   "who": "Sam C.",
+   "posted_at": "2026-11-04T14:16:56.703576-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1084,
+   "stretch_id": 6,
+   "who": "Kai N.",
+   "posted_at": "2026-11-04T14:38:20.890511-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1063,
+   "stretch_id": 5,
+   "who": "Farah K.",
+   "posted_at": "2026-11-05T07:46:57.218308-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1080,
+   "stretch_id": 6,
+   "who": "Elena S.",
+   "posted_at": "2026-11-05T23:53:57.157682-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1053,
+   "stretch_id": 4,
+   "who": "Jules B.",
+   "posted_at": "2026-11-07T12:59:23.470321-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1096,
+   "stretch_id": 7,
+   "who": "Kai N.",
+   "posted_at": "2026-11-08T08:00:56.676718-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1102,
+   "stretch_id": 7,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-08T22:05:43.998128-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1095,
+   "stretch_id": 7,
+   "who": "Jules B.",
+   "posted_at": "2026-11-10T02:10:55.294838-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1087,
+   "stretch_id": 6,
+   "who": "Nia J.",
+   "posted_at": "2026-11-10T13:14:29.622507-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1092,
+   "stretch_id": 7,
+   "who": "Elena S.",
+   "posted_at": "2026-11-10T14:53:13.760115-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1094,
+   "stretch_id": 7,
+   "who": "Hana L.",
+   "posted_at": "2026-11-11T11:05:26.513956-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1089,
+   "stretch_id": 7,
+   "who": "Ana R.",
+   "posted_at": "2026-11-11T23:11:59.965198-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1093,
+   "stretch_id": 7,
+   "who": "Gus W.",
+   "posted_at": "2026-11-12T02:44:19.515142-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1085,
+   "stretch_id": 6,
+   "who": "Lena F.",
+   "posted_at": "2026-11-12T08:26:52.491575-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1091,
+   "stretch_id": 7,
+   "who": "Dev P.",
+   "posted_at": "2026-11-12T12:20:44.527313-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1099,
+   "stretch_id": 7,
+   "who": "Quinn A.",
+   "posted_at": "2026-11-13T20:23:36.057676-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1101,
+   "stretch_id": 7,
+   "who": "Sam C.",
+   "posted_at": "2026-11-14T03:59:02.425095-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1098,
+   "stretch_id": 7,
+   "who": "Omar H.",
+   "posted_at": "2026-11-14T04:55:05.074960-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1090,
+   "stretch_id": 7,
+   "who": "Carla M.",
+   "posted_at": "2026-11-15T03:13:47.252367-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1105,
+   "stretch_id": 8,
+   "who": "Dev P.",
+   "posted_at": "2026-11-15T07:46:27.425797-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1103,
+   "stretch_id": 8,
+   "who": "Ana R.",
+   "posted_at": "2026-11-15T10:14:35.953954-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1115,
+   "stretch_id": 8,
+   "who": "Uma E.",
+   "posted_at": "2026-11-15T12:15:43.486311-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1114,
+   "stretch_id": 8,
+   "who": "Sam C.",
+   "posted_at": "2026-11-15T15:04:29.115001-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1071,
+   "stretch_id": 5,
+   "who": "Priya V.",
+   "posted_at": "2026-11-15T16:45:43.020254-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1100,
+   "stretch_id": 7,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-16T06:52:59.246804-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1104,
+   "stretch_id": 8,
+   "who": "Carla M.",
+   "posted_at": "2026-11-16T09:49:04.166858-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1112,
+   "stretch_id": 8,
+   "who": "Priya V.",
+   "posted_at": "2026-11-17T01:17:43.814488-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1108,
+   "stretch_id": 8,
+   "who": "Hana L.",
+   "posted_at": "2026-11-17T05:43:35.807182-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1110,
+   "stretch_id": 8,
+   "who": "Jules B.",
+   "posted_at": "2026-11-17T08:10:37.563009-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1106,
+   "stretch_id": 8,
+   "who": "Elena S.",
+   "posted_at": "2026-11-17T14:26:39.704106-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1113,
+   "stretch_id": 8,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-18T04:38:38.953795-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1067,
+   "stretch_id": 5,
+   "who": "Kai N.",
+   "posted_at": "2026-11-18T10:34:14.366413-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1116,
+   "stretch_id": 9,
+   "who": "Ana R.",
+   "posted_at": "2026-11-18T22:16:00.636294-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1126,
+   "stretch_id": 9,
+   "who": "Lena F.",
+   "posted_at": "2026-11-19T02:11:07.673973-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1117,
+   "stretch_id": 9,
+   "who": "Ben T.",
+   "posted_at": "2026-11-19T11:45:11.668347-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1107,
+   "stretch_id": 8,
+   "who": "Farah K.",
+   "posted_at": "2026-11-19T11:55:07.037805-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1128,
+   "stretch_id": 9,
+   "who": "Nia J.",
+   "posted_at": "2026-11-19T12:15:10.570407-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1125,
+   "stretch_id": 9,
+   "who": "Kai N.",
+   "posted_at": "2026-11-19T23:38:44.282501-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1097,
+   "stretch_id": 7,
+   "who": "Nia J.",
+   "posted_at": "2026-11-20T12:45:27.760205-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1122,
+   "stretch_id": 9,
+   "who": "Gus W.",
+   "posted_at": "2026-11-20T14:15:31.919091-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1123,
+   "stretch_id": 9,
+   "who": "Ike O.",
+   "posted_at": "2026-11-21T02:04:00.320770-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1121,
+   "stretch_id": 9,
+   "who": "Farah K.",
+   "posted_at": "2026-11-21T03:50:10.290198-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1127,
+   "stretch_id": 9,
+   "who": "Marco D.",
+   "posted_at": "2026-11-21T16:35:14.182844-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1130,
+   "stretch_id": 9,
+   "who": "Sam C.",
+   "posted_at": "2026-11-23T04:05:45.762352-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1120,
+   "stretch_id": 9,
+   "who": "Elena S.",
+   "posted_at": "2026-11-23T05:26:03.964599-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1111,
+   "stretch_id": 8,
+   "who": "Marco D.",
+   "posted_at": "2026-11-23T17:06:41.953242-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1131,
+   "stretch_id": 9,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-23T22:01:28.246761-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1118,
+   "stretch_id": 9,
+   "who": "Carla M.",
+   "posted_at": "2026-11-24T16:40:38.304076-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1139,
+   "stretch_id": 10,
+   "who": "Nia J.",
+   "posted_at": "2026-11-25T09:55:44.077611-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1141,
+   "stretch_id": 10,
+   "who": "Sam C.",
+   "posted_at": "2026-11-25T15:39:54.203305-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1119,
+   "stretch_id": 9,
+   "who": "Dev P.",
+   "posted_at": "2026-11-26T04:54:26.225666-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1109,
+   "stretch_id": 8,
+   "who": "Ike O.",
+   "posted_at": "2026-11-26T16:53:19.089505-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1140,
+   "stretch_id": 10,
+   "who": "Omar H.",
+   "posted_at": "2026-11-27T08:11:15.368409-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1136,
+   "stretch_id": 10,
+   "who": "Gus W.",
+   "posted_at": "2026-11-27T18:48:35.167549-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1132,
+   "stretch_id": 10,
+   "who": "Ana R.",
+   "posted_at": "2026-11-27T19:06:01.402102-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1133,
+   "stretch_id": 10,
+   "who": "Carla M.",
+   "posted_at": "2026-11-28T03:25:07.678681-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1138,
+   "stretch_id": 10,
+   "who": "Kai N.",
+   "posted_at": "2026-11-28T06:40:30.413495-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1142,
+   "stretch_id": 10,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-28T07:51:11.849672-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1154,
+   "stretch_id": 11,
+   "who": "Tess Y.",
+   "posted_at": "2026-12-01T20:44:34.522089-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1135,
+   "stretch_id": 10,
+   "who": "Elena S.",
+   "posted_at": "2026-12-02T01:48:35.963638-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1155,
+   "stretch_id": 11,
+   "who": "Vic Z.",
+   "posted_at": "2026-12-02T09:44:15.563019-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1147,
+   "stretch_id": 11,
+   "who": "Kai N.",
+   "posted_at": "2026-12-02T22:46:56.832998-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1145,
+   "stretch_id": 11,
+   "who": "Gus W.",
+   "posted_at": "2026-12-03T02:00:25.719600-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1153,
+   "stretch_id": 11,
+   "who": "Sam C.",
+   "posted_at": "2026-12-03T03:08:47.107223-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1143,
+   "stretch_id": 11,
+   "who": "Dev P.",
+   "posted_at": "2026-12-03T04:47:44.172590-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1146,
+   "stretch_id": 11,
+   "who": "Hana L.",
+   "posted_at": "2026-12-03T05:12:11.864934-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1149,
+   "stretch_id": 11,
+   "who": "Omar H.",
+   "posted_at": "2026-12-03T06:14:04.501303-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1134,
+   "stretch_id": 10,
+   "who": "Dev P.",
+   "posted_at": "2026-12-04T03:05:26.493172-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1151,
+   "stretch_id": 11,
+   "who": "Quinn A.",
+   "posted_at": "2026-12-04T16:09:28.143911-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1152,
+   "stretch_id": 11,
+   "who": "Rosa G.",
+   "posted_at": "2026-12-05T09:48:15.869985-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1124,
+   "stretch_id": 9,
+   "who": "Jules B.",
+   "posted_at": "2026-12-05T11:48:04.841218-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1129,
+   "stretch_id": 9,
+   "who": "Quinn A.",
+   "posted_at": "2026-12-06T02:19:22.043270-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1144,
+   "stretch_id": 11,
+   "who": "Elena S.",
+   "posted_at": "2026-12-06T06:58:21.541684-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1137,
+   "stretch_id": 10,
+   "who": "Jules B.",
+   "posted_at": "2026-12-06T10:23:59.278846-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1148,
+   "stretch_id": 11,
+   "who": "Marco D.",
+   "posted_at": "2026-12-06T19:24:03.818272-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1150,
+   "stretch_id": 11,
+   "who": "Priya V.",
+   "posted_at": "2026-12-07T01:16:05.652510-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1156,
+   "stretch_id": 12,
+   "who": "Ana R.",
+   "posted_at": "2026-12-07T15:14:31.933279-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1158,
+   "stretch_id": 12,
+   "who": "Jules B.",
+   "posted_at": "2026-12-07T19:08:54.743907-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1157,
+   "stretch_id": 12,
+   "who": "Carla M.",
+   "posted_at": "2026-12-08T05:57:49.615123-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1159,
+   "stretch_id": 12,
+   "who": "Nia J.",
+   "posted_at": "2026-12-08T07:23:26.311404-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1160,
+   "stretch_id": 12,
+   "who": "Sam C.",
+   "posted_at": "2026-12-08T16:45:23.253399-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  }
+ ]
+}</script>
+<script>
+(function () {
+  "use strict";
+
+  // ------------------------------------------------------------ data
+  var D = JSON.parse(document.getElementById("fixture").textContent);
+  var BOT = "hopeai_stretch_bot";
+  var LINK = "t.me/" + BOT + "?start=catchup";
+  var CAPTAINS = ["Nia J.", "Gus W."];
+  var ME = D.you;
+  var HOUR = 3600e3, DAY = 24 * HOUR;
+  var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var WDL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function offsetMin(s) { var m = /([+-])(\d\d):(\d\d)$/.exec(s); return m ? (m[1] === "-" ? -1 : 1) * (+m[2] * 60 + +m[3]) : 0; }
+  function T(s) { return Date.parse(String(s).replace(/(\.\d{3})\d+/, "$1")); }
+  var OFF = offsetMin(D.class.day_one);
+  var DAY1 = T(D.class.day_one);
+  var NOW0 = T(D.today);
+  var now = NOW0;
+  var LEN = D.class.length_days || 100;
+
+  function loc(t) { return new Date(t + OFF * 60e3); }
+  function hm(t) { var d = loc(t), h = d.getUTCHours(), m = d.getUTCMinutes(); return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM"); }
+  function dayLabel(t) { var d = loc(t); return WD[d.getUTCDay()] + " " + MO[d.getUTCMonth()] + " " + d.getUTCDate(); }
+  function shortDate(t) { var d = loc(t); return MO[d.getUTCMonth()] + " " + d.getUTCDate(); }
+  function dayKey(t) { return loc(t).toISOString().slice(0, 10); }
+  function startOfLocalDay(t) { var d = loc(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - OFF * 60e3; }
+  function dayNum(t) { return Math.floor((t - DAY1) / DAY) + 1; }
+  var LASTDAY = DAY1 + (LEN - 1) * DAY;
+  function until(t) { var ms = t - now; if (ms <= 0) return "closed"; var d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / HOUR); return (d ? d + " d " : "") + h + " h"; }
+
+  var people = D.participants.map(function (p) { return p.name; });
+  var stretches = D.stretches.map(function (s) { return Object.assign({}, s, { due: T(s.due_at), ann: T(s.announced_at) }); });
+  var comps = D.completions.map(function (c) { return Object.assign({}, c, { t: T(c.posted_at) }); });
+  var demoComps = [];  // completions Kai adds in the demo
+  function S(id) { return stretches.find(function (s) { return s.id === id; }); }
+  function allComps() { return comps.concat(demoComps); }
+  function compsUpTo(t) { return allComps().filter(function (c) { return c.t <= t; }); }
+
+  function openAt(t) { return stretches.filter(function (s) { return s.ann <= t && s.due > t; }); }
+  function closedAt(t) { return stretches.filter(function (s) { return s.due <= t; }); }
+  function announcedAt(t) { return stretches.filter(function (s) { return s.ann <= t; }); }
+  function doneMap(name, t) {
+    var m = {};
+    compsUpTo(t).forEach(function (c) { if (c.who === name && (!m[c.stretch_id] || c.t < m[c.stretch_id].t)) m[c.stretch_id] = c; });
+    return m;
+  }
+  function missingClosed(name, t) { var m = doneMap(name, t); return closedAt(t).filter(function (s) { return !m[s.id]; }); }
+  function inOn(id, t) { return compsUpTo(t).filter(function (c) { return c.stretch_id === id; }).sort(function (a, b) { return a.t - b.t; }); }
+
+  function weekStats(end) {
+    var start = end - 7 * DAY;
+    var w = allComps().filter(function (c) { return c.t > start && c.t <= end; });
+    var movers = {}; var catchNames = {};
+    w.forEach(function (c) { movers[c.who] = 1; if (!c.on_time) catchNames[c.who] = (catchNames[c.who] || 0) + 1; });
+    return {
+      start: start, end: end, list: w, n: w.length,
+      onTime: w.filter(function (c) { return c.on_time; }).length,
+      catchups: w.filter(function (c) { return !c.on_time; }).length,
+      movers: Object.keys(movers).length, catchNames: catchNames,
+      open: openAt(end)[0] || null
+    };
+  }
+
+  // ------------------------------------------------------------ text helpers
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function md2html(md) {
+    var h = esc(md);
+    h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/__(.+?)__/g, "<i>$1</i>");
+    h = h.replace(/(^|\s)(t\.me\/[\w?=\/]+)/g, '$1<a href="#" data-act="open-dm">$2</a>');
+    return h.replace(/\n/g, "<br>");
+  }
+  function nameList(names, max) {
+    max = max || 8;
+    if (names.length <= max) return joinAnd(names);
+    return names.slice(0, 6).join(", ") + " and " + (names.length - 6) + " more";
+  }
+  function joinAnd(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+  function first(name) { return name.split(" ")[0]; }
+  function initials(name) { return name.replace(/\(.*\)/, "").trim().split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase(); }
+  var AVC = ["#c95a2c", "#2b6f9e", "#b97f0c", "#a8435d", "#4d7a3a", "#6a4fa0", "#8a5a2b", "#2d7f7a"];
+  function avColor(name) { var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0; return AVC[h % AVC.length]; }
+
+  // ------------------------------------------------------------ post builders
+  function weeklyMd(end, sender) {
+    var w = weekStats(end);
+    var lines = [];
+    lines.push("🌅 **The week in Stretches** · " + shortDate(w.start) + " – " + shortDate(end));
+    lines.push("LV236, you posted **" + w.n + " Stretch" + (w.n === 1 ? "" : "es") + "** this week, and **" + w.movers + " of you** moved.");
+    lines.push("✨ " + w.onTime + " on time · 🔁 " + w.catchups + " catch-up" + (w.catchups === 1 ? "" : "s"));
+    if (w.open) {
+      var k = inOn(w.open.id, end).length;
+      lines.push("⏰ **Now open: " + w.open.title + "**, due " + w.open.due_text + "." + (k ? " " + k + " already in 🙌" : " Be the first in 🙌"));
+    }
+    lines.push(sender === "bot" ? "📋 Behind on one? Every Stretch still counts. Tap below for your private list." : "📋 Behind on one? Every Stretch still counts. Your private list: " + LINK);
+    lines.push("— Nia & Gus, your accountability captains 💛");
+    return lines.join("\n");
+  }
+  function nudgeMd(s) {
+    var asOf = s.due - 6 * HOUR <= now ? s.due - 6 * HOUR : now;
+    var ins = inOn(s.id, asOf).map(function (c) { return c.who; });
+    var lines = ["⏳ **6 hours left: " + s.title + "**"];
+    lines.push(ins.length ? (ins.length === 1 ? "1 of you is already in: " : ins.length + " of you are already in: ") + nameList(ins) + " 🙌" : "Nobody's in yet. Be the first 🙌");
+    lines.push("");
+    lines.push(s.ask);
+    lines.push("");
+    lines.push("Due " + s.due_text + ". Post it here and I'll count it.");
+    return { md: lines.join("\n"), n: ins.length, asOf: asOf };
+  }
+  function catchupsOn(key) {
+    return allComps().filter(function (c) { return !c.on_time && dayKey(c.t) === key; }).sort(function (a, b) { return a.t - b.t; });
+  }
+  function rollMd(key) {
+    var list = catchupsOn(key);
+    var endOfDay = Date.parse(key + "T00:00:00Z") - OFF * 60e3 + DAY - 1;
+    var lines = ["🔁 **Catch-ups today** 🎉"];
+    var cleared = {};
+    var byWho = {}, order = [];
+    list.forEach(function (c) {
+      if (!byWho[c.who]) { byWho[c.who] = []; order.push(c.who); }
+      byWho[c.who].push(S(c.stretch_id).title);
+      if (missingClosed(c.who, endOfDay).length === 0) cleared[c.who] = 1;
+    });
+    order.forEach(function (n) { lines.push("• " + n + ": " + joinAnd(byWho[n])); });
+    Object.keys(cleared).forEach(function (n) { lines.push("🌅 **" + n + " is all caught up!** Every Stretch so far, done."); });
+    lines.push("Every Stretch still counts. Nice work, LV236!");
+    return { md: lines.join("\n"), n: list.length };
+  }
+  function tallyMd(s, sender) {
+    var ins = inOn(s.id, now);
+    var ot = ins.filter(function (c) { return c.on_time; }).length;
+    var lines = ["🙌 **" + s.title + "** (Stretch " + s.id + ")"];
+    lines.push(ins.length + " of you have done it: ✨ " + ot + " on time, 🔁 " + (ins.length - ot) + " caught up.");
+    lines.push(s.due > now ? "Still open until " + s.due_text + " ⏰" : "Still worth doing: it counts any time before Day " + LEN + ".");
+    if (sender !== "bot") lines.push("📋 Your own list: " + LINK);
+    return lines.join("\n");
+  }
+
+  // ------------------------------------------------------------ the card (inline SVG)
+  function xe(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  var cardSeq = 0;
+  function cardSVG(end) {
+    var w = weekStats(end);
+    var u = "c" + (++cardSeq);
+    var W = 1080, H = 1350, cx = 540, cy = 820, R0 = 300;
+    var all = allComps();
+    var perDay = new Array(LEN).fill(0);
+    all.forEach(function (c) { if (c.t <= end) { var i = Math.floor((c.t - DAY1) / DAY); if (i >= 0 && i < LEN) perDay[i]++; } });
+    var ticks = "";
+    for (var i = 0; i < LEN; i++) {
+      var ds = DAY1 + i * DAY;
+      var past = ds <= end;
+      var inWeek = past && ds + DAY > w.start;
+      var a = Math.PI + Math.PI * (i + 0.5) / LEN;
+      var len = past ? 16 + Math.min(perDay[i], 8) * 10 : 10;
+      var r1 = R0 + 14, r2 = r1 + len;
+      var col = inWeek ? "#c95a2c" : past ? "#e3a43a" : "#e9d9c0";
+      ticks += '<line x1="' + (cx + r1 * Math.cos(a)).toFixed(1) + '" y1="' + (cy + r1 * Math.sin(a)).toFixed(1) +
+        '" x2="' + (cx + r2 * Math.cos(a)).toFixed(1) + '" y2="' + (cy + r2 * Math.sin(a)).toFixed(1) +
+        '" stroke="' + col + '" stroke-width="' + (past ? 7 : 5) + '" stroke-linecap="round"/>';
+    }
+    var dn = Math.min(dayNum(end), LEN);
+    var openBlock = "";
+    if (w.open) {
+      var k = inOn(w.open.id, end).length;
+      openBlock =
+        '<rect x="80" y="1068" width="920" height="150" rx="14" fill="#2a1f1a"/>' +
+        '<text x="116" y="1116" font-family="JetBrains Mono, Menlo, monospace" font-size="24" letter-spacing="3" fill="#f5b83d">NOW OPEN · STRETCH ' + w.open.id + '</text>' +
+        '<text x="116" y="1170" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="50" fill="#fffaf2">' + xe(w.open.title) + '</text>' +
+        '<text x="116" y="1203" font-family="Figtree, Helvetica, Arial, sans-serif" font-size="26" fill="#fbd2bb">' + k + ' already in · due ' + xe(w.open.due_text) + '</text>';
+    } else {
+      openBlock = '<text x="540" y="1150" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="46" fill="#5a4a40">Next Stretch coming soon</text>';
+    }
+    function stat(x, num, label, emoji) {
+      return '<rect x="' + x + '" y="890" width="280" height="148" rx="12" fill="#ffffff" stroke="#f3e5cf" stroke-width="3"/>' +
+        '<text x="' + (x + 140) + '" y="966" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="72" fill="#2a1f1a">' + num + '</text>' +
+        '<text x="' + (x + 140) + '" y="1010" text-anchor="middle" font-family="Figtree, Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#5a4a40">' + label + ' ' + emoji + '</text>';
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' +
+      xe("The week in Stretches, " + shortDate(w.start) + " to " + shortDate(end) + ": " + w.n + " Stretches posted, " + w.movers + " people moved, " + w.catchups + " catch-ups, " + w.onTime + " on time. Day " + dn + " of " + LEN + ".") + '">' +
+      '<defs><linearGradient id="bgG' + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf2"/><stop offset=".55" stop-color="#fff1e2"/><stop offset="1" stop-color="#fbd2bb"/></linearGradient>' +
+      '<radialGradient id="sunG' + u + '" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#f28c5b"/><stop offset=".7" stop-color="#f5b83d"/><stop offset="1" stop-color="#fde6b0"/></radialGradient>' +
+      '<clipPath id="above' + u + '"><rect x="0" y="0" width="' + W + '" height="' + cy + '"/></clipPath></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#bgG' + u + ')"/>' +
+      '<text x="80" y="110" font-family="JetBrains Mono, Menlo, monospace" font-size="28" letter-spacing="4" fill="#9e4220">' + xe(D.class.name) + ' · STRETCH LINE</text>' +
+      '<text x="80" y="200" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="88" fill="#2a1f1a">The week in Stretches</text>' +
+      '<text x="80" y="256" font-family="Figtree, Helvetica, Arial, sans-serif" font-size="32" fill="#5a4a40">' + xe(dayLabel(w.start) + " – " + dayLabel(end)) + '</text>' +
+      ticks +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R0 - 12) + '" fill="url(#sunG' + u + ')" clip-path="url(#above' + u + ')"/>' +
+      '<text x="' + cx + '" y="' + (cy - 92) + '" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="210" fill="#2a1f1a">' + w.n + '</text>' +
+      '<text x="' + cx + '" y="' + (cy - 36) + '" text-anchor="middle" font-family="Figtree, Helvetica, Arial, sans-serif" font-size="32" font-weight="700" fill="#2a1f1a">Stretches posted this week</text>' +
+      '<line x1="60" y1="' + cy + '" x2="1020" y2="' + cy + '" stroke="#2a1f1a" stroke-width="4" stroke-linecap="round"/>' +
+      stat(80, w.movers, "people moved", "🙌") + stat(400, w.catchups, "catch-ups", "🔁") + stat(720, w.onTime, "on time", "✨") +
+      openBlock +
+      '<text x="80" y="1296" font-family="JetBrains Mono, Menlo, monospace" font-size="21" fill="#5a4a40">DAY ' + dn + ' OF ' + LEN + ' · one tick a day, taller = more Stretches</text>' +
+      '<text x="1000" y="1298" text-anchor="end" font-family="Instrument Serif, Georgia, serif" font-style="italic" font-size="40" fill="#9e4220">hope.ai</text>' +
+      '</svg>';
+  }
+
+  // ------------------------------------------------------------ Telegram rendering
+  function kbdHTML(rows) {
+    if (!rows || !rows.length) return "";
+    return '<div class="kbd">' + rows.map(function (r) {
+      return '<div class="row">' + r.map(function (b) {
+        return '<button type="button" class="' + (b.url ? "url" : "") + '" data-act="' + esc(b.act) + '">' + esc(b.text) + "</button>";
+      }).join("") + "</div>";
+    }).join("") + "</div>";
+  }
+  function msgHTML(m) {
+    var out = m.out;
+    var av = out ? "" : '<div class="av" style="background:' + (m.bot ? "linear-gradient(#f5b83d,#f28c5b);color:#2a1f1a" : avColor(m.from)) + '" aria-hidden="true">' + (m.bot ? "☀" : esc(initials(m.from))) + "</div>";
+    var tag = m.bot ? '<span class="tag">bot</span>' : m.role === "staff" ? '<span class="tag">coach</span>' : m.role === "captain" ? '<span class="tag">captain</span>' : "";
+    var from = (m.showFrom === false || out) ? "" : '<div class="from" style="color:' + (m.bot ? "var(--accent)" : avColor(m.from)) + '">' + esc(m.from) + " " + tag + "</div>";
+    var photo = m.photo ? '<div class="photo">' + m.photo + "</div>" : "";
+    var meta = '<div class="meta">' + (m.silent ? '<span title="Sent silently (disable_notification)">🔕 </span>' : "") + (m.edited ? "edited " : "") + esc(hm(m.t)) + "</div>";
+    var reacts = m.reactions ? '<div class="reactions">' + m.reactions.map(function (r) { return '<span class="react">' + r + "</span>"; }).join("") + "</div>" : "";
+    var sched = m.sched ? '<div class="sched-label">Scheduled · ' + esc(dayLabel(m.t) + ", " + hm(m.t)) + (m.schedNote ? " · " + esc(m.schedNote) : "") + "</div>" : "";
+    return sched + '<div class="msg' + (out ? " out" : "") + (m.isNew ? " new" : "") + '">' + av +
+      '<div class="col"><div class="bubble' + (m.stub ? " stub" : "") + (m.sched ? " sched" : "") + '">' + from + photo +
+      '<div class="txt">' + (m.html || md2html(m.md || "")) + "</div>" + meta + "</div>" + kbdHTML(m.kbd) + reacts + "</div></div>";
+  }
+  function renderThread(el, msgs, opts) {
+    var html = "", lastDay = "";
+    if (opts && opts.hint) html += '<p class="hint">' + opts.hint + "</p>";
+    msgs.forEach(function (m) {
+      var dk = dayKey(m.t);
+      if (dk !== lastDay && !m.sched) { html += '<div class="daysep"><span>' + esc(dayLabel(m.t)) + "</span></div>"; lastDay = dk; }
+      html += msgHTML(m);
+    });
+    el.innerHTML = html;
+  }
+
+  // ------------------------------------------------------------ group chat
+  var sent = []; // posts the console sent in the demo
+  var flashNew = {};
+  function postStub(c) {
+    var s = S(c.stretch_id);
+    var t = c.kind === "checkin" ? "Done ✅ " + s.title : c.kind === "reflection" ? "Reflecting on " + s.title + "… what I learned 💭" : "My Stretch " + s.id + ": " + s.title + " 📝";
+    return (c.has_photo ? "📷 " : "") + t;
+  }
+  function groupMessages() {
+    var open = openAt(NOW0)[0] || stretches[stretches.length - 1];
+    var since = open.ann;
+    var msgs = [];
+    msgs.push({ from: open.announced_by, role: "staff", t: open.ann,
+      md: "🌟 **STRETCH " + open.id + ": " + open.title + "** 🌟\n" + open.ask + "\nDue " + open.due_text + " ⏰" });
+    // participant posts since the announcement, each with the bot's reaction
+    allComps().filter(function (c) { return c.t > since; }).forEach(function (c) {
+      var isNew = !!flashNew["c" + c.post_id];
+      msgs.push({ from: c.who, t: c.t, stub: true, md: postStub(c), out: false, isNew: isNew,
+        reactions: ["🎉 <small>1</small>"], role: CAPTAINS.indexOf(c.who) >= 0 ? "captain" : "" });
+    });
+    // nightly catch-up rolls (9 PM) for each past day with catch-ups
+    var d0 = startOfLocalDay(since);
+    for (var d = d0; d <= startOfLocalDay(now); d += DAY) {
+      var key = dayKey(d + HOUR);
+      var r = rollMd(key);
+      if (!r.n) continue;
+      var at = d + 21 * HOUR;
+      msgs.push({ from: "hope.ai Stretch bot", bot: true, t: at, md: r.md, silent: true,
+        kbd: [[{ text: "📋 My catch-up list", act: "open-dm", url: true }]], sched: at > now,
+        schedNote: at > now ? "tonight's roll" : "", isNew: at > now && !!flashNew.roll });
+    }
+    // the captain's weekly card
+    msgs.push({ from: CAPTAINS[0], role: "captain", t: NOW0, photo: cardSVG(NOW0), md: weeklyMd(NOW0, "captain") });
+    // console demo sends
+    sent.forEach(function (m) { msgs.push(m); });
+    // the 6-hour nudge for the open Stretch
+    if (open.due > now) {
+      var nd = nudgeMd(open);
+      msgs.push({ from: "hope.ai Stretch bot", bot: true, t: open.due - 6 * HOUR, md: nd.md, sched: open.due - 6 * HOUR > now,
+        schedNote: "count is live", kbd: [[{ text: "📖 What it asks", act: "ask-alert:" + open.id }, { text: "📋 My catch-up list", act: "open-dm", url: true }]] });
+    }
+    msgs.sort(function (a, b) { return (a.sched ? 1 : 0) - (b.sched ? 1 : 0) || a.t - b.t; });
+    return msgs;
+  }
+  function renderGroup() {
+    var body = document.getElementById("grp-body");
+    renderThread(body, groupMessages(), { hint: "Participant posts are stand-ins: the fixture has who and when, not the words. Every counted post gets the bot's 🎉 reaction." });
+    flashNew = {};
+    body.scrollTop = body.scrollHeight;
+    document.getElementById("grp-title").textContent = D.class.name + " STRETCH LINE";
+    document.getElementById("grp-members").textContent = (people.length + D.staff.length + 1) + " members · bot reacts, posts ≤1 nudge per Stretch + ≤1 roll a day";
+    document.getElementById("grp-day").textContent = "Day " + dayNum(NOW0) + " of " + LEN;
+  }
+
+  // ------------------------------------------------------------ Kai's DM
+  var dm = { started: false, msgs: [], paused: false };
+  function listMd(name) {
+    var done = doneMap(name, now);
+    var ann = announcedAt(now);
+    var nDone = ann.filter(function (s) { return done[s.id]; }).length;
+    var open = openAt(now).filter(function (s) { return !done[s.id]; });
+    var miss = closedAt(now).filter(function (s) { return !done[s.id]; }).sort(function (a, b) { return b.due - a.due; });
+    var L = ["Hi " + first(name) + " 👋 This list is just for you. Nobody else sees it.", ""];
+    L.push("You've done **" + nDone + " of " + ann.length + "** Stretches. 🌱");
+    open.forEach(function (s) {
+      L.push("⏰ **Open now: " + s.title + "**, due " + s.due_text + " (in " + until(s.due) + "). " + inOn(s.id, now).length + " classmates are in.");
+    });
+    openAt(now).filter(function (s) { return done[s.id]; }).forEach(function (s) {
+      L.push("✨ You're in on **" + s.title + "**. " + (inOn(s.id, now).length - 1) + " others are with you.");
+    });
+    if (miss.length) {
+      L.push("");
+      L.push("🔁 **Still worth doing** (a catch-up gets celebrated just like on time):");
+      miss.forEach(function (s) { L.push("• " + s.title); });
+      L.push("Any of these counts until Day " + LEN + " (" + dayLabel(LASTDAY) + ").");
+    } else {
+      L.push("");
+      L.push("🌅 **You're all caught up.** Every Stretch so far, done. That's a big deal.");
+    }
+    var kb = [];
+    open.concat(miss).forEach(function (s) { kb.push([{ text: "📖 " + s.title, act: "dm-ask:" + s.id }]); });
+    kb.push([{ text: "⏰ Remind me Sunday", act: "remind" }, { text: "🔕 Pause", act: "pause" }]);
+    kb.push([{ text: "🤔 I did one, it's not counted", act: "flag" }]);
+    return { md: L.join("\n"), kbd: kb };
+  }
+  function botSay(md, kbd) { now += 40e3; dm.msgs.push({ from: "hope.ai Stretch bot", bot: true, showFrom: false, t: now, md: md, kbd: kbd, isNew: true }); }
+  function meSay(md) { now += 20e3; dm.msgs.push({ from: ME, out: true, t: now, md: md, isNew: true }); }
+  function startDM() {
+    if (dm.paused) dm.paused = false;
+    dm.started = true;
+    meSay("/start catchup");
+    now += 40e3;
+    dm.msgs.push({ from: "hope.ai Stretch bot", bot: true, showFrom: false, t: now, live: "list", isNew: true });
+  }
+  function renderDM() {
+    var body = document.getElementById("dm-body"), foot = document.getElementById("dm-foot");
+    if (!dm.started) {
+      body.innerHTML = '<div class="botcard"><div style="font-size:34px" aria-hidden="true">🌅</div><h3>hope.ai Stretch bot</h3>' +
+        "<p>I count Stretches in the " + esc(D.class.name) + " Stretch line and cheer when they land.</p>" +
+        "<p>Press Start and I'll send <b>your own</b> catch-up list. Nobody else sees it. I only message you when you ask.</p></div>" +
+        '<p class="hint">Telegram rule: a bot can only DM people who pressed Start. Every group post links here, so it\'s one tap.</p>';
+      foot.innerHTML = '<button class="startbtn" type="button" data-act="start">START</button>';
+      return;
+    }
+    var msgs = dm.msgs.map(function (m) {
+      if (m.live === "list") { var l = listMd(ME); return Object.assign({}, m, { md: l.md, kbd: l.kbd, edited: dm.edits > 0 }); }
+      return m;
+    });
+    renderThread(body, msgs);
+    dm.msgs.forEach(function (m) { m.isNew = false; });
+    body.scrollTop = body.scrollHeight;
+    foot.innerHTML = '<div class="fake-input">Message</div><button class="btn" type="button" data-act="start" title="Send /start again">/start</button>';
+  }
+
+  // ------------------------------------------------------------ demo: Kai posts a Stretch
+  var nextPostId = 9000;
+  function kaiPosts(id) {
+    var s = S(id);
+    if (doneMap(ME, now)[id]) return;
+    now += 3 * 60e3;
+    var c = { post_id: nextPostId++, stretch_id: id, who: ME, posted_at: new Date(now).toISOString(), on_time: now <= s.due, kind: "response", has_photo: false, t: now };
+    demoComps.push(c);
+    flashNew["c" + c.post_id] = 1;
+    if (!c.on_time) flashNew.roll = 1;
+    var miss = missingClosed(ME, now).length;
+    var openLeft = openAt(now).filter(function (x) { return !doneMap(ME, now)[x.id]; }).length;
+    var left = miss + openLeft;
+    dm.edits = (dm.edits || 0) + 1;
+    if (c.on_time) botSay("✨ Counted: **" + s.title + "**, on time. " + (left ? left + " to go." : "That's every Stretch so far! 🌅"));
+    else if (miss === 0) botSay("🌅 Counted: **" + s.title + "**. You're **all caught up** on past Stretches! The class hears about it in tonight's roll 🎉" + (openLeft ? " One open Stretch left." : ""));
+    else botSay("🎉 Counted: **" + s.title + "**. It's a catch-up, so you're in tonight's roll. " + left + " to go.");
+    renderAll();
+  }
+
+  // ------------------------------------------------------------ console
+  var con = { type: "weekly", sender: "captain", week: 0, stretch: null, day: null, person: null, col: null };
+  function weekEnds() { var a = []; for (var e = NOW0; e - 7 * DAY >= DAY1 - DAY; e -= 7 * DAY) a.push(e); return a; }
+  function fillSelects() {
+    var sw = document.getElementById("sel-week");
+    sw.innerHTML = weekEnds().map(function (e, i) { return '<option value="' + i + '">' + esc(shortDate(e - 7 * DAY) + " – " + shortDate(e) + " (Days " + Math.max(1, dayNum(e) - 6) + "–" + dayNum(e) + ")") + "</option>"; }).join("");
+    var ss = document.getElementById("sel-stretch");
+    ss.innerHTML = stretches.map(function (s) { return '<option value="' + s.id + '">' + s.id + ". " + esc(s.title) + (s.due > now ? " (open)" : "") + "</option>"; }).join("");
+    if (con.stretch == null) { var o = openAt(now)[0]; con.stretch = o ? o.id : stretches[stretches.length - 1].id; }
+    ss.value = con.stretch;
+    var days = {};
+    allComps().forEach(function (c) { if (!c.on_time) days[dayKey(c.t)] = 1; });
+    var keys = Object.keys(days).sort().reverse();
+    var sd = document.getElementById("sel-day");
+    sd.innerHTML = keys.map(function (k) { return '<option value="' + k + '">' + esc(dayLabel(T(k + "T20:00:00Z"))) + " · " + catchupsOn(k).length + " catch-up" + (catchupsOn(k).length === 1 ? "" : "s") + "</option>"; }).join("");
+    if (!con.day || keys.indexOf(con.day) < 0) con.day = keys[0];
+    sd.value = con.day;
+  }
+  function currentPost() {
+    var s = S(con.stretch);
+    if (con.type === "weekly") {
+      var end = weekEnds()[con.week];
+      return { md: weeklyMd(end, con.sender), photo: cardSVG(end), limit: 1024, limitName: "photo caption", t: end,
+        kbd: [[{ text: "📋 My catch-up list", act: "open-dm", url: true }, { text: "📖 This week's Stretch", act: "ask-alert:" + (weekStats(end).open ? weekStats(end).open.id : s.id) }]],
+        rules: ["Counts only, no names: \"17 of you moved\" never lets anyone work out who didn't.", "Default: Sunday evening, after the weekly form is due. Covers the 7 days up to when it's posted.", "Card is 1080×1350 (4:5) so it shows large on phones. The day-ticks are the 100-day sun: taller tick, more Stretches that day; this week's in apricot."] };
+    }
+    if (con.type === "nudge") {
+      var n = nudgeMd(s);
+      var r = ["Sent once, 6 hours before " + s.due_text + ", with notifications on. Count as of " + dayLabel(n.asOf) + ", " + hm(n.asOf) + "."];
+      r.push(n.n < 3 ? "⚠️ Only " + n.n + " in: the bot would skip this one. An empty room isn't FOMO." : "Names only people who are in (past 8 it becomes \"and N more\").");
+      return { md: n.md, limit: 4096, limitName: "message", t: s.due - 6 * HOUR, kbd: [[{ text: "📖 What it asks", act: "ask-alert:" + s.id }, { text: "📋 My catch-up list", act: "open-dm", url: true }]], rules: r };
+    }
+    if (con.type === "roll") {
+      var rr = rollMd(con.day);
+      return { md: rr.md, limit: 4096, limitName: "message", silent: true, t: T(con.day + "T21:00:00Z") - OFF * 60e3,
+        kbd: [[{ text: "📋 My catch-up list", act: "open-dm", url: true }]],
+        rules: ["At most one a day, 9 PM, sent silently (no notification sound). Skipped on days with no catch-ups.", "A catch-up that clears someone's last past Stretch adds the 🌅 all-caught-up line: the biggest cheer we give."] };
+    }
+    return { md: tallyMd(s, con.sender), limit: 4096, limitName: "message", t: now,
+      kbd: [[{ text: "📖 What it asks", act: "ask-alert:" + s.id }, { text: "📋 My catch-up list", act: "open-dm", url: true }]],
+      rules: ["Optional, captains' call: a mid-week \"how are we doing\" on one Stretch. Counts only.", "On time and caught up sit side by side; neither is the lesser."] };
+  }
+  var editing = null;
+  function renderConsole(regen) {
+    var w = weekStats(now), all = allComps();
+    var cu = all.filter(function (c) { return !c.on_time; }).length;
+    document.getElementById("con-sub").textContent = D.class.name + " · Day " + dayNum(now) + " of " + LEN + " · captains: " + CAPTAINS.join(" & ") + " (fictional)";
+    var closedSlots = closedAt(now).length * people.length;
+    var closedDone = all.filter(function (c) { return S(c.stretch_id).due <= now; }).length;
+    document.getElementById("tiles").innerHTML = [
+      [w.n, "posts this week"], [w.movers + "/" + people.length, "people moved"], [w.catchups, "catch-ups this week"], [w.onTime, "on time this week"],
+      [all.length, "posts all class"], [Math.round(100 * cu / all.length) + "%", "of all posts are catch-ups"], [Math.round(100 * closedDone / closedSlots) + "%", "closed-Stretch rate (console only)"]
+    ].map(function (x) { return '<div class="tile"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></div>"; }).join("");
+
+    document.getElementById("lab-week").style.display = con.type === "weekly" ? "" : "none";
+    document.getElementById("lab-stretch").style.display = (con.type === "nudge" || con.type === "tally") ? "" : "none";
+    document.getElementById("lab-day").style.display = con.type === "roll" ? "" : "none";
+    var senderable = con.type === "weekly" || con.type === "tally";
+    document.querySelectorAll("[data-sender]").forEach(function (b) {
+      b.disabled = !senderable && b.dataset.sender === "captain";
+      b.setAttribute("aria-pressed", String((senderable ? con.sender : "bot") === b.dataset.sender));
+    });
+    var p = currentPost();
+    var sender = senderable ? con.sender : "bot";
+    var rules = p.rules.slice();
+    rules.push(sender === "bot" ? "Sent by the bot: it can attach buttons (inline keyboard)." : "Posted by a captain from their own account: warmer, but people's posts can't carry buttons, so the link goes in the text.");
+    document.getElementById("rules").innerHTML = rules.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("");
+    var ta = document.getElementById("txt");
+    if (regen || editing == null) { editing = p.md; ta.value = p.md; }
+    var md = ta.value;
+    var len = md.replace(/\*\*|__/g, "").length;
+    document.getElementById("count").innerHTML = '<span class="' + (len > p.limit ? "over" : "") + '">' + len + " / " + p.limit + " characters (" + p.limitName + " limit)</span>";
+    var m = { from: sender === "bot" ? "hope.ai Stretch bot" : CAPTAINS[0], bot: sender === "bot", role: sender === "bot" ? "" : "captain", t: p.t, md: md, photo: p.photo, silent: p.silent, kbd: sender === "bot" ? p.kbd : null };
+    document.getElementById("preview").innerHTML = msgHTML(m);
+    document.getElementById("btn-png").disabled = !p.photo;
+    renderGrid();
+  }
+  function renderGrid() {
+    var tbl = document.getElementById("acct");
+    var ann = announcedAt(now);
+    var head = "<thead><tr><th scope=\"col\" style=\"text-align:left\">Name</th>" + ann.map(function (s) {
+      return '<th scope="col" class="' + (con.col === s.id ? "hl" : "") + '"><button type="button" data-col="' + s.id + '" aria-pressed="' + (con.col === s.id) + '" title="' + esc(s.title) + '">' + s.id + "</button></th>";
+    }).join("") + '<th scope="col">Done</th></tr></thead>';
+    var rows = people.slice().sort().map(function (n) {
+      var done = doneMap(n, now);
+      var cells = ann.map(function (s) {
+        var c = done[s.id], cls, sym, label;
+        if (c) { cls = c.on_time ? "ot" : "cu"; sym = c.on_time ? "✨" : "🔁"; label = c.on_time ? "on time" : "caught up"; }
+        else if (s.due > now) { cls = "open"; sym = ""; label = "open now"; }
+        else { cls = "miss"; sym = ""; label = "not yet"; }
+        return '<td class="' + (con.col === s.id ? "hl" : "") + '"><span class="cell ' + cls + '" title="' + esc(s.title + ": " + label) + '"><span class="sr">' + esc(label) + "</span>" + sym + "</span></td>";
+      }).join("");
+      var count = ann.filter(function (s) { return done[s.id]; }).length;
+      return '<tr class="' + (con.person === n ? "sel" : "") + '"><td class="name"><button type="button" data-person="' + esc(n) + '">' + esc(n) + (n === ME ? " (you, in the demo)" : "") + "</button></td>" + cells + "<td>" + count + "</td></tr>";
+    }).join("");
+    tbl.innerHTML = head + "<tbody>" + rows + "</tbody>";
+    renderPerson();
+  }
+  function noteFor(n) {
+    var miss = missingClosed(n, now), open = openAt(now).filter(function (s) { return !doneMap(n, now)[s.id]; });
+    var L = ["Hey " + first(n) + "! 💛 No pressure, just so you have it."];
+    if (open.length) L.push("Open now: " + open.map(function (s) { return s.title + " (due " + s.due_text + ")"; }).join(", ") + ".");
+    if (miss.length) L.push("These still count any time before Day " + LEN + ": " + miss.map(function (s) { return s.title; }).join(", ") + ".");
+    if (!open.length && !miss.length) L.push("You're all caught up. Thank you for showing up for every one 🌅");
+    else L.push("Post any of them in the Stretch line and the bot will cheer 🎉 Your private list anytime: " + LINK);
+    L.push("— " + first(CAPTAINS[0]));
+    return L.join("\n");
+  }
+  function renderPerson() {
+    var box = document.getElementById("person");
+    if (con.col != null) {
+      var s = S(con.col);
+      var inN = {}; inOn(s.id, now).forEach(function (c) { inN[c.who] = 1; });
+      var notYet = people.filter(function (n) { return !inN[n]; }).sort();
+      box.innerHTML = '<div class="person"><h4>Not yet in on ' + esc(s.title) + " (" + notYet.length + ")</h4>" +
+        '<p class="note">For your judgement, not for posting. ' + (s.due > now ? "Still open until " + esc(s.due_text) + "." : "Still counts until Day " + LEN + ".") + "</p>" +
+        "<p>" + esc(notYet.join(", ") || "Everyone's in 🎉") + '</p><button class="btn" type="button" data-col="' + s.id + '">Close</button></div>';
+      return;
+    }
+    if (!con.person) { box.innerHTML = ""; return; }
+    var n = con.person, miss = missingClosed(n, now), done = doneMap(n, now);
+    var cu = Object.keys(done).filter(function (k) { return !done[k].on_time; }).length;
+    box.innerHTML = '<div class="person"><h4>' + esc(n) + "</h4>" +
+      '<p class="note">' + Object.keys(done).length + " done (" + cu + " as catch-ups). " + (miss.length ? "Still worth doing: " + esc(miss.map(function (s) { return s.title; }).join(", ")) + "." : "All caught up on past Stretches 🌅") + "</p>" +
+      '<label for="note" style="font-size:12px;font-weight:600;color:var(--text-soft)">A note you can send from your own Telegram</label>' +
+      '<textarea id="note">' + esc(noteFor(n)) + "</textarea>" +
+      '<div class="actions"><button class="btn primary" type="button" data-act="copy-note">Copy note</button><button class="btn" type="button" data-person="' + esc(n) + '">Close</button></div></div>';
+  }
+
+  // ------------------------------------------------------------ actions
+  function flash(msg) { var f = document.getElementById("flash"); f.textContent = msg; clearTimeout(flash._t); flash._t = setTimeout(function () { f.textContent = ""; }, 3500); }
+  function copyText(text, done) {
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(true); } catch (e) { done(false); }
+      document.body.removeChild(ta);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+  function downloadCard() {
+    var p = currentPost(); if (!p.photo) return;
+    var name = "momentum-card-" + dayKey(p.t) + ".png";
+    try {
+      var url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(p.photo);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+          c.getContext("2d").drawImage(img, 0, 0, 1080, 1350);
+          c.toBlob(function (b) {
+            if (!b) return saveSvg();
+            var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            flash("Card downloaded. Post it as a photo with the caption you copied.");
+          }, "image/png");
+        } catch (e) { saveSvg(); }
+      };
+      img.onerror = saveSvg;
+      img.src = url;
+    } catch (e) { saveSvg(); }
+    function saveSvg() {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([p.photo], { type: "image/svg+xml" })); a.download = name.replace(".png", ".svg");
+      document.body.appendChild(a); a.click(); a.remove();
+      flash("This browser blocked the PNG, so here's the SVG.");
+    }
+  }
+  function sendToChat() {
+    var p = currentPost();
+    var senderable = con.type === "weekly" || con.type === "tally";
+    var sender = senderable ? con.sender : "bot";
+    now += 60e3;
+    sent.push({ from: sender === "bot" ? "hope.ai Stretch bot" : CAPTAINS[0], bot: sender === "bot", role: sender === "bot" ? "" : "captain", t: now,
+      md: document.getElementById("txt").value, photo: p.photo, silent: p.silent, kbd: sender === "bot" ? p.kbd : null, isNew: true });
+    renderGroup();
+    sent.forEach(function (m) { m.isNew = false; });
+    flash("Posted to the Stretch line mock.");
+    setTab("group");
+  }
+  var alertBox = document.getElementById("alert");
+  function showAlert(text) { document.getElementById("alert-txt").textContent = text; alertBox.classList.add("show"); document.getElementById("alert-ok").focus(); }
+  function hideAlert() { alertBox.classList.remove("show"); }
+
+  function setTab(t) {
+    document.body.dataset.tab = t;
+    document.querySelectorAll("nav.tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.tab === t)); });
+  }
+  function openDM() {
+    setTab("dm");
+    if (dm.started) startDM();
+    renderDM();
+    var foot = document.querySelector("#dm-foot button");
+    if (foot && window.matchMedia("(min-width: 1180px)").matches) foot.focus({ preventScroll: true });
+  }
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act],nav.tabs [data-tab],[data-sender],[data-col],[data-person]");
+    if (!el) return;
+    if (el.matches("nav.tabs [data-tab]")) return setTab(el.dataset.tab);
+    if (el.dataset.sender) { if (!el.disabled) { con.sender = el.dataset.sender; renderConsole(true); } return; }
+    if (el.dataset.col) { var c = +el.dataset.col; con.col = con.col === c ? null : c; con.person = null; renderGrid(); return; }
+    if (el.dataset.person) { var n = el.dataset.person; con.person = con.person === n ? null : n; con.col = null; renderGrid(); return; }
+    var act = el.dataset.act;
+    if (!act) return;
+    e.preventDefault();
+    if (act === "open-dm") return openDM();
+    if (act === "start") { startDM(); renderDM(); return; }
+    if (act.indexOf("ask-alert:") === 0) { var s = S(+act.split(":")[1]); return showAlert("📖 " + s.title + ": " + s.ask); }
+    if (act.indexOf("dm-ask:") === 0) {
+      var st = S(+act.split(":")[1]);
+      var late = st.due <= now;
+      botSay("📖 **" + st.title + "** (Stretch " + st.id + ")\n" + st.ask + "\n\n" + (late ? "It still counts: post it in the Stretch line any time before Day " + LEN + " and it's a catch-up 🔁" : "Due " + st.due_text + ". Post it in the Stretch line and I'll count it."),
+        [[{ text: "✍️ Post it in the Stretch line (demo)", act: "post:" + st.id }]]);
+      renderDM(); return;
+    }
+    if (act.indexOf("post:") === 0) { kaiPosts(+act.split(":")[1]); return; }
+    if (act === "remind") { botSay("⏰ Got it. I'll send your list once, Sunday at 10 AM. Nothing after that unless you ask."); renderDM(); return; }
+    if (act === "pause") { dm.paused = true; botSay("🔕 Paused. I won't message you. Send /start any time to see your list."); renderDM(); return; }
+    if (act === "flag") { botSay("Thanks! I've flagged it for " + CAPTAINS.map(first).join(" & ") + " to check. If I missed your post, they'll fix the count. No need to post again 💛"); renderDM(); return; }
+    if (act === "copy-note") { copyText(document.getElementById("note").value, function (ok) { flash(ok ? "Note copied. Paste it into your own DM." : "Couldn't copy; select the text and copy it."); }); return; }
+  });
+  document.getElementById("alert-ok").addEventListener("click", hideAlert);
+  alertBox.addEventListener("click", function (e) { if (e.target === alertBox) hideAlert(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideAlert(); });
+
+  document.getElementById("sel-type").addEventListener("change", function (e) { con.type = e.target.value; renderConsole(true); });
+  document.getElementById("sel-week").addEventListener("change", function (e) { con.week = +e.target.value; renderConsole(true); });
+  document.getElementById("sel-stretch").addEventListener("change", function (e) { con.stretch = +e.target.value; renderConsole(true); });
+  document.getElementById("sel-day").addEventListener("change", function (e) { con.day = e.target.value; renderConsole(true); });
+  document.getElementById("txt").addEventListener("input", function () { renderConsole(false); });
+  document.getElementById("btn-copy").addEventListener("click", function () {
+    copyText(document.getElementById("txt").value, function (ok) { flash(ok ? "Copied. Telegram turns **bold** into bold when you send." : "Couldn't copy; select the text and copy it."); });
+  });
+  document.getElementById("btn-png").addEventListener("click", downloadCard);
+  document.getElementById("btn-send").addEventListener("click", sendToChat);
+
+  function renderAll() { renderGroup(); renderDM(); fillSelects(); renderConsole(false); }
+  fillSelects();
+  renderGroup();
+  renderDM();
+  renderConsole(true);
+})();
+</script>
+</body>
+</html>

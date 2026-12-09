@@ -1,0 +1,1642 @@
+{
+ "_note": "FICTIONAL DATA for the Momentum Board spikes. Not real people, not a real class. Generated with a fixed seed; edit freely.",
+ "class": {
+  "slug": "lv236",
+  "name": "LV236",
+  "day_one": "2026-09-28T09:00:00-08:00",
+  "length_days": 100
+ },
+ "today": "2026-12-08T20:00:00-08:00",
+ "you": "Kai N.",
+ "participants": [
+  {
+   "name": "Ana R."
+  },
+  {
+   "name": "Ben T."
+  },
+  {
+   "name": "Carla M."
+  },
+  {
+   "name": "Dev P."
+  },
+  {
+   "name": "Elena S."
+  },
+  {
+   "name": "Farah K."
+  },
+  {
+   "name": "Gus W."
+  },
+  {
+   "name": "Hana L."
+  },
+  {
+   "name": "Ike O."
+  },
+  {
+   "name": "Jules B."
+  },
+  {
+   "name": "Kai N."
+  },
+  {
+   "name": "Lena F."
+  },
+  {
+   "name": "Marco D."
+  },
+  {
+   "name": "Nia J."
+  },
+  {
+   "name": "Omar H."
+  },
+  {
+   "name": "Priya V."
+  },
+  {
+   "name": "Quinn A."
+  },
+  {
+   "name": "Rosa G."
+  },
+  {
+   "name": "Sam C."
+  },
+  {
+   "name": "Tess Y."
+  },
+  {
+   "name": "Uma E."
+  },
+  {
+   "name": "Vic Z."
+  }
+ ],
+ "staff": [
+  {
+   "name": "Coach Dana (staff)"
+  },
+  {
+   "name": "Coach Lee (staff)"
+  },
+  {
+   "name": "Program Desk (staff)"
+  }
+ ],
+ "stretches": [
+  {
+   "id": 1,
+   "title": "Write Your Legacy Letter",
+   "ask": "Write a one-page letter from your 90-year-old self. Post a photo of the first paragraph.",
+   "announced_at": "2026-10-02T18:33:00-08:00",
+   "due_text": "Tuesday, 4:44 PM",
+   "due_at": "2026-10-06T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 2,
+   "title": "Ask Three People What You're Great At",
+   "ask": "Ask three people what they see as your greatest strength. Post their answers.",
+   "announced_at": "2026-10-07T19:11:00-08:00",
+   "due_text": "Sunday, 4:44 PM",
+   "due_at": "2026-10-11T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 3,
+   "title": "5 AM Club",
+   "ask": "Be up at 5 AM three days this week. Post a sunrise photo each day.",
+   "announced_at": "2026-10-14T09:22:00-08:00",
+   "due_text": "Saturday, 4:44 PM",
+   "due_at": "2026-10-17T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 4,
+   "title": "Gratitude Call",
+   "ask": "Call someone you haven't thanked properly. Post what you said.",
+   "announced_at": "2026-10-21T18:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-10-23T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 5,
+   "title": "Enroll Your Juiciest Hero",
+   "ask": "Call your #1 hero, ask the four questions, share why you chose them, and invite them to enroll. Post a photo, their answers and your learnings.",
+   "announced_at": "2026-10-26T09:00:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-10-29T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 6,
+   "title": "Clear One Incompletion",
+   "ask": "Finish one thing you've left undone for over a month. Post the before and after.",
+   "announced_at": "2026-10-31T08:22:00-08:00",
+   "due_text": "Monday, 4:44 PM",
+   "due_at": "2026-11-02T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 7,
+   "title": "A Day Without Complaint",
+   "ask": "Go one full day without complaining. Post what you noticed.",
+   "announced_at": "2026-11-07T08:33:00-08:00",
+   "due_text": "Wednesday, 4:44 PM",
+   "due_at": "2026-11-11T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 8,
+   "title": "Stand in Your Stand",
+   "ask": "Share your stand with five strangers. Post how it landed.",
+   "announced_at": "2026-11-13T18:33:00-08:00",
+   "due_text": "Sunday, 4:44 PM",
+   "due_at": "2026-11-15T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 9,
+   "title": "Forgiveness Letter",
+   "ask": "Write (not necessarily send) a letter of forgiveness. Post one line from it.",
+   "announced_at": "2026-11-18T09:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-11-20T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 10,
+   "title": "Random Act x3",
+   "ask": "Do three anonymous acts of kindness. Post one.",
+   "announced_at": "2026-11-24T19:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-11-27T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 11,
+   "title": "Mirror Work",
+   "ask": "Look in the mirror and acknowledge yourself for five minutes daily for three days. Post your biggest shift.",
+   "announced_at": "2026-12-01T09:00:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-12-03T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 12,
+   "title": "Enroll a Team Member",
+   "ask": "Have an enrolling conversation about the program with someone new. Post what happened.",
+   "announced_at": "2026-12-06T18:22:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-12-10T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  }
+ ],
+ "completions": [
+  {
+   "post_id": 1007,
+   "stretch_id": 1,
+   "who": "Hana L.",
+   "posted_at": "2026-10-03T20:20:20.314260-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1015,
+   "stretch_id": 1,
+   "who": "Rosa G.",
+   "posted_at": "2026-10-04T00:23:10.385130-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1003,
+   "stretch_id": 1,
+   "who": "Carla M.",
+   "posted_at": "2026-10-04T00:42:34.406972-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1002,
+   "stretch_id": 1,
+   "who": "Ben T.",
+   "posted_at": "2026-10-04T05:03:03.270047-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1009,
+   "stretch_id": 1,
+   "who": "Kai N.",
+   "posted_at": "2026-10-04T06:28:56.480149-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1004,
+   "stretch_id": 1,
+   "who": "Dev P.",
+   "posted_at": "2026-10-04T08:16:21.547695-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1016,
+   "stretch_id": 1,
+   "who": "Sam C.",
+   "posted_at": "2026-10-04T20:02:48.445004-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1008,
+   "stretch_id": 1,
+   "who": "Jules B.",
+   "posted_at": "2026-10-06T03:04:41.899104-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1005,
+   "stretch_id": 1,
+   "who": "Elena S.",
+   "posted_at": "2026-10-07T03:38:23.143814-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1011,
+   "stretch_id": 1,
+   "who": "Marco D.",
+   "posted_at": "2026-10-07T11:22:35.435379-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1017,
+   "stretch_id": 1,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-07T16:26:07.598237-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1010,
+   "stretch_id": 1,
+   "who": "Lena F.",
+   "posted_at": "2026-10-08T08:55:22.143142-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1001,
+   "stretch_id": 1,
+   "who": "Ana R.",
+   "posted_at": "2026-10-08T16:07:08.159624-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1018,
+   "stretch_id": 1,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-08T18:21:50.265686-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1019,
+   "stretch_id": 2,
+   "who": "Ana R.",
+   "posted_at": "2026-10-08T18:59:39.687263-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1013,
+   "stretch_id": 1,
+   "who": "Omar H.",
+   "posted_at": "2026-10-09T14:02:09.471018-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1025,
+   "stretch_id": 2,
+   "who": "Ike O.",
+   "posted_at": "2026-10-09T23:54:53.589689-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1006,
+   "stretch_id": 1,
+   "who": "Gus W.",
+   "posted_at": "2026-10-10T02:10:39.991969-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1012,
+   "stretch_id": 1,
+   "who": "Nia J.",
+   "posted_at": "2026-10-10T08:35:22.940805-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1031,
+   "stretch_id": 2,
+   "who": "Uma E.",
+   "posted_at": "2026-10-10T10:14:39.874145-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1023,
+   "stretch_id": 2,
+   "who": "Gus W.",
+   "posted_at": "2026-10-10T13:56:42.151105-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1026,
+   "stretch_id": 2,
+   "who": "Jules B.",
+   "posted_at": "2026-10-10T21:11:51.265165-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1030,
+   "stretch_id": 2,
+   "who": "Priya V.",
+   "posted_at": "2026-10-12T07:15:27.520058-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1029,
+   "stretch_id": 2,
+   "who": "Nia J.",
+   "posted_at": "2026-10-12T12:41:28.385558-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1020,
+   "stretch_id": 2,
+   "who": "Ben T.",
+   "posted_at": "2026-10-13T09:02:02.020550-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1022,
+   "stretch_id": 2,
+   "who": "Farah K.",
+   "posted_at": "2026-10-13T17:48:07.260323-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1021,
+   "stretch_id": 2,
+   "who": "Carla M.",
+   "posted_at": "2026-10-13T23:53:22.715481-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1024,
+   "stretch_id": 2,
+   "who": "Hana L.",
+   "posted_at": "2026-10-14T06:47:19.355958-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1027,
+   "stretch_id": 2,
+   "who": "Kai N.",
+   "posted_at": "2026-10-14T12:07:58.204548-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1014,
+   "stretch_id": 1,
+   "who": "Priya V.",
+   "posted_at": "2026-10-15T19:23:40.494900-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1028,
+   "stretch_id": 2,
+   "who": "Lena F.",
+   "posted_at": "2026-10-15T21:02:12.146687-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1034,
+   "stretch_id": 3,
+   "who": "Dev P.",
+   "posted_at": "2026-10-16T12:40:04.904597-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1035,
+   "stretch_id": 3,
+   "who": "Elena S.",
+   "posted_at": "2026-10-16T17:15:12.501629-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1033,
+   "stretch_id": 3,
+   "who": "Ben T.",
+   "posted_at": "2026-10-16T19:17:52.928892-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1041,
+   "stretch_id": 3,
+   "who": "Lena F.",
+   "posted_at": "2026-10-17T01:42:03.380870-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1044,
+   "stretch_id": 3,
+   "who": "Priya V.",
+   "posted_at": "2026-10-17T08:46:29.004367-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1046,
+   "stretch_id": 3,
+   "who": "Sam C.",
+   "posted_at": "2026-10-17T20:21:58.905215-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1038,
+   "stretch_id": 3,
+   "who": "Ike O.",
+   "posted_at": "2026-10-17T21:32:36.376317-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1032,
+   "stretch_id": 3,
+   "who": "Ana R.",
+   "posted_at": "2026-10-18T03:36:30.525293-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1047,
+   "stretch_id": 3,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-18T07:41:49.145421-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1045,
+   "stretch_id": 3,
+   "who": "Rosa G.",
+   "posted_at": "2026-10-19T07:31:06.964524-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1037,
+   "stretch_id": 3,
+   "who": "Hana L.",
+   "posted_at": "2026-10-19T11:22:44.707607-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1040,
+   "stretch_id": 3,
+   "who": "Kai N.",
+   "posted_at": "2026-10-19T16:21:26.913525-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1036,
+   "stretch_id": 3,
+   "who": "Gus W.",
+   "posted_at": "2026-10-20T15:34:05.457076-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1043,
+   "stretch_id": 3,
+   "who": "Omar H.",
+   "posted_at": "2026-10-21T08:02:08.895998-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1048,
+   "stretch_id": 4,
+   "who": "Ana R.",
+   "posted_at": "2026-10-22T13:00:58.081490-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1039,
+   "stretch_id": 3,
+   "who": "Jules B.",
+   "posted_at": "2026-10-22T23:51:32.512393-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1049,
+   "stretch_id": 4,
+   "who": "Dev P.",
+   "posted_at": "2026-10-24T09:25:11.524680-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1057,
+   "stretch_id": 4,
+   "who": "Sam C.",
+   "posted_at": "2026-10-24T09:59:35.147945-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1058,
+   "stretch_id": 4,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-24T10:33:47.982455-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1052,
+   "stretch_id": 4,
+   "who": "Hana L.",
+   "posted_at": "2026-10-24T11:29:27.002663-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1056,
+   "stretch_id": 4,
+   "who": "Nia J.",
+   "posted_at": "2026-10-25T08:38:11.779068-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1051,
+   "stretch_id": 4,
+   "who": "Gus W.",
+   "posted_at": "2026-10-25T17:03:33.174837-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1042,
+   "stretch_id": 3,
+   "who": "Nia J.",
+   "posted_at": "2026-10-25T18:48:34.074292-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1054,
+   "stretch_id": 4,
+   "who": "Lena F.",
+   "posted_at": "2026-10-26T15:55:40.469752-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1064,
+   "stretch_id": 5,
+   "who": "Gus W.",
+   "posted_at": "2026-10-27T16:08:21.185978-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1065,
+   "stretch_id": 5,
+   "who": "Hana L.",
+   "posted_at": "2026-10-28T00:10:14.902399-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1074,
+   "stretch_id": 5,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-28T07:57:55.026961-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1068,
+   "stretch_id": 5,
+   "who": "Marco D.",
+   "posted_at": "2026-10-28T10:07:05.542444-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1061,
+   "stretch_id": 5,
+   "who": "Dev P.",
+   "posted_at": "2026-10-28T23:15:58.786600-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1069,
+   "stretch_id": 5,
+   "who": "Nia J.",
+   "posted_at": "2026-10-29T01:00:18.848447-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1070,
+   "stretch_id": 5,
+   "who": "Omar H.",
+   "posted_at": "2026-10-30T00:34:11.683517-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1075,
+   "stretch_id": 5,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-30T13:17:42.859371-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1066,
+   "stretch_id": 5,
+   "who": "Jules B.",
+   "posted_at": "2026-10-30T15:25:44.242856-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1059,
+   "stretch_id": 5,
+   "who": "Ana R.",
+   "posted_at": "2026-10-30T16:10:04.136817-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1050,
+   "stretch_id": 4,
+   "who": "Elena S.",
+   "posted_at": "2026-10-31T21:09:00.421435-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1073,
+   "stretch_id": 5,
+   "who": "Sam C.",
+   "posted_at": "2026-11-01T22:11:52.716698-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1060,
+   "stretch_id": 5,
+   "who": "Carla M.",
+   "posted_at": "2026-11-02T08:25:20.134505-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1072,
+   "stretch_id": 5,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-02T12:01:37.406226-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1062,
+   "stretch_id": 5,
+   "who": "Elena S.",
+   "posted_at": "2026-11-02T14:35:45.607811-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1086,
+   "stretch_id": 6,
+   "who": "Marco D.",
+   "posted_at": "2026-11-02T22:16:03.040858-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1076,
+   "stretch_id": 6,
+   "who": "Ana R.",
+   "posted_at": "2026-11-03T05:50:01.532611-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1081,
+   "stretch_id": 6,
+   "who": "Gus W.",
+   "posted_at": "2026-11-03T06:38:31.274805-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1055,
+   "stretch_id": 4,
+   "who": "Marco D.",
+   "posted_at": "2026-11-03T16:07:41.308663-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1077,
+   "stretch_id": 6,
+   "who": "Ben T.",
+   "posted_at": "2026-11-03T18:58:20.736823-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1083,
+   "stretch_id": 6,
+   "who": "Jules B.",
+   "posted_at": "2026-11-03T19:50:42.959676-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1079,
+   "stretch_id": 6,
+   "who": "Dev P.",
+   "posted_at": "2026-11-04T01:07:42.362475-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1082,
+   "stretch_id": 6,
+   "who": "Hana L.",
+   "posted_at": "2026-11-04T03:28:49.960359-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1078,
+   "stretch_id": 6,
+   "who": "Carla M.",
+   "posted_at": "2026-11-04T13:27:37.033346-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1088,
+   "stretch_id": 6,
+   "who": "Sam C.",
+   "posted_at": "2026-11-04T14:16:56.703576-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1084,
+   "stretch_id": 6,
+   "who": "Kai N.",
+   "posted_at": "2026-11-04T14:38:20.890511-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1063,
+   "stretch_id": 5,
+   "who": "Farah K.",
+   "posted_at": "2026-11-05T07:46:57.218308-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1080,
+   "stretch_id": 6,
+   "who": "Elena S.",
+   "posted_at": "2026-11-05T23:53:57.157682-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1053,
+   "stretch_id": 4,
+   "who": "Jules B.",
+   "posted_at": "2026-11-07T12:59:23.470321-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1096,
+   "stretch_id": 7,
+   "who": "Kai N.",
+   "posted_at": "2026-11-08T08:00:56.676718-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1102,
+   "stretch_id": 7,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-08T22:05:43.998128-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1095,
+   "stretch_id": 7,
+   "who": "Jules B.",
+   "posted_at": "2026-11-10T02:10:55.294838-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1087,
+   "stretch_id": 6,
+   "who": "Nia J.",
+   "posted_at": "2026-11-10T13:14:29.622507-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1092,
+   "stretch_id": 7,
+   "who": "Elena S.",
+   "posted_at": "2026-11-10T14:53:13.760115-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1094,
+   "stretch_id": 7,
+   "who": "Hana L.",
+   "posted_at": "2026-11-11T11:05:26.513956-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1089,
+   "stretch_id": 7,
+   "who": "Ana R.",
+   "posted_at": "2026-11-11T23:11:59.965198-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1093,
+   "stretch_id": 7,
+   "who": "Gus W.",
+   "posted_at": "2026-11-12T02:44:19.515142-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1085,
+   "stretch_id": 6,
+   "who": "Lena F.",
+   "posted_at": "2026-11-12T08:26:52.491575-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1091,
+   "stretch_id": 7,
+   "who": "Dev P.",
+   "posted_at": "2026-11-12T12:20:44.527313-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1099,
+   "stretch_id": 7,
+   "who": "Quinn A.",
+   "posted_at": "2026-11-13T20:23:36.057676-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1101,
+   "stretch_id": 7,
+   "who": "Sam C.",
+   "posted_at": "2026-11-14T03:59:02.425095-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1098,
+   "stretch_id": 7,
+   "who": "Omar H.",
+   "posted_at": "2026-11-14T04:55:05.074960-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1090,
+   "stretch_id": 7,
+   "who": "Carla M.",
+   "posted_at": "2026-11-15T03:13:47.252367-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1105,
+   "stretch_id": 8,
+   "who": "Dev P.",
+   "posted_at": "2026-11-15T07:46:27.425797-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1103,
+   "stretch_id": 8,
+   "who": "Ana R.",
+   "posted_at": "2026-11-15T10:14:35.953954-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1115,
+   "stretch_id": 8,
+   "who": "Uma E.",
+   "posted_at": "2026-11-15T12:15:43.486311-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1114,
+   "stretch_id": 8,
+   "who": "Sam C.",
+   "posted_at": "2026-11-15T15:04:29.115001-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1071,
+   "stretch_id": 5,
+   "who": "Priya V.",
+   "posted_at": "2026-11-15T16:45:43.020254-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1100,
+   "stretch_id": 7,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-16T06:52:59.246804-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1104,
+   "stretch_id": 8,
+   "who": "Carla M.",
+   "posted_at": "2026-11-16T09:49:04.166858-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1112,
+   "stretch_id": 8,
+   "who": "Priya V.",
+   "posted_at": "2026-11-17T01:17:43.814488-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1108,
+   "stretch_id": 8,
+   "who": "Hana L.",
+   "posted_at": "2026-11-17T05:43:35.807182-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1110,
+   "stretch_id": 8,
+   "who": "Jules B.",
+   "posted_at": "2026-11-17T08:10:37.563009-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1106,
+   "stretch_id": 8,
+   "who": "Elena S.",
+   "posted_at": "2026-11-17T14:26:39.704106-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1113,
+   "stretch_id": 8,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-18T04:38:38.953795-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1067,
+   "stretch_id": 5,
+   "who": "Kai N.",
+   "posted_at": "2026-11-18T10:34:14.366413-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1116,
+   "stretch_id": 9,
+   "who": "Ana R.",
+   "posted_at": "2026-11-18T22:16:00.636294-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1126,
+   "stretch_id": 9,
+   "who": "Lena F.",
+   "posted_at": "2026-11-19T02:11:07.673973-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1117,
+   "stretch_id": 9,
+   "who": "Ben T.",
+   "posted_at": "2026-11-19T11:45:11.668347-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1107,
+   "stretch_id": 8,
+   "who": "Farah K.",
+   "posted_at": "2026-11-19T11:55:07.037805-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1128,
+   "stretch_id": 9,
+   "who": "Nia J.",
+   "posted_at": "2026-11-19T12:15:10.570407-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1125,
+   "stretch_id": 9,
+   "who": "Kai N.",
+   "posted_at": "2026-11-19T23:38:44.282501-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1097,
+   "stretch_id": 7,
+   "who": "Nia J.",
+   "posted_at": "2026-11-20T12:45:27.760205-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1122,
+   "stretch_id": 9,
+   "who": "Gus W.",
+   "posted_at": "2026-11-20T14:15:31.919091-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1123,
+   "stretch_id": 9,
+   "who": "Ike O.",
+   "posted_at": "2026-11-21T02:04:00.320770-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1121,
+   "stretch_id": 9,
+   "who": "Farah K.",
+   "posted_at": "2026-11-21T03:50:10.290198-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1127,
+   "stretch_id": 9,
+   "who": "Marco D.",
+   "posted_at": "2026-11-21T16:35:14.182844-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1130,
+   "stretch_id": 9,
+   "who": "Sam C.",
+   "posted_at": "2026-11-23T04:05:45.762352-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1120,
+   "stretch_id": 9,
+   "who": "Elena S.",
+   "posted_at": "2026-11-23T05:26:03.964599-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1111,
+   "stretch_id": 8,
+   "who": "Marco D.",
+   "posted_at": "2026-11-23T17:06:41.953242-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1131,
+   "stretch_id": 9,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-23T22:01:28.246761-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1118,
+   "stretch_id": 9,
+   "who": "Carla M.",
+   "posted_at": "2026-11-24T16:40:38.304076-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1139,
+   "stretch_id": 10,
+   "who": "Nia J.",
+   "posted_at": "2026-11-25T09:55:44.077611-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1141,
+   "stretch_id": 10,
+   "who": "Sam C.",
+   "posted_at": "2026-11-25T15:39:54.203305-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1119,
+   "stretch_id": 9,
+   "who": "Dev P.",
+   "posted_at": "2026-11-26T04:54:26.225666-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1109,
+   "stretch_id": 8,
+   "who": "Ike O.",
+   "posted_at": "2026-11-26T16:53:19.089505-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1140,
+   "stretch_id": 10,
+   "who": "Omar H.",
+   "posted_at": "2026-11-27T08:11:15.368409-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1136,
+   "stretch_id": 10,
+   "who": "Gus W.",
+   "posted_at": "2026-11-27T18:48:35.167549-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1132,
+   "stretch_id": 10,
+   "who": "Ana R.",
+   "posted_at": "2026-11-27T19:06:01.402102-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1133,
+   "stretch_id": 10,
+   "who": "Carla M.",
+   "posted_at": "2026-11-28T03:25:07.678681-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1138,
+   "stretch_id": 10,
+   "who": "Kai N.",
+   "posted_at": "2026-11-28T06:40:30.413495-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1142,
+   "stretch_id": 10,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-28T07:51:11.849672-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1154,
+   "stretch_id": 11,
+   "who": "Tess Y.",
+   "posted_at": "2026-12-01T20:44:34.522089-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1135,
+   "stretch_id": 10,
+   "who": "Elena S.",
+   "posted_at": "2026-12-02T01:48:35.963638-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1155,
+   "stretch_id": 11,
+   "who": "Vic Z.",
+   "posted_at": "2026-12-02T09:44:15.563019-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1147,
+   "stretch_id": 11,
+   "who": "Kai N.",
+   "posted_at": "2026-12-02T22:46:56.832998-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1145,
+   "stretch_id": 11,
+   "who": "Gus W.",
+   "posted_at": "2026-12-03T02:00:25.719600-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1153,
+   "stretch_id": 11,
+   "who": "Sam C.",
+   "posted_at": "2026-12-03T03:08:47.107223-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1143,
+   "stretch_id": 11,
+   "who": "Dev P.",
+   "posted_at": "2026-12-03T04:47:44.172590-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1146,
+   "stretch_id": 11,
+   "who": "Hana L.",
+   "posted_at": "2026-12-03T05:12:11.864934-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1149,
+   "stretch_id": 11,
+   "who": "Omar H.",
+   "posted_at": "2026-12-03T06:14:04.501303-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1134,
+   "stretch_id": 10,
+   "who": "Dev P.",
+   "posted_at": "2026-12-04T03:05:26.493172-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1151,
+   "stretch_id": 11,
+   "who": "Quinn A.",
+   "posted_at": "2026-12-04T16:09:28.143911-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1152,
+   "stretch_id": 11,
+   "who": "Rosa G.",
+   "posted_at": "2026-12-05T09:48:15.869985-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1124,
+   "stretch_id": 9,
+   "who": "Jules B.",
+   "posted_at": "2026-12-05T11:48:04.841218-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1129,
+   "stretch_id": 9,
+   "who": "Quinn A.",
+   "posted_at": "2026-12-06T02:19:22.043270-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1144,
+   "stretch_id": 11,
+   "who": "Elena S.",
+   "posted_at": "2026-12-06T06:58:21.541684-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1137,
+   "stretch_id": 10,
+   "who": "Jules B.",
+   "posted_at": "2026-12-06T10:23:59.278846-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1148,
+   "stretch_id": 11,
+   "who": "Marco D.",
+   "posted_at": "2026-12-06T19:24:03.818272-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1150,
+   "stretch_id": 11,
+   "who": "Priya V.",
+   "posted_at": "2026-12-07T01:16:05.652510-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1156,
+   "stretch_id": 12,
+   "who": "Ana R.",
+   "posted_at": "2026-12-07T15:14:31.933279-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1158,
+   "stretch_id": 12,
+   "who": "Jules B.",
+   "posted_at": "2026-12-07T19:08:54.743907-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1157,
+   "stretch_id": 12,
+   "who": "Carla M.",
+   "posted_at": "2026-12-08T05:57:49.615123-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1159,
+   "stretch_id": 12,
+   "who": "Nia J.",
+   "posted_at": "2026-12-08T07:23:26.311404-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1160,
+   "stretch_id": 12,
+   "who": "Sam C.",
+   "posted_at": "2026-12-08T16:45:23.253399-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  }
+ ]
+}

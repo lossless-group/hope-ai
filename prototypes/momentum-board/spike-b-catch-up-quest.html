@@ -1,0 +1,2357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catch-Up Quest · LV236</title>
+<meta name="description" content="Momentum Board, Spike B: a person-first catch-up path through the class's Stretches. Fictional data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fffaf2; --bg-soft: #fbf2e4; --card: #fffdf8;
+  --ink: #2a1f1a; --ink-soft: #5a4a40; --ink-dim: #6f5b4d;
+  --line: #efdfc6; --rule: #f7c9d3; --ruling: #e3eef6;
+  --accent: #c95a2c; --accent-ink: #fffaf2; --accent-soft: #fbd2bb;
+  --sun: #f5b83d; --sun-deep: #b97f0c; --sun-soft: #fde6b0;
+  --sky: #2b6f9e; --sky-soft: #cfe6f4; --rose: #e8708a;
+  --tick-off: #ead9c1; --tick-on: #c95a2c;
+  --sky-top: #fffaf2; --sky-mid: #fde6b0; --sky-low: #fbd2bb;
+  --shadow: 0 1px 2px rgba(42,31,26,.06), 0 8px 24px rgba(201,90,44,.10);
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0f24; --bg-soft: #121633; --card: #171c3d;
+    --ink: #fffaf2; --ink-soft: #eadccb; --ink-dim: #c2b0a1;
+    --line: #2a3060; --rule: #6b3a52; --ruling: #1f2550;
+    --accent: #f28c5b; --accent-ink: #2a1f1a; --accent-soft: #4a2c2a;
+    --sun: #f5b83d; --sun-deep: #f5b83d; --sun-soft: #3d3220;
+    --sky: #8cc6ea; --sky-soft: #1d3550; --rose: #f09bb0;
+    --tick-off: #2a3060; --tick-on: #f5b83d;
+    --sky-top: #0c0f24; --sky-mid: #1b2046; --sky-low: #3a2338;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 var(--font-sans);
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+button { font: inherit; color: inherit; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+
+/* Header */
+header.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 52px; }
+.logo { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-style: italic; font-size: 22px; }
+.logo small { font: 500 13px var(--font-mono); font-style: normal; color: var(--ink-dim); }
+.chip { font: 500 12px var(--font-mono); color: var(--ink-soft); background: var(--bg-soft); border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; }
+
+/* Type */
+h1, h2, h3 { font-weight: 400; margin: 0; }
+.display { font-family: var(--font-display); font-size: 34px; line-height: 1.08; letter-spacing: -.01em; }
+.display em { color: var(--accent); }
+h2.sec { font-family: var(--font-display); font-size: 26px; line-height: 1.15; margin: 28px 0 4px; }
+.kicker { font: 600 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--ink-dim); }
+.lede { color: var(--ink-soft); margin: 8px 0 0; }
+.mono { font-family: var(--font-mono); }
+
+/* Cards */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); padding: 14px 16px; margin: 12px 0; }
+.index { position: relative; }
+.index .head { border-bottom: 1.5px solid var(--rule); margin: -14px -16px 10px; padding: 12px 16px 8px; }
+.tilt-a { transform: rotate(-.35deg); } .tilt-b { transform: rotate(.35deg); }
+.tilt-a, .tilt-b { transition: transform .25s ease; }
+.tilt-a:hover, .tilt-b:hover, .tilt-a:focus-within, .tilt-b:focus-within { transform: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.small { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+.btn.block { width: 100%; }
+.btn.sky { background: var(--sky); border-color: var(--sky); color: var(--bg); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Hero / sunrise */
+.hero { padding-top: 20px; }
+.sunrise { width: 100%; height: auto; display: block; margin: 8px 0 0; overflow: visible; }
+.sunrise .stone { cursor: pointer; }
+.sunrise .stone:focus { outline: none; }
+.sunrise .stone:focus-visible circle.hit { stroke: var(--sky); stroke-width: 3; }
+.sun { transition: transform 1.4s cubic-bezier(.2,.8,.2,1); }
+.door-glow { animation: breathe 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.train-glow { animation: breathe 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes breathe { 0%,100% { opacity: .25; transform: scale(1); } 50% { opacity: .75; transform: scale(1.35); } }
+.tick { transition: stroke .3s; }
+.tick.lit { animation: light .5s ease both; animation-delay: calc(var(--i) * 9ms); }
+@keyframes light { from { stroke: var(--tick-off); } to { stroke: var(--tick-on); } }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 12.5px; color: var(--ink-soft); margin: 2px 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.lg-done { background: var(--sun); }
+.lg-door { border: 2px dashed var(--accent); }
+.lg-train { border: 2px solid var(--sky); }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; }
+.stat { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 10px; text-align: center; }
+.stat b { display: block; font: 600 24px var(--font-mono); line-height: 1.1; }
+.stat span { font-size: 12.5px; color: var(--ink-soft); }
+
+/* Streak pips */
+.pips { display: flex; gap: 5px; margin: 10px 0 6px; }
+.pip { flex: 1; height: 10px; border-radius: 999px; background: var(--tick-off); position: relative; }
+.pip.done { background: var(--sun); }
+.pip.streak { background: var(--accent); }
+.pip.door { background: transparent; border: 2px dashed var(--accent); }
+.pip.train { background: transparent; border: 2px solid var(--sky); }
+
+/* Quest */
+.quest { list-style: none; padding: 0; margin: 0; }
+.qcard { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.qnum { width: 40px; height: 40px; border-radius: 50%; border: 2px dashed var(--accent); display: grid; place-items: center; font: 600 15px var(--font-mono); color: var(--accent); }
+.qcard.made .qnum { border: none; background: var(--sun); color: #2a1f1a; }
+.qcard h3 { font-family: var(--font-display); font-size: 22px; line-height: 1.15; }
+.qmeta { font-size: 13.5px; color: var(--ink-soft); margin: 4px 0 10px; }
+.tag { display: inline-block; font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--sun-soft); color: var(--ink); margin-right: 6px; }
+.tag.sky { background: var(--sky-soft); }
+.tag.rose { background: var(--accent-soft); }
+.made-note { font-weight: 600; color: var(--ink); }
+
+.train { border-color: var(--sky); }
+.train .head { border-bottom-color: var(--sky-soft); }
+.count { font: 600 28px var(--font-mono); }
+.faces { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.face { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--line); }
+.face.me { background: var(--sun); border-color: var(--sun); color: #2a1f1a; font-weight: 600; }
+
+.pathlist { list-style: none; padding: 0; margin: 0; }
+.pathlist li button { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 2px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; min-height: 48px; }
+.dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 10px var(--font-mono); }
+.dot.done { background: var(--sun); color: #2a1f1a; }
+.dot.door { border: 2px dashed var(--accent); color: var(--accent); }
+.dot.train { border: 2px solid var(--sky); color: var(--sky); }
+.status { font-size: 12.5px; color: var(--ink-soft); text-align: right; }
+
+/* Class view */
+.big { font: 600 52px/1 var(--font-mono); color: var(--accent); }
+.feed { list-style: none; padding: 0; margin: 0; }
+.feed li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.feed li:last-child { border-bottom: 0; }
+.feed .em { font-size: 20px; line-height: 1.2; }
+.feed .when { font: 12px var(--font-mono); color: var(--ink-dim); }
+.feed li.fresh { animation: slidein .6s ease both; }
+@keyframes slidein { from { opacity: 0; transform: translateY(-8px); background: var(--sun-soft); } to { opacity: 1; transform: none; } }
+.bars { list-style: none; padding: 0; margin: 0; }
+.bars li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.bars .lbl { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.bars .lbl b { font-weight: 600; }
+.track { height: 8px; background: var(--bg-soft); border-radius: 999px; margin-top: 6px; overflow: hidden; }
+.fill { height: 100%; background: var(--sun); border-radius: 999px; transition: width .8s ease; }
+.fill.open { background: var(--sky); }
+.banner { background: linear-gradient(120deg, var(--sun-soft), var(--accent-soft)); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+.banner h3 { font-family: var(--font-display); font-size: 22px; }
+
+/* Captains */
+.warn { border-left: 4px solid var(--rose); }
+pre.post { white-space: pre-wrap; font: 13.5px/1.5 var(--font-mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 8px 0; }
+.people { list-style: none; padding: 0; margin: 0; }
+.people li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.people .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+details { border-bottom: 1px solid var(--line); padding: 8px 0; }
+summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; font: 600 16px var(--font-mono); color: var(--accent); }
+details[open] summary::after { content: '–'; }
+.names { font-size: 14px; color: var(--ink-soft); margin: 6px 0; }
+
+/* Bottom nav */
+nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav.tabs .wrap { display: grid; grid-template-columns: repeat(3, 1fr); }
+nav.tabs button { background: none; border: 0; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12.5px; font-weight: 600; color: var(--ink-dim); cursor: pointer; }
+nav.tabs button svg { width: 22px; height: 22px; }
+nav.tabs button[aria-selected="true"] { color: var(--accent); }
+nav.tabs button[aria-selected="true"] .bar { background: var(--accent); }
+nav.tabs .bar { width: 24px; height: 3px; border-radius: 3px; background: transparent; margin-top: 2px; }
+
+/* Sheet + cheer dialogs */
+dialog { border: 0; padding: 0; background: transparent; color: var(--ink); max-width: 100vw; max-height: 100vh; }
+dialog::backdrop { background: rgba(20,12,10,.45); }
+#sheet { margin: auto auto 0; width: 100%; }
+#sheet .panel { max-width: 560px; margin: 0 auto; background: var(--card); border-radius: 16px 16px 0 0; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 88vh; overflow: auto; animation: up .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.grab { width: 40px; height: 4px; background: var(--line); border-radius: 4px; margin: 4px auto 10px; }
+.ask { font-family: var(--font-display); font-style: italic; font-size: 22px; line-height: 1.3; margin: 10px 0; padding: 12px 14px; background: var(--bg-soft); border-left: 3px solid var(--sun); border-radius: 0 6px 6px 0; }
+.how { counter-reset: how; list-style: none; padding: 0; margin: 8px 0; }
+.how li { counter-increment: how; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+.how li::before { content: counter(how); position: absolute; left: 0; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--sun-soft); display: grid; place-items: center; font: 600 13px var(--font-mono); }
+.say { font: 13.5px var(--font-mono); background: var(--bg-soft); border: 1px dashed var(--line); padding: 8px 10px; border-radius: 6px; margin: 6px 0; }
+.closex { float: right; background: none; border: 0; font-size: 26px; line-height: 1; cursor: pointer; min-width: 44px; min-height: 44px; color: var(--ink-dim); }
+.proto { font: 600 10.5px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dim); }
+
+#cheer { width: min(92vw, 440px); margin: auto; }
+#cheer .panel { background: var(--card); border-radius: 16px; overflow: hidden; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+#cheer .sky { background: linear-gradient(180deg, var(--sky-top), var(--sky-mid) 60%, var(--sky-low)); height: 170px; position: relative; overflow: hidden; }
+#cheer .body { padding: 6px 20px 20px; }
+#cheer h2 { font-family: var(--font-display); font-size: 34px; line-height: 1.1; margin: 8px 0 6px; }
+#cheer ul { list-style: none; padding: 0; margin: 10px 0 16px; text-align: left; }
+#cheer li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; display: grid; grid-template-columns: 28px 1fr; gap: 8px; }
+.rise { animation: rise 1.6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes rise { from { transform: translateY(70px); } to { transform: none; } }
+.ray { animation: ray 1.8s ease-out both; transform-origin: 220px 170px; }
+@keyframes ray { from { opacity: 0; transform: scale(.4); } 40% { opacity: 1; } to { opacity: .8; transform: scale(1); } }
+.spark { animation: spark 1.6s ease-out both; }
+@keyframes spark { from { opacity: 1; transform: translate(0,0); } to { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+
+.toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 50; opacity: 0; pointer-events: none; transition: opacity .25s; max-width: calc(100vw - 32px); text-align: center; }
+.toast.on { opacity: 1; }
+.preview-bar { background: var(--sky-soft); border: 1px solid var(--sky); border-radius: 6px; padding: 8px 12px; margin: 12px 0 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+footer { margin: 32px 0 16px; font-size: 12.5px; color: var(--ink-dim); text-align: center; }
+footer button { background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font-size: 12.5px; min-height: 36px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (min-width: 720px) { .display { font-size: 42px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="logo" aria-label="hope.ai">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 18a10 10 0 0 1 20 0z" fill="var(--sun)"/><line x1="1" y1="18.5" x2="25" y2="18.5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><g stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round"><line x1="13" y1="2" x2="13" y2="5"/><line x1="4.5" y1="6" x2="6.5" y2="8"/><line x1="21.5" y1="6" x2="19.5" y2="8"/></g></svg>
+      <span>hope<small>.ai</small></span>
+    </div>
+    <span class="chip" id="daychip"></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-path" role="tabpanel" aria-labelledby="tab-path"></section>
+  <section id="view-class" role="tabpanel" aria-labelledby="tab-class" hidden></section>
+  <section id="view-captains" role="tabpanel" aria-labelledby="tab-captains" hidden></section>
+  <footer>
+    Prototype · Spike B “Catch-Up Quest” · fictional class, fictional people.<br>
+    <button type="button" id="reset">Reset the prototype</button>
+  </footer>
+</main>
+
+<nav class="tabs" aria-label="Board views">
+  <div class="wrap" role="tablist">
+    <button role="tab" id="tab-path" aria-controls="view-path" aria-selected="true" data-view="path">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0"/><circle cx="7" cy="11" r="1.6" fill="currentColor"/><circle cx="12" cy="9" r="1.6"/><circle cx="17" cy="11" r="1.6" fill="currentColor"/><line x1="2" y1="21" x2="22" y2="21"/></svg>
+      My path<span class="bar"></span></button>
+    <button role="tab" id="tab-class" aria-controls="view-class" aria-selected="false" data-view="class" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17c3-4 5-4 9 0s6 4 9 0"/><path d="M3 11c3-4 5-4 9 0s6 4 9 0"/></svg>
+      The class<span class="bar"></span></button>
+    <button role="tab" id="tab-captains" aria-controls="view-captains" aria-selected="false" data-view="captains" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 21V5"/><path d="M4 5h12l-2 4 2 4H4"/></svg>
+      Captains<span class="bar"></span></button>
+  </div>
+</nav>
+
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="panel" id="sheet-panel"></div></dialog>
+<dialog id="cheer" aria-labelledby="cheer-title"><div class="panel" id="cheer-panel"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="fixture">{
+ "_note": "FICTIONAL DATA for the Momentum Board spikes. Not real people, not a real class. Generated with a fixed seed; edit freely.",
+ "class": {
+  "slug": "lv236",
+  "name": "LV236",
+  "day_one": "2026-09-28T09:00:00-08:00",
+  "length_days": 100
+ },
+ "today": "2026-12-08T20:00:00-08:00",
+ "you": "Kai N.",
+ "participants": [
+  {
+   "name": "Ana R."
+  },
+  {
+   "name": "Ben T."
+  },
+  {
+   "name": "Carla M."
+  },
+  {
+   "name": "Dev P."
+  },
+  {
+   "name": "Elena S."
+  },
+  {
+   "name": "Farah K."
+  },
+  {
+   "name": "Gus W."
+  },
+  {
+   "name": "Hana L."
+  },
+  {
+   "name": "Ike O."
+  },
+  {
+   "name": "Jules B."
+  },
+  {
+   "name": "Kai N."
+  },
+  {
+   "name": "Lena F."
+  },
+  {
+   "name": "Marco D."
+  },
+  {
+   "name": "Nia J."
+  },
+  {
+   "name": "Omar H."
+  },
+  {
+   "name": "Priya V."
+  },
+  {
+   "name": "Quinn A."
+  },
+  {
+   "name": "Rosa G."
+  },
+  {
+   "name": "Sam C."
+  },
+  {
+   "name": "Tess Y."
+  },
+  {
+   "name": "Uma E."
+  },
+  {
+   "name": "Vic Z."
+  }
+ ],
+ "staff": [
+  {
+   "name": "Coach Dana (staff)"
+  },
+  {
+   "name": "Coach Lee (staff)"
+  },
+  {
+   "name": "Program Desk (staff)"
+  }
+ ],
+ "stretches": [
+  {
+   "id": 1,
+   "title": "Write Your Legacy Letter",
+   "ask": "Write a one-page letter from your 90-year-old self. Post a photo of the first paragraph.",
+   "announced_at": "2026-10-02T18:33:00-08:00",
+   "due_text": "Tuesday, 4:44 PM",
+   "due_at": "2026-10-06T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 2,
+   "title": "Ask Three People What You're Great At",
+   "ask": "Ask three people what they see as your greatest strength. Post their answers.",
+   "announced_at": "2026-10-07T19:11:00-08:00",
+   "due_text": "Sunday, 4:44 PM",
+   "due_at": "2026-10-11T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 3,
+   "title": "5 AM Club",
+   "ask": "Be up at 5 AM three days this week. Post a sunrise photo each day.",
+   "announced_at": "2026-10-14T09:22:00-08:00",
+   "due_text": "Saturday, 4:44 PM",
+   "due_at": "2026-10-17T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 4,
+   "title": "Gratitude Call",
+   "ask": "Call someone you haven't thanked properly. Post what you said.",
+   "announced_at": "2026-10-21T18:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-10-23T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 5,
+   "title": "Enroll Your Juiciest Hero",
+   "ask": "Call your #1 hero, ask the four questions, share why you chose them, and invite them to enroll. Post a photo, their answers and your learnings.",
+   "announced_at": "2026-10-26T09:00:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-10-29T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 6,
+   "title": "Clear One Incompletion",
+   "ask": "Finish one thing you've left undone for over a month. Post the before and after.",
+   "announced_at": "2026-10-31T08:22:00-08:00",
+   "due_text": "Monday, 4:44 PM",
+   "due_at": "2026-11-02T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 7,
+   "title": "A Day Without Complaint",
+   "ask": "Go one full day without complaining. Post what you noticed.",
+   "announced_at": "2026-11-07T08:33:00-08:00",
+   "due_text": "Wednesday, 4:44 PM",
+   "due_at": "2026-11-11T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 8,
+   "title": "Stand in Your Stand",
+   "ask": "Share your stand with five strangers. Post how it landed.",
+   "announced_at": "2026-11-13T18:33:00-08:00",
+   "due_text": "Sunday, 4:44 PM",
+   "due_at": "2026-11-15T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  },
+  {
+   "id": 9,
+   "title": "Forgiveness Letter",
+   "ask": "Write (not necessarily send) a letter of forgiveness. Post one line from it.",
+   "announced_at": "2026-11-18T09:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-11-20T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 10,
+   "title": "Random Act x3",
+   "ask": "Do three anonymous acts of kindness. Post one.",
+   "announced_at": "2026-11-24T19:33:00-08:00",
+   "due_text": "Friday, 4:44 PM",
+   "due_at": "2026-11-27T16:44:00-08:00",
+   "announced_by": "Coach Lee (staff)"
+  },
+  {
+   "id": 11,
+   "title": "Mirror Work",
+   "ask": "Look in the mirror and acknowledge yourself for five minutes daily for three days. Post your biggest shift.",
+   "announced_at": "2026-12-01T09:00:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-12-03T16:44:00-08:00",
+   "announced_by": "Program Desk (staff)"
+  },
+  {
+   "id": 12,
+   "title": "Enroll a Team Member",
+   "ask": "Have an enrolling conversation about the program with someone new. Post what happened.",
+   "announced_at": "2026-12-06T18:22:00-08:00",
+   "due_text": "Thursday, 4:44 PM",
+   "due_at": "2026-12-10T16:44:00-08:00",
+   "announced_by": "Coach Dana (staff)"
+  }
+ ],
+ "completions": [
+  {
+   "post_id": 1007,
+   "stretch_id": 1,
+   "who": "Hana L.",
+   "posted_at": "2026-10-03T20:20:20.314260-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1015,
+   "stretch_id": 1,
+   "who": "Rosa G.",
+   "posted_at": "2026-10-04T00:23:10.385130-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1003,
+   "stretch_id": 1,
+   "who": "Carla M.",
+   "posted_at": "2026-10-04T00:42:34.406972-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1002,
+   "stretch_id": 1,
+   "who": "Ben T.",
+   "posted_at": "2026-10-04T05:03:03.270047-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1009,
+   "stretch_id": 1,
+   "who": "Kai N.",
+   "posted_at": "2026-10-04T06:28:56.480149-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1004,
+   "stretch_id": 1,
+   "who": "Dev P.",
+   "posted_at": "2026-10-04T08:16:21.547695-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1016,
+   "stretch_id": 1,
+   "who": "Sam C.",
+   "posted_at": "2026-10-04T20:02:48.445004-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1008,
+   "stretch_id": 1,
+   "who": "Jules B.",
+   "posted_at": "2026-10-06T03:04:41.899104-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1005,
+   "stretch_id": 1,
+   "who": "Elena S.",
+   "posted_at": "2026-10-07T03:38:23.143814-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1011,
+   "stretch_id": 1,
+   "who": "Marco D.",
+   "posted_at": "2026-10-07T11:22:35.435379-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1017,
+   "stretch_id": 1,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-07T16:26:07.598237-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1010,
+   "stretch_id": 1,
+   "who": "Lena F.",
+   "posted_at": "2026-10-08T08:55:22.143142-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1001,
+   "stretch_id": 1,
+   "who": "Ana R.",
+   "posted_at": "2026-10-08T16:07:08.159624-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1018,
+   "stretch_id": 1,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-08T18:21:50.265686-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1019,
+   "stretch_id": 2,
+   "who": "Ana R.",
+   "posted_at": "2026-10-08T18:59:39.687263-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1013,
+   "stretch_id": 1,
+   "who": "Omar H.",
+   "posted_at": "2026-10-09T14:02:09.471018-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1025,
+   "stretch_id": 2,
+   "who": "Ike O.",
+   "posted_at": "2026-10-09T23:54:53.589689-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1006,
+   "stretch_id": 1,
+   "who": "Gus W.",
+   "posted_at": "2026-10-10T02:10:39.991969-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1012,
+   "stretch_id": 1,
+   "who": "Nia J.",
+   "posted_at": "2026-10-10T08:35:22.940805-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1031,
+   "stretch_id": 2,
+   "who": "Uma E.",
+   "posted_at": "2026-10-10T10:14:39.874145-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1023,
+   "stretch_id": 2,
+   "who": "Gus W.",
+   "posted_at": "2026-10-10T13:56:42.151105-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1026,
+   "stretch_id": 2,
+   "who": "Jules B.",
+   "posted_at": "2026-10-10T21:11:51.265165-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1030,
+   "stretch_id": 2,
+   "who": "Priya V.",
+   "posted_at": "2026-10-12T07:15:27.520058-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1029,
+   "stretch_id": 2,
+   "who": "Nia J.",
+   "posted_at": "2026-10-12T12:41:28.385558-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1020,
+   "stretch_id": 2,
+   "who": "Ben T.",
+   "posted_at": "2026-10-13T09:02:02.020550-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1022,
+   "stretch_id": 2,
+   "who": "Farah K.",
+   "posted_at": "2026-10-13T17:48:07.260323-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1021,
+   "stretch_id": 2,
+   "who": "Carla M.",
+   "posted_at": "2026-10-13T23:53:22.715481-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1024,
+   "stretch_id": 2,
+   "who": "Hana L.",
+   "posted_at": "2026-10-14T06:47:19.355958-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1027,
+   "stretch_id": 2,
+   "who": "Kai N.",
+   "posted_at": "2026-10-14T12:07:58.204548-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1014,
+   "stretch_id": 1,
+   "who": "Priya V.",
+   "posted_at": "2026-10-15T19:23:40.494900-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1028,
+   "stretch_id": 2,
+   "who": "Lena F.",
+   "posted_at": "2026-10-15T21:02:12.146687-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1034,
+   "stretch_id": 3,
+   "who": "Dev P.",
+   "posted_at": "2026-10-16T12:40:04.904597-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1035,
+   "stretch_id": 3,
+   "who": "Elena S.",
+   "posted_at": "2026-10-16T17:15:12.501629-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1033,
+   "stretch_id": 3,
+   "who": "Ben T.",
+   "posted_at": "2026-10-16T19:17:52.928892-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1041,
+   "stretch_id": 3,
+   "who": "Lena F.",
+   "posted_at": "2026-10-17T01:42:03.380870-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1044,
+   "stretch_id": 3,
+   "who": "Priya V.",
+   "posted_at": "2026-10-17T08:46:29.004367-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1046,
+   "stretch_id": 3,
+   "who": "Sam C.",
+   "posted_at": "2026-10-17T20:21:58.905215-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1038,
+   "stretch_id": 3,
+   "who": "Ike O.",
+   "posted_at": "2026-10-17T21:32:36.376317-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1032,
+   "stretch_id": 3,
+   "who": "Ana R.",
+   "posted_at": "2026-10-18T03:36:30.525293-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1047,
+   "stretch_id": 3,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-18T07:41:49.145421-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1045,
+   "stretch_id": 3,
+   "who": "Rosa G.",
+   "posted_at": "2026-10-19T07:31:06.964524-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1037,
+   "stretch_id": 3,
+   "who": "Hana L.",
+   "posted_at": "2026-10-19T11:22:44.707607-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1040,
+   "stretch_id": 3,
+   "who": "Kai N.",
+   "posted_at": "2026-10-19T16:21:26.913525-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1036,
+   "stretch_id": 3,
+   "who": "Gus W.",
+   "posted_at": "2026-10-20T15:34:05.457076-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1043,
+   "stretch_id": 3,
+   "who": "Omar H.",
+   "posted_at": "2026-10-21T08:02:08.895998-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1048,
+   "stretch_id": 4,
+   "who": "Ana R.",
+   "posted_at": "2026-10-22T13:00:58.081490-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1039,
+   "stretch_id": 3,
+   "who": "Jules B.",
+   "posted_at": "2026-10-22T23:51:32.512393-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1049,
+   "stretch_id": 4,
+   "who": "Dev P.",
+   "posted_at": "2026-10-24T09:25:11.524680-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1057,
+   "stretch_id": 4,
+   "who": "Sam C.",
+   "posted_at": "2026-10-24T09:59:35.147945-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1058,
+   "stretch_id": 4,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-24T10:33:47.982455-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1052,
+   "stretch_id": 4,
+   "who": "Hana L.",
+   "posted_at": "2026-10-24T11:29:27.002663-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1056,
+   "stretch_id": 4,
+   "who": "Nia J.",
+   "posted_at": "2026-10-25T08:38:11.779068-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1051,
+   "stretch_id": 4,
+   "who": "Gus W.",
+   "posted_at": "2026-10-25T17:03:33.174837-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1042,
+   "stretch_id": 3,
+   "who": "Nia J.",
+   "posted_at": "2026-10-25T18:48:34.074292-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1054,
+   "stretch_id": 4,
+   "who": "Lena F.",
+   "posted_at": "2026-10-26T15:55:40.469752-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1064,
+   "stretch_id": 5,
+   "who": "Gus W.",
+   "posted_at": "2026-10-27T16:08:21.185978-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1065,
+   "stretch_id": 5,
+   "who": "Hana L.",
+   "posted_at": "2026-10-28T00:10:14.902399-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1074,
+   "stretch_id": 5,
+   "who": "Tess Y.",
+   "posted_at": "2026-10-28T07:57:55.026961-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1068,
+   "stretch_id": 5,
+   "who": "Marco D.",
+   "posted_at": "2026-10-28T10:07:05.542444-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1061,
+   "stretch_id": 5,
+   "who": "Dev P.",
+   "posted_at": "2026-10-28T23:15:58.786600-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1069,
+   "stretch_id": 5,
+   "who": "Nia J.",
+   "posted_at": "2026-10-29T01:00:18.848447-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1070,
+   "stretch_id": 5,
+   "who": "Omar H.",
+   "posted_at": "2026-10-30T00:34:11.683517-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1075,
+   "stretch_id": 5,
+   "who": "Vic Z.",
+   "posted_at": "2026-10-30T13:17:42.859371-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1066,
+   "stretch_id": 5,
+   "who": "Jules B.",
+   "posted_at": "2026-10-30T15:25:44.242856-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1059,
+   "stretch_id": 5,
+   "who": "Ana R.",
+   "posted_at": "2026-10-30T16:10:04.136817-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1050,
+   "stretch_id": 4,
+   "who": "Elena S.",
+   "posted_at": "2026-10-31T21:09:00.421435-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1073,
+   "stretch_id": 5,
+   "who": "Sam C.",
+   "posted_at": "2026-11-01T22:11:52.716698-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1060,
+   "stretch_id": 5,
+   "who": "Carla M.",
+   "posted_at": "2026-11-02T08:25:20.134505-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1072,
+   "stretch_id": 5,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-02T12:01:37.406226-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1062,
+   "stretch_id": 5,
+   "who": "Elena S.",
+   "posted_at": "2026-11-02T14:35:45.607811-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1086,
+   "stretch_id": 6,
+   "who": "Marco D.",
+   "posted_at": "2026-11-02T22:16:03.040858-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1076,
+   "stretch_id": 6,
+   "who": "Ana R.",
+   "posted_at": "2026-11-03T05:50:01.532611-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1081,
+   "stretch_id": 6,
+   "who": "Gus W.",
+   "posted_at": "2026-11-03T06:38:31.274805-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1055,
+   "stretch_id": 4,
+   "who": "Marco D.",
+   "posted_at": "2026-11-03T16:07:41.308663-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1077,
+   "stretch_id": 6,
+   "who": "Ben T.",
+   "posted_at": "2026-11-03T18:58:20.736823-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1083,
+   "stretch_id": 6,
+   "who": "Jules B.",
+   "posted_at": "2026-11-03T19:50:42.959676-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1079,
+   "stretch_id": 6,
+   "who": "Dev P.",
+   "posted_at": "2026-11-04T01:07:42.362475-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1082,
+   "stretch_id": 6,
+   "who": "Hana L.",
+   "posted_at": "2026-11-04T03:28:49.960359-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1078,
+   "stretch_id": 6,
+   "who": "Carla M.",
+   "posted_at": "2026-11-04T13:27:37.033346-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1088,
+   "stretch_id": 6,
+   "who": "Sam C.",
+   "posted_at": "2026-11-04T14:16:56.703576-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1084,
+   "stretch_id": 6,
+   "who": "Kai N.",
+   "posted_at": "2026-11-04T14:38:20.890511-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1063,
+   "stretch_id": 5,
+   "who": "Farah K.",
+   "posted_at": "2026-11-05T07:46:57.218308-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1080,
+   "stretch_id": 6,
+   "who": "Elena S.",
+   "posted_at": "2026-11-05T23:53:57.157682-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1053,
+   "stretch_id": 4,
+   "who": "Jules B.",
+   "posted_at": "2026-11-07T12:59:23.470321-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1096,
+   "stretch_id": 7,
+   "who": "Kai N.",
+   "posted_at": "2026-11-08T08:00:56.676718-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1102,
+   "stretch_id": 7,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-08T22:05:43.998128-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1095,
+   "stretch_id": 7,
+   "who": "Jules B.",
+   "posted_at": "2026-11-10T02:10:55.294838-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1087,
+   "stretch_id": 6,
+   "who": "Nia J.",
+   "posted_at": "2026-11-10T13:14:29.622507-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1092,
+   "stretch_id": 7,
+   "who": "Elena S.",
+   "posted_at": "2026-11-10T14:53:13.760115-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1094,
+   "stretch_id": 7,
+   "who": "Hana L.",
+   "posted_at": "2026-11-11T11:05:26.513956-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1089,
+   "stretch_id": 7,
+   "who": "Ana R.",
+   "posted_at": "2026-11-11T23:11:59.965198-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1093,
+   "stretch_id": 7,
+   "who": "Gus W.",
+   "posted_at": "2026-11-12T02:44:19.515142-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1085,
+   "stretch_id": 6,
+   "who": "Lena F.",
+   "posted_at": "2026-11-12T08:26:52.491575-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1091,
+   "stretch_id": 7,
+   "who": "Dev P.",
+   "posted_at": "2026-11-12T12:20:44.527313-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1099,
+   "stretch_id": 7,
+   "who": "Quinn A.",
+   "posted_at": "2026-11-13T20:23:36.057676-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1101,
+   "stretch_id": 7,
+   "who": "Sam C.",
+   "posted_at": "2026-11-14T03:59:02.425095-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1098,
+   "stretch_id": 7,
+   "who": "Omar H.",
+   "posted_at": "2026-11-14T04:55:05.074960-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1090,
+   "stretch_id": 7,
+   "who": "Carla M.",
+   "posted_at": "2026-11-15T03:13:47.252367-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1105,
+   "stretch_id": 8,
+   "who": "Dev P.",
+   "posted_at": "2026-11-15T07:46:27.425797-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1103,
+   "stretch_id": 8,
+   "who": "Ana R.",
+   "posted_at": "2026-11-15T10:14:35.953954-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1115,
+   "stretch_id": 8,
+   "who": "Uma E.",
+   "posted_at": "2026-11-15T12:15:43.486311-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1114,
+   "stretch_id": 8,
+   "who": "Sam C.",
+   "posted_at": "2026-11-15T15:04:29.115001-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1071,
+   "stretch_id": 5,
+   "who": "Priya V.",
+   "posted_at": "2026-11-15T16:45:43.020254-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1100,
+   "stretch_id": 7,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-16T06:52:59.246804-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1104,
+   "stretch_id": 8,
+   "who": "Carla M.",
+   "posted_at": "2026-11-16T09:49:04.166858-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1112,
+   "stretch_id": 8,
+   "who": "Priya V.",
+   "posted_at": "2026-11-17T01:17:43.814488-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1108,
+   "stretch_id": 8,
+   "who": "Hana L.",
+   "posted_at": "2026-11-17T05:43:35.807182-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1110,
+   "stretch_id": 8,
+   "who": "Jules B.",
+   "posted_at": "2026-11-17T08:10:37.563009-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1106,
+   "stretch_id": 8,
+   "who": "Elena S.",
+   "posted_at": "2026-11-17T14:26:39.704106-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1113,
+   "stretch_id": 8,
+   "who": "Rosa G.",
+   "posted_at": "2026-11-18T04:38:38.953795-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1067,
+   "stretch_id": 5,
+   "who": "Kai N.",
+   "posted_at": "2026-11-18T10:34:14.366413-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1116,
+   "stretch_id": 9,
+   "who": "Ana R.",
+   "posted_at": "2026-11-18T22:16:00.636294-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1126,
+   "stretch_id": 9,
+   "who": "Lena F.",
+   "posted_at": "2026-11-19T02:11:07.673973-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1117,
+   "stretch_id": 9,
+   "who": "Ben T.",
+   "posted_at": "2026-11-19T11:45:11.668347-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1107,
+   "stretch_id": 8,
+   "who": "Farah K.",
+   "posted_at": "2026-11-19T11:55:07.037805-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1128,
+   "stretch_id": 9,
+   "who": "Nia J.",
+   "posted_at": "2026-11-19T12:15:10.570407-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1125,
+   "stretch_id": 9,
+   "who": "Kai N.",
+   "posted_at": "2026-11-19T23:38:44.282501-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1097,
+   "stretch_id": 7,
+   "who": "Nia J.",
+   "posted_at": "2026-11-20T12:45:27.760205-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1122,
+   "stretch_id": 9,
+   "who": "Gus W.",
+   "posted_at": "2026-11-20T14:15:31.919091-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1123,
+   "stretch_id": 9,
+   "who": "Ike O.",
+   "posted_at": "2026-11-21T02:04:00.320770-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1121,
+   "stretch_id": 9,
+   "who": "Farah K.",
+   "posted_at": "2026-11-21T03:50:10.290198-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1127,
+   "stretch_id": 9,
+   "who": "Marco D.",
+   "posted_at": "2026-11-21T16:35:14.182844-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1130,
+   "stretch_id": 9,
+   "who": "Sam C.",
+   "posted_at": "2026-11-23T04:05:45.762352-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1120,
+   "stretch_id": 9,
+   "who": "Elena S.",
+   "posted_at": "2026-11-23T05:26:03.964599-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1111,
+   "stretch_id": 8,
+   "who": "Marco D.",
+   "posted_at": "2026-11-23T17:06:41.953242-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1131,
+   "stretch_id": 9,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-23T22:01:28.246761-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1118,
+   "stretch_id": 9,
+   "who": "Carla M.",
+   "posted_at": "2026-11-24T16:40:38.304076-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1139,
+   "stretch_id": 10,
+   "who": "Nia J.",
+   "posted_at": "2026-11-25T09:55:44.077611-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1141,
+   "stretch_id": 10,
+   "who": "Sam C.",
+   "posted_at": "2026-11-25T15:39:54.203305-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1119,
+   "stretch_id": 9,
+   "who": "Dev P.",
+   "posted_at": "2026-11-26T04:54:26.225666-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1109,
+   "stretch_id": 8,
+   "who": "Ike O.",
+   "posted_at": "2026-11-26T16:53:19.089505-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1140,
+   "stretch_id": 10,
+   "who": "Omar H.",
+   "posted_at": "2026-11-27T08:11:15.368409-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1136,
+   "stretch_id": 10,
+   "who": "Gus W.",
+   "posted_at": "2026-11-27T18:48:35.167549-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1132,
+   "stretch_id": 10,
+   "who": "Ana R.",
+   "posted_at": "2026-11-27T19:06:01.402102-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1133,
+   "stretch_id": 10,
+   "who": "Carla M.",
+   "posted_at": "2026-11-28T03:25:07.678681-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1138,
+   "stretch_id": 10,
+   "who": "Kai N.",
+   "posted_at": "2026-11-28T06:40:30.413495-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1142,
+   "stretch_id": 10,
+   "who": "Tess Y.",
+   "posted_at": "2026-11-28T07:51:11.849672-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1154,
+   "stretch_id": 11,
+   "who": "Tess Y.",
+   "posted_at": "2026-12-01T20:44:34.522089-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1135,
+   "stretch_id": 10,
+   "who": "Elena S.",
+   "posted_at": "2026-12-02T01:48:35.963638-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1155,
+   "stretch_id": 11,
+   "who": "Vic Z.",
+   "posted_at": "2026-12-02T09:44:15.563019-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1147,
+   "stretch_id": 11,
+   "who": "Kai N.",
+   "posted_at": "2026-12-02T22:46:56.832998-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1145,
+   "stretch_id": 11,
+   "who": "Gus W.",
+   "posted_at": "2026-12-03T02:00:25.719600-08:00",
+   "on_time": true,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1153,
+   "stretch_id": 11,
+   "who": "Sam C.",
+   "posted_at": "2026-12-03T03:08:47.107223-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1143,
+   "stretch_id": 11,
+   "who": "Dev P.",
+   "posted_at": "2026-12-03T04:47:44.172590-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1146,
+   "stretch_id": 11,
+   "who": "Hana L.",
+   "posted_at": "2026-12-03T05:12:11.864934-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1149,
+   "stretch_id": 11,
+   "who": "Omar H.",
+   "posted_at": "2026-12-03T06:14:04.501303-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1134,
+   "stretch_id": 10,
+   "who": "Dev P.",
+   "posted_at": "2026-12-04T03:05:26.493172-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1151,
+   "stretch_id": 11,
+   "who": "Quinn A.",
+   "posted_at": "2026-12-04T16:09:28.143911-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1152,
+   "stretch_id": 11,
+   "who": "Rosa G.",
+   "posted_at": "2026-12-05T09:48:15.869985-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1124,
+   "stretch_id": 9,
+   "who": "Jules B.",
+   "posted_at": "2026-12-05T11:48:04.841218-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1129,
+   "stretch_id": 9,
+   "who": "Quinn A.",
+   "posted_at": "2026-12-06T02:19:22.043270-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1144,
+   "stretch_id": 11,
+   "who": "Elena S.",
+   "posted_at": "2026-12-06T06:58:21.541684-08:00",
+   "on_time": false,
+   "kind": "reflection",
+   "has_photo": false
+  },
+  {
+   "post_id": 1137,
+   "stretch_id": 10,
+   "who": "Jules B.",
+   "posted_at": "2026-12-06T10:23:59.278846-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1148,
+   "stretch_id": 11,
+   "who": "Marco D.",
+   "posted_at": "2026-12-06T19:24:03.818272-08:00",
+   "on_time": false,
+   "kind": "checkin",
+   "has_photo": false
+  },
+  {
+   "post_id": 1150,
+   "stretch_id": 11,
+   "who": "Priya V.",
+   "posted_at": "2026-12-07T01:16:05.652510-08:00",
+   "on_time": false,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1156,
+   "stretch_id": 12,
+   "who": "Ana R.",
+   "posted_at": "2026-12-07T15:14:31.933279-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1158,
+   "stretch_id": 12,
+   "who": "Jules B.",
+   "posted_at": "2026-12-07T19:08:54.743907-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": true
+  },
+  {
+   "post_id": 1157,
+   "stretch_id": 12,
+   "who": "Carla M.",
+   "posted_at": "2026-12-08T05:57:49.615123-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1159,
+   "stretch_id": 12,
+   "who": "Nia J.",
+   "posted_at": "2026-12-08T07:23:26.311404-08:00",
+   "on_time": true,
+   "kind": "response",
+   "has_photo": false
+  },
+  {
+   "post_id": 1160,
+   "stretch_id": 12,
+   "who": "Sam C.",
+   "posted_at": "2026-12-08T16:45:23.253399-08:00",
+   "on_time": true,
+   "kind": "reflection",
+   "has_photo": false
+  }
+ ]
+}</script>
+<script>
+(function () {
+'use strict';
+
+/* ── Data ─────────────────────────────────────────────────────────────── */
+const F = JSON.parse(document.getElementById('fixture').textContent);
+const NOW = new Date(F.today);
+const DAY0 = new Date(F.class.day_one);
+const LEN = F.class.length_days;
+const TZ_MS = -8 * 3600e3; // class time (fixture offsets are -08:00)
+const P = F.participants.map(p => p.name);
+const S = F.stretches.map(s => Object.assign({}, s, { due: new Date(s.due_at), ann: new Date(s.announced_at) }));
+const byId = id => S.find(s => s.id === id);
+const ORIGINAL = F.completions.map(c => Object.assign({}, c, { at: new Date(c.posted_at) }));
+let C = ORIGINAL.slice();
+let ME = F.you;         // whose quest is showing
+const YOU = F.you;      // the signed-in viewer in this prototype
+let lastRise = null;
+let freshPost = null;
+
+/* PROPOSED catalog field (not in the fixture or D1 yet): rough effort, so the
+   quest can start with the quickest door. days = calendar days it needs. */
+const EFFORT = {
+  1:  { min: 45, days: 1, label: 'about 45 min · one page' },
+  2:  { min: 20, days: 1, label: 'about 20 min · three quick asks' },
+  3:  { min: 15, days: 3, label: 'three early mornings' },
+  4:  { min: 15, days: 1, label: 'about 15 min · one phone call' },
+  5:  { min: 45, days: 1, label: 'about 45 min · one call' },
+  6:  { min: 60, days: 1, label: 'about an hour · one thing finished' },
+  7:  { min: 0,  days: 1, label: 'one ordinary day, paying attention' },
+  8:  { min: 45, days: 1, label: 'about 45 min · five short chats' },
+  9:  { min: 30, days: 1, label: 'about 30 min · one letter' },
+  10: { min: 30, days: 1, label: 'about 30 min · three small acts' },
+  11: { min: 5,  days: 3, label: '5 min a day · three days' },
+  12: { min: 30, days: 1, label: 'about 30 min · one conversation' }
+};
+const effortKey = id => EFFORT[id].days * 1000 + EFFORT[id].min;
+
+/* ── Helpers ──────────────────────────────────────────────────────────── */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const first = n => n.split(' ')[0];
+const local = d => new Date(d.getTime() + TZ_MS);
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmtDate = d => { const l = local(d); return DOW[l.getUTCDay()] + ' ' + MON[l.getUTCMonth()] + ' ' + l.getUTCDate(); };
+const dayKey = d => local(d).toISOString().slice(0, 10);
+const dayNum = d => Math.floor((d - DAY0) / 864e5) + 1;
+const TODAY = dayNum(NOW);
+const ordinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+function ago(d) {
+  const m = Math.round((NOW - d) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + ' h ago';
+  const dd = Math.round(h / 24);
+  return dd === 1 ? 'yesterday' : dd + ' days ago';
+}
+function until(d) {
+  const m = Math.max(0, Math.round((d - NOW) / 60000));
+  const dd = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return (dd ? plural(dd, 'day') + ' ' : '') + plural(h, 'hr');
+}
+
+const isClosed = s => s.due < NOW;
+const closedS = () => S.filter(isClosed);
+const openS = () => S.filter(s => !isClosed(s));
+const doneMap = name => { const m = new Map(); C.forEach(c => { if (c.who === name) m.set(c.stretch_id, c); }); return m; };
+const whoDid = sid => C.filter(c => c.stretch_id === sid).sort((a, b) => a.at - b.at);
+const missingFor = name => { const m = doneMap(name); return closedS().filter(s => !m.has(s.id)); };
+function streakFor(name, extra) {
+  const m = doneMap(name); (extra || []).forEach(id => m.set(id, true));
+  const cl = closedS(); let n = 0;
+  for (let i = cl.length - 1; i >= 0; i--) { if (m.has(cl[i].id)) n++; else break; }
+  return n;
+}
+const inStepCount = exclude => P.filter(p => p !== exclude && missingFor(p).length <= 1).length;
+const fullPathCount = exclude => P.filter(p => p !== exclude && missingFor(p).length === 0).length;
+const questFor = name => missingFor(name).sort((a, b) => effortKey(a.id) - effortKey(b.id) || whoDid(b.id).length - whoDid(a.id).length);
+const within = (d, ms) => NOW - d <= ms && d <= NOW;
+
+/* ── Momentum (the definitions in the exploration doc) ────────────────── */
+function momentum() {
+  const last48 = C.filter(c => within(c.at, 48 * 3600e3));
+  const week = C.filter(c => within(c.at, 7 * 864e5));
+  const catchUpsWeek = week.filter(c => !c.on_time);
+  const cl = closedS();
+  const closedDone = C.filter(c => cl.some(s => s.id === c.stretch_id)).length;
+  const rate = closedDone / (P.length * cl.length);
+  const backInMotion = P.filter(p => {
+    const behindBefore = cl.filter(s => !C.some(c => c.who === p && c.stretch_id === s.id && NOW - c.at > 7 * 864e5)).length;
+    return behindBefore >= 2 && catchUpsWeek.some(c => c.who === p);
+  });
+  return { last48, week, catchUpsWeek, rate, backInMotion };
+}
+
+/* ── UI plumbing ──────────────────────────────────────────────────────── */
+const $ = sel => document.querySelector(sel);
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function copy(text) {
+  const done = () => toast('Copied. Paste it into Telegram.');
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done)); }
+  else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { toast('Select the text and copy it.'); }
+  ta.remove();
+}
+const quickLink = name => 'connector.example/q/lv236/' + (Array.from(name).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36).slice(0, 6));
+
+function showView(v) {
+  document.querySelectorAll('nav.tabs [role=tab]').forEach(b => {
+    const on = b.dataset.view === v;
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    document.getElementById('view-' + b.dataset.view).hidden = !on;
+  });
+  window.scrollTo({ top: 0 });
+}
+
+/* ── View: My path ────────────────────────────────────────────────────── */
+function sunriseSVG(name) {
+  const W = 360, cx = 180, cy = 196, rT = 150, rS = 172;
+  const pos = (day, r) => { const th = Math.PI - Math.PI * Math.min(day, LEN) / LEN; return [cx + r * Math.cos(th), cy - r * Math.sin(th)]; };
+  const m = doneMap(name), cl = closedS();
+  const rise = cl.length ? cl.filter(s => m.has(s.id)).length / cl.length : 0;
+  let ticks = '';
+  for (let d = 1; d <= LEN; d++) {
+    const long = d % 10 === 0;
+    const [x1, y1] = pos(d, rT - (long ? 14 : 8)), [x2, y2] = pos(d, rT);
+    const lit = d <= TODAY;
+    ticks += `<line class="tick${lit ? ' lit' : ''}" style="--i:${d}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${lit ? 'var(--tick-on)' : 'var(--tick-off)'}" stroke-width="${long ? 2.4 : 1.6}" stroke-linecap="round"/>`;
+  }
+  const [tx, ty] = pos(TODAY, rT - 26);
+  let stones = '';
+  S.forEach(s => {
+    const d = (s.due - DAY0) / 864e5;
+    const [x, y] = pos(d, rS);
+    const c = m.get(s.id);
+    const state = c ? 'done' : isClosed(s) ? 'door' : 'train';
+    const label = `Stretch ${s.id}, ${s.title}: ` + (state === 'done' ? (c.on_time ? 'done on time' : 'done, caught up') : state === 'door' ? 'still open to make up' : 'open now, due ' + s.due_text);
+    let g = `<g class="stone" role="button" tabindex="0" data-sid="${s.id}" aria-label="${esc(label)}">`;
+    if (state === 'door') g += `<circle class="door-glow" cx="${x}" cy="${y}" r="13" fill="var(--accent-soft)"/>`;
+    if (state === 'train') g += `<circle class="train-glow" cx="${x}" cy="${y}" r="13" fill="var(--sky-soft)"/>`;
+    g += `<circle class="hit" cx="${x}" cy="${y}" r="10.5" fill="${state === 'done' ? 'var(--sun)' : 'var(--card)'}" stroke="${state === 'done' ? 'var(--sun-deep)' : state === 'door' ? 'var(--accent)' : 'var(--sky)'}" stroke-width="2" ${state === 'door' ? 'stroke-dasharray="3 2.4"' : ''}/>`;
+    g += `<text x="${x}" y="${y + 3.6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="${state === 'done' ? '#2a1f1a' : state === 'door' ? 'var(--accent)' : 'var(--sky)'}">${s.id}</text>`;
+    if (c && c.on_time) { const [sx, sy] = pos(d, rS + 15); g += `<circle cx="${sx}" cy="${sy}" r="2.4" fill="var(--sun-deep)"/>`; }
+    g += `<circle cx="${x}" cy="${y}" r="20" fill="transparent"/></g>`;
+    stones += g;
+  });
+  const sunY = 70 - rise * 64; // translate from below the horizon
+  const from = lastRise === null ? sunY : 70 - lastRise * 64;
+  lastRise = rise;
+  return `<svg class="sunrise" viewBox="0 0 ${W} 214" role="group" aria-label="Your path: 100 days as a rising sun, with each Stretch placed on the day it was due. Tap a Stretch to open it.">
+    <defs>
+      <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky-top)"/><stop offset=".7" stop-color="var(--sky-mid)"/><stop offset="1" stop-color="var(--sky-low)"/></linearGradient>
+      <radialGradient id="sung" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe08a"/><stop offset=".7" stop-color="var(--sun)"/><stop offset="1" stop-color="#f28c5b"/></radialGradient>
+      <clipPath id="above"><rect x="0" y="0" width="${W}" height="${cy}"/></clipPath>
+    </defs>
+    <path d="M ${cx - rT + 16} ${cy} A ${rT - 16} ${rT - 16} 0 0 1 ${cx + rT - 16} ${cy} Z" fill="url(#skyg)" opacity=".9"/>
+    <g clip-path="url(#above)"><g class="sun" id="sun" style="transform: translateY(${from}px)"><circle cx="${cx}" cy="${cy - 6}" r="56" fill="var(--sun)" opacity=".18"/><circle cx="${cx}" cy="${cy - 6}" r="44" fill="url(#sung)"/></g></g>
+    <line x1="8" y1="${cy}" x2="${W - 8}" y2="${cy}" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+    ${ticks}
+    <text x="${tx}" y="${ty + 4}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="var(--accent)">today</text>
+    <text x="14" y="${cy + 15}" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-dim)">DAY 1</text>
+    <text x="${W - 14}" y="${cy + 15}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-dim)">DAY ${LEN}</text>
+    ${stones}
+  </svg>`;
+}
+
+function renderPath() {
+  const name = ME, fn = first(name);
+  const m = doneMap(name), cl = closedS(), open = openS();
+  const quest = questFor(name);
+  const doneClosed = cl.filter(s => m.has(s.id)).length;
+  const streak = streakFor(name);
+  const repairedAll = streakFor(name, quest.map(s => s.id));
+  const nextDoor = quest[0];
+  let headline;
+  if (!quest.length) headline = `${esc(fn)}, your path is <em>all lit.</em>`;
+  else if (quest.length === 1) headline = `${esc(fn)}, one open door, <em>and you're in step.</em>`;
+  else headline = `${esc(fn)}, the class is moving. <em>There's room for you on it.</em>`;
+
+  let h = '';
+  if (name !== YOU) h += `<div class="preview-bar"><span>Captain preview of <b>${esc(name)}</b>'s quest link</span><button class="btn small ghost" data-act="back-to-me">Back to ${esc(first(YOU))}</button></div>`;
+  h += `<div class="hero"><p class="kicker">Your Stretch path · ${esc(F.class.name)}</p><h1 class="display">${headline}</h1>`;
+  h += sunriseSVG(name);
+  h += `<div class="legend" aria-hidden="true"><span><i class="lg-done"></i>done</span><span><i class="lg-door"></i>open door</span><span><i class="lg-train"></i>open now</span></div>`;
+  h += `<div class="stats"><div class="stat"><b>${doneClosed + open.filter(s => m.has(s.id)).length}</b><span>Stretches done</span></div><div class="stat"><b>${quest.length}</b><span>${quest.length === 1 ? 'door' : 'doors'} still open</span></div><div class="stat"><b>${streak}</b><span>in a row</span></div></div></div>`;
+
+  // Streak repair
+  if (quest.length) {
+    const latestGap = quest.slice().sort((a, b) => b.id - a.id)[0];
+    const gainFromLatest = streakFor(name, [latestGap.id]);
+    h += `<div class="card index tilt-b"><div class="head"><span class="kicker">Repairable streak</span></div>`;
+    h += `<div class="pips" aria-hidden="true">${S.map(s => { const st = m.has(s.id) ? 'done' : isClosed(s) ? 'door' : 'train'; const inStreak = isClosed(s) && m.has(s.id) && cl.indexOf(s) >= cl.length - streak; return `<span class="pip ${inStreak ? 'streak' : st}"></span>`; }).join('')}</div>`;
+    h += `<p style="margin:6px 0 0">You're on <b>${streak} in a row</b>. Make up <b>${esc(latestGap.title)}</b> and it becomes <b>${gainFromLatest}</b>${quest.length > 1 ? `; open every door and it's <b>${repairedAll}</b>, your whole path` : ''}. Late still counts. A streak here can always be mended.</p></div>`;
+  }
+
+  // Quest
+  if (quest.length) {
+    h += `<h2 class="sec">Your catch-up quest</h2><p class="lede">Quickest first, so the first one feels good. Every Stretch stays open until Day ${LEN}.</p><ol class="quest">`;
+    const shown = quest.length > 5 ? quest.slice(0, 3) : quest;
+    shown.forEach((s, i) => {
+      const did = whoDid(s.id), late = did.filter(c => !c.on_time).length;
+      h += `<li class="card index ${i % 2 ? 'tilt-b' : 'tilt-a'}"><div class="qcard"><div class="qnum" aria-hidden="true">${i + 1}</div><div>
+        <div>${i === 0 ? '<span class="tag">start here</span>' : ''}<span class="tag rose">${esc(EFFORT[s.id].label)}</span></div>
+        <h3 style="margin-top:6px">${esc(s.title)}</h3>
+        <p class="qmeta">${did.length} in the class did it · ${plural(late, 'caught up late', 'caught up late')}. You'd be the ${ordinal(did.length + 1)}.</p>
+        <button class="btn small" data-open="${s.id}">Open the door →</button></div></div></li>`;
+    });
+    h += `</ol>`;
+    if (shown.length < quest.length) h += `<p class="muted" style="font-size:14px">Three at a time is plenty. The rest are on your path above, and your coach would love to help you pick.</p>`;
+  } else {
+    h += `<div class="banner"><h3>Every door is open behind you.</h3><p style="margin:4px 0 0">Nothing to make up. Keep an eye on the next train.</p></div>`;
+  }
+
+  // Next train
+  open.forEach(s => {
+    const did = whoDid(s.id), mine = m.get(s.id);
+    h += `<div class="card index train"><div class="head"><span class="kicker" style="color:var(--sky)">The next train</span></div>
+      <h3 style="font-family:var(--font-display);font-size:24px;line-height:1.15">${esc(s.title)}</h3>
+      <p class="qmeta">${mine ? 'You\'re aboard. 🚂' : `Leaves <b>${esc(s.due_text)}</b> · in ${until(s.due)}. On time is still yours to take.`}</p>
+      <div class="row"><span class="count">${did.length}</span><span class="muted">aboard so far</span></div>
+      <div class="faces">${did.map(c => `<span class="face${c.who === name ? ' me' : ''}">${esc(first(c.who))}</span>`).join('')}</div>
+      <p style="margin:12px 0 0"><button class="btn small sky" data-open="${s.id}">${mine ? 'See the Stretch' : 'Get on board →'}</button></p></div>`;
+  });
+
+  // Full path list
+  h += `<h2 class="sec">Every Stretch so far</h2><p class="lede">On time earns a small dot. Caught up counts the same.</p><ul class="pathlist">`;
+  S.slice().reverse().forEach(s => {
+    const c = m.get(s.id);
+    const st = c ? 'done' : isClosed(s) ? 'door' : 'train';
+    const status = c ? (c.on_time ? 'done · on time ●' : 'done · caught up') + '<br>' + fmtDate(c.at) : st === 'door' ? 'open door' : 'open now · ' + esc(s.due_text);
+    h += `<li><button data-open="${s.id}"><span class="dot ${st}">${s.id}</span><span>${esc(s.title)}</span><span class="status">${status}</span></button></li>`;
+  });
+  h += `</ul>`;
+  $('#view-path').innerHTML = h;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const sun = document.getElementById('sun');
+    if (sun) sun.style.transform = `translateY(${70 - lastRise * 64}px)`;
+  }));
+}
+
+/* ── Sheet: a Stretch's ask + how to make it up ───────────────────────── */
+function openSheet(sid) {
+  const s = byId(sid), name = ME;
+  const mine = doneMap(name).get(sid), did = whoDid(sid), late = did.filter(c => !c.on_time).length;
+  const closed = isClosed(s);
+  let h = `<button class="closex" data-act="close-sheet" aria-label="Close">×</button><div class="grab"></div>`;
+  h += `<p class="kicker">Stretch ${s.id} · announced ${fmtDate(s.ann)} by ${esc(s.announced_by.replace(' (staff)', ''))}</p>`;
+  h += `<h2 id="sheet-title" style="font-family:var(--font-display);font-size:30px;line-height:1.1;margin:6px 0 0">${esc(s.title)}</h2>`;
+  h += `<p class="ask">“${esc(s.ask)}”</p>`;
+  h += `<p class="muted" style="margin:0 0 10px;font-size:14px">${closed ? `Was due ${esc(s.due_text)} (${fmtDate(s.due)}). <b style="color:var(--ink)">Still open until Day ${LEN}.</b>` : `Due <b style="color:var(--ink)">${esc(s.due_text)}</b>, in ${until(s.due)}.`} · ${esc(EFFORT[sid].label)}</p>`;
+  if (mine) {
+    h += `<div class="banner"><h3>${mine.on_time ? 'Done on time ●' : 'Done. You caught up.'}</h3><p style="margin:4px 0 0">${fmtDate(mine.at)} · ${esc(mine.kind)}${mine.has_photo ? ' with a photo' : ''}. You were the ${ordinal(did.findIndex(c => c.who === name) + 1)} of ${did.length}.</p></div>`;
+  } else {
+    h += `<h3 style="font-family:var(--font-display);font-size:22px;margin:14px 0 0">How to ${closed ? 'make it up' : 'get on board'}</h3><ol class="how">
+      <li><b>Do it.</b> ${esc(EFFORT[sid].label.replace(/^about /, 'About '))}. Late is fine; it counts the same.</li>
+      <li><b>Post in the STRETCH LINE</b>, as a reply to the announcement, so it's easy to find.<div class="say">${closed ? 'Catching up 🙌 ' : ''}${esc(s.title)}: …</div><button class="btn small ghost" data-act="tg" data-sid="${sid}">Open the Stretch in Telegram</button></li>
+      <li><b>Or tell your assistant</b> (Claude with Hope AI, or any assistant you use):<div class="say">I did the “${esc(s.title)}” Stretch. Here's what happened: …</div><span class="muted" style="font-size:13px">It drafts the post; you choose what to share.</span></li></ol>`;
+    h += `<p class="proto" style="margin:14px 0 6px">Prototype only: pretend the post landed and the bot counted it</p>
+      <button class="btn block" data-act="made" data-sid="${sid}">✨ Mark it ${closed ? 'made up' : 'done'}</button>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Posted it and it's not showing? Tell your captain; they can count it by hand.</p>`;
+  }
+  h += `<h3 style="font-family:var(--font-display);font-size:20px;margin:18px 0 0">Who's done it (${did.length})</h3>
+    <p class="muted" style="font-size:13.5px;margin:2px 0 0">${late ? plural(late, 'caught up late') + ', ' : ''}the rest on time.</p>
+    <div class="faces">${did.map(c => `<span class="face${c.who === name ? ' me' : ''}">${esc(first(c.who))}${c.on_time ? '' : ' 🙌'}</span>`).join('') || '<span class="muted">Be the first.</span>'}</div>`;
+  $('#sheet-panel').innerHTML = h;
+  const d = $('#sheet'); if (!d.open) d.showModal();
+}
+
+/* ── Celebration ──────────────────────────────────────────────────────── */
+function makeUp(sid) {
+  const s = byId(sid), name = ME;
+  const before = { streak: streakFor(name), missing: missingFor(name).length };
+  const c = { post_id: 9000 + sid, stretch_id: sid, who: name, posted_at: NOW.toISOString(), at: new Date(NOW.getTime()), on_time: !isClosed(s), kind: 'response', has_photo: false, proto: true };
+  C = C.concat([c]);
+  freshPost = c.post_id;
+  $('#sheet').close();
+  renderAll();
+  const after = { streak: streakFor(name), missing: missingFor(name).length };
+  const did = whoDid(sid), late = did.filter(x => !x.on_time).length;
+  const lines = [];
+  lines.push(['🌅', `You're the <b>${ordinal(did.length)}</b> to do <b>${esc(s.title)}</b>${c.on_time ? ', on time' : `, and one of <b>${late}</b> who caught up on it`}.`]);
+  if (after.missing === 0) {
+    const full = fullPathCount(name);
+    lines.push(['✨', full ? `Your whole path is lit. You join <b>${full}</b> others with every Stretch done.` : `Your whole path is lit. <b>You're the first in the class</b> with every Stretch done.`]);
+  } else if (after.missing === 1) {
+    lines.push(['👣', `You're back in step with <b>${inStepCount(name)}</b> others who are one Stretch or less from a full path.`]);
+  } else {
+    lines.push(['👣', `${plural(after.missing, 'door')} to go. Next up: <b>${esc(questFor(name)[0].title)}</b>.`]);
+  }
+  if (after.streak !== before.streak) lines.push(['🔥', `Streak mended: <b>${before.streak} → ${after.streak}</b> in a row.`]);
+  lines.push(['📣', `The class sees it in the feed: “${esc(first(name))} caught up on ${esc(s.title)}.”`]);
+  const next = questFor(name)[0];
+  let rays = '', sparks = '';
+  for (let i = 0; i < 12; i++) { const a = Math.PI + (Math.PI * (i + .5)) / 12; rays += `<line class="ray" style="animation-delay:${i * 40}ms" x1="${220 + 62 * Math.cos(a)}" y1="${170 + 62 * Math.sin(a)}" x2="${220 + 120 * Math.cos(a)}" y2="${170 + 120 * Math.sin(a)}" stroke="var(--sun)" stroke-width="4" stroke-linecap="round"/>`; }
+  for (let i = 0; i < 16; i++) { const a = Math.PI + Math.random() * Math.PI, r = 90 + Math.random() * 80; sparks += `<circle class="spark" style="--dx:${(r * Math.cos(a)).toFixed(0)}px;--dy:${(r * Math.sin(a)).toFixed(0)}px;animation-delay:${200 + i * 30}ms" cx="220" cy="140" r="${2 + (i % 3)}" fill="${['var(--sun)', 'var(--accent)', 'var(--rose)', 'var(--sky)'][i % 4]}"/>`; }
+  $('#cheer-panel').innerHTML = `<div class="sky"><svg viewBox="0 0 440 170" width="100%" height="170" aria-hidden="true" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="cheersun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe08a"/><stop offset=".7" stop-color="#f5b83d"/><stop offset="1" stop-color="#f28c5b"/></radialGradient></defs>${rays}<g class="rise"><circle cx="220" cy="170" r="72" fill="var(--sun)" opacity=".25"/><circle cx="220" cy="170" r="56" fill="url(#cheersun)"/></g>${sparks}<line x1="0" y1="169" x2="440" y2="169" stroke="var(--accent)" stroke-width="3"/></svg></div>
+    <div class="body"><p class="kicker" style="margin-top:10px">${c.on_time ? 'On board' : 'Caught up'}</p><h2 id="cheer-title">${c.on_time ? 'You made the train. 🚂' : 'You\'re back in. 🎉'}</h2>
+    <ul>${lines.map(l => `<li><span aria-hidden="true">${l[0]}</span><span>${l[1]}</span></li>`).join('')}</ul>
+    <div class="row" style="justify-content:center">${next ? `<button class="btn" data-act="next" data-sid="${next.id}">Next door: ${esc(next.title)}</button>` : ''}<button class="btn ghost" data-act="close-cheer">${next ? 'Enough for today' : 'Lovely'}</button></div>
+    <p class="proto" style="margin:12px 0 0"><button style="background:none;border:0;color:var(--ink-dim);text-decoration:underline;cursor:pointer;min-height:36px" data-act="undo" data-sid="${sid}">Undo (prototype)</button></p></div>`;
+  $('#cheer').showModal();
+}
+
+/* ── View: The class (the backdrop) ───────────────────────────────────── */
+function renderClass() {
+  const M = momentum(), cl = closedS();
+  let h = `<div class="hero"><p class="kicker">The class right now · Day ${TODAY}</p><h1 class="display">The class is <em>on the move.</em></h1></div>`;
+  h += `<div class="card"><div class="row" style="gap:14px;align-items:flex-end"><span class="big">${M.last48.length}</span><span>Stretches posted<br>in the last 48 hours</span></div>
+    <div class="stats"><div class="stat"><b>${M.week.length}</b><span>this week</span></div><div class="stat"><b>${M.catchUpsWeek.length}</b><span>catch-ups this week</span></div><div class="stat"><b>${M.backInMotion.length}</b><span>back in motion</span></div></div></div>`;
+
+  // Wave chart, last 14 days
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(NOW.getTime() - i * 864e5); days.push({ key: dayKey(d), d, n: 0 }); }
+  C.forEach(c => { const k = dayKey(c.at); const x = days.find(dd => dd.key === k); if (x && c.at <= NOW) x.n++; });
+  const max = Math.max(1, ...days.map(d => d.n)), bw = 340 / 14;
+  const summary = days.map(d => fmtDate(d.d) + ': ' + d.n).join(', ');
+  h += `<h2 class="sec">The wave</h2><p class="lede">Stretch posts per day, last two weeks. Catch-ups and on-time count the same.</p>
+    <svg viewBox="0 0 340 130" width="100%" role="img" aria-label="Stretch posts per day over the last 14 days. ${esc(summary)}">
+    ${days.map((d, i) => { const hh = (d.n / max) * 92; const x = i * bw + 3; const today = i === 13; return `<rect x="${x}" y="${104 - hh}" width="${bw - 6}" height="${Math.max(hh, 2)}" rx="3" fill="${today ? 'var(--accent)' : 'var(--sun)'}"/>${d.n ? `<text x="${x + (bw - 6) / 2}" y="${100 - hh}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-soft)">${d.n}</text>` : ''}`; }).join('')}
+    <line x1="0" y1="105" x2="340" y2="105" stroke="var(--line)"/>
+    <text x="3" y="122" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-dim)">${fmtDate(days[0].d)}</text>
+    <text x="337" y="122" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--accent)">today</text></svg>`;
+
+  // Feed (names who DID things only)
+  const recent = C.filter(c => c.at <= NOW).sort((a, b) => b.at - a.at).slice(0, 10);
+  h += `<h2 class="sec">Just posted</h2><ul class="feed">`;
+  recent.forEach(c => {
+    const s = byId(c.stretch_id);
+    const verb = !isClosed(s) ? 'got on board with' : c.on_time ? 'did' : 'caught up on';
+    const em = !isClosed(s) ? '🚂' : c.on_time ? '⭐' : '🙌';
+    h += `<li class="${c.post_id === freshPost ? 'fresh' : ''}"><span class="em" aria-hidden="true">${em}</span><span><b>${esc(c.who)}</b> ${verb} <b>${esc(s.title)}</b>${c.has_photo ? ' 📸' : ''}<br><span class="when">${ago(c.at)}</span></span></li>`;
+  });
+  h += `</ul>`;
+
+  // Catch-up weekend
+  h += `<div class="banner"><p class="kicker">Sat–Sun</p><h3>Catch-up weekend</h3><p style="margin:4px 0 0">Every make-up posted this weekend gets its own shout-out in Sunday's momentum post. Pick any open door.</p></div>`;
+
+  // Stretch by stretch
+  h += `<h2 class="sec">Stretch by Stretch</h2><p class="lede">How many have done each one. Doors stay open, so these keep climbing.</p><ul class="bars">`;
+  S.slice().reverse().forEach(s => {
+    const did = whoDid(s.id), late = did.filter(c => !c.on_time).length;
+    const open = !isClosed(s);
+    h += `<li><div class="lbl"><span><span class="mono muted">${s.id}</span> ${esc(s.title)}</span><b class="mono">${did.length}</b></div>
+      <div class="track" aria-hidden="true"><div class="fill${open ? ' open' : ''}" style="width:${(did.length / P.length) * 100}%"></div></div>
+      <div class="muted" style="font-size:12.5px;margin-top:4px">${open ? `aboard so far · leaves ${esc(s.due_text)}` : late ? `${plural(late, 'catch-up')} so far` : 'all on time'}</div></li>`;
+  });
+  h += `</ul>`;
+  $('#view-class').innerHTML = h;
+}
+
+/* ── View: Captains ───────────────────────────────────────────────────── */
+function sundayPost() {
+  const M = momentum(), o = openS()[0];
+  const cu = M.catchUpsWeek.slice().sort((a, b) => a.at - b.at);
+  let t = `🌅 ${F.class.name} momentum · Day ${TODAY} of ${LEN}\n\n`;
+  t += `${M.week.length} Stretch posts this week, ${M.catchUpsWeek.length} of them catch-ups 🙌\n\n`;
+  if (o) { const a = whoDid(o.id); t += `🚂 ${o.title} (due ${o.due_text}): ${a.length ? a.map(c => first(c.who)).join(', ') + ' already aboard!' : 'be the first aboard!'}\n\n`; }
+  if (cu.length) t += `Caught up this week:\n${cu.map(c => `• ${first(c.who)}: ${byId(c.stretch_id).title}`).join('\n')}\n\n`;
+  t += `Every Stretch stays open until Day ${LEN}. Post yours in the STRETCH LINE and we'll count it 💛\nYour own path: tap your link from the bot.`;
+  return t;
+}
+function renderCaptains() {
+  const M = momentum(), cl = closedS();
+  let h = `<div class="hero"><p class="kicker">Captains & coaches</p><h1 class="display">Count in minutes, <em>post the good news.</em></h1></div>`;
+  h += `<div class="card warn"><b>Only captains and coaches see this tab.</b> It's the one place that names who hasn't done a Stretch. Nothing here goes to the class unless you post it.</div>`;
+  h += `<div class="stats"><div class="stat"><b>${Math.round(M.rate * 100)}%</b><span>of closed Stretches done</span></div><div class="stat"><b>${M.catchUpsWeek.length}</b><span>catch-ups this week</span></div><div class="stat"><b>${M.backInMotion.length}</b><span>were 2+ behind, caught up</span></div></div>`;
+
+  h += `<h2 class="sec">Sunday's momentum post</h2><p class="lede">Ready for Telegram. It names who did things, never who didn't.</p><pre class="post" id="post">${esc(sundayPost())}</pre><button class="btn" data-act="copy-post">Copy the post</button>`;
+
+  // Reach out
+  const behind = P.map(p => ({ p, miss: missingFor(p), last: C.filter(c => c.who === p).sort((a, b) => b.at - a.at)[0] })).filter(x => x.miss.length >= 2);
+  const near = behind.filter(x => x.miss.length <= 4).sort((a, b) => a.miss.length - b.miss.length);
+  const far = behind.filter(x => x.miss.length > 4).sort((a, b) => a.miss.length - b.miss.length);
+  const personRow = x => {
+    const q = questFor(x.p)[0];
+    return `<li><div class="top"><b>${esc(x.p)}</b><span class="mono muted" style="font-size:13px">${x.miss.length} open · last post ${x.last ? ago(x.last.at) : 'never'}</span></div>
+      <div class="muted" style="font-size:13.5px;margin:2px 0 6px">Quickest door: ${esc(q.title)} (${esc(EFFORT[q.id].label)})</div>
+      <div class="row"><button class="btn small ghost" data-act="nudge" data-who="${esc(x.p)}">Copy a warm nudge</button><button class="btn small ghost" data-act="preview" data-who="${esc(x.p)}">Preview their quest</button></div></li>`;
+  };
+  h += `<h2 class="sec">Who to reach out to</h2><p class="lede">2–4 behind: a nudge usually works, so start here. 5 or more: a coach call, not a nudge.</p>`;
+  h += `<h3 class="kicker" style="margin:12px 0 0">2–4 open doors · ${near.length}</h3><ul class="people">${near.map(personRow).join('')}</ul>`;
+  h += `<h3 class="kicker" style="margin:18px 0 0;color:var(--rose)">5+ open doors · ${far.length} · pass to their coach</h3><ul class="people">${far.map(personRow).join('')}</ul>`;
+
+  // Per-stretch detail
+  h += `<h2 class="sec">Stretch by Stretch</h2><p class="lede">Tap to see names. Correct the count in Claude with <span class="mono">fix_completion</span>.</p>`;
+  S.slice().reverse().forEach(s => {
+    const did = whoDid(s.id), not = P.filter(p => !did.some(c => c.who === p));
+    const ontime = did.filter(c => c.on_time).length;
+    h += `<details><summary><span><span class="mono muted">${s.id}</span> ${esc(s.title)}</span><span class="mono" style="font-size:13px">${did.length}/${P.length}</span></summary>
+      <p class="names"><b>Did it (${did.length}, ${ontime} on time):</b> ${did.map(c => esc(first(c.who)) + (c.on_time ? '' : ' 🙌')).join(', ') || '—'}</p>
+      <p class="names"><b>${isClosed(s) ? 'Open door' : 'Not yet'} (${not.length}):</b> ${not.map(p => esc(first(p))).join(', ') || 'nobody 🎉'}</p></details>`;
+  });
+  $('#view-captains').innerHTML = h;
+}
+function nudgeFor(name) {
+  const q = questFor(name)[0], did = whoDid(q.id).length;
+  return `Hey ${first(name)}! No pressure at all 💛 If you want an easy way back in, ${q.title} is a quick one (${EFFORT[q.id].label.replace(/^about /, '')}) and ${did} of us have done it. Your path is here: ${quickLink(name)}`;
+}
+
+/* ── Wiring ───────────────────────────────────────────────────────────── */
+function renderAll() {
+  $('#daychip').textContent = `${F.class.name} · Day ${TODAY} of ${LEN}`;
+  renderPath(); renderClass(); renderCaptains();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-open],[data-act],[data-view],.stone');
+  if (!t) return;
+  if (t.dataset.view) return showView(t.dataset.view);
+  if (t.classList.contains('stone')) return openSheet(+t.dataset.sid);
+  if (t.dataset.open) return openSheet(+t.dataset.open);
+  const a = t.dataset.act, sid = +t.dataset.sid;
+  if (a === 'close-sheet') $('#sheet').close();
+  else if (a === 'made') makeUp(sid);
+  else if (a === 'close-cheer') $('#cheer').close();
+  else if (a === 'next') { $('#cheer').close(); openSheet(sid); }
+  else if (a === 'undo') { C = C.filter(c => !(c.proto && c.stretch_id === sid && c.who === ME)); freshPost = null; $('#cheer').close(); renderAll(); toast('Undone.'); }
+  else if (a === 'tg') toast('In the real board this opens the Stretch announcement in the STRETCH LINE.');
+  else if (a === 'copy-post') copy(sundayPost());
+  else if (a === 'nudge') copy(nudgeFor(t.dataset.who));
+  else if (a === 'preview') { ME = t.dataset.who; lastRise = null; renderPath(); showView('path'); }
+  else if (a === 'back-to-me') { ME = YOU; lastRise = null; renderPath(); }
+});
+document.addEventListener('keydown', e => {
+  const st = e.target.closest && e.target.closest('.stone');
+  if (st && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSheet(+st.dataset.sid); }
+  const tab = e.target.closest && e.target.closest('[role=tab]');
+  if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    const tabs = Array.from(document.querySelectorAll('[role=tab]'));
+    const i = (tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+    tabs[i].focus(); showView(tabs[i].dataset.view);
+  }
+});
+['sheet', 'cheer'].forEach(id => {
+  const d = document.getElementById(id);
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+});
+$('#reset').addEventListener('click', () => { C = ORIGINAL.slice(); ME = YOU; freshPost = null; lastRise = null; renderAll(); showView('path'); toast('Back to the fixture.'); });
+
+renderAll();
+})();
+</script>
+</body>
+</html>
