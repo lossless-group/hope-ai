@@ -272,15 +272,17 @@ export interface IncomingMessage {
 }
 
 async function adoptPlaceholder(env: Env, chatId: number, tgUserId: number, name: string): Promise<void> {
-  const ph = await env.DB.prepare("SELECT tg_user_id, role, first_seen FROM telegram_members WHERE chat_id = ? AND tg_user_id < 0 AND lower(name) = lower(?)")
-    .bind(chatId, name.trim())
-    .first<{ tg_user_id: number; role: string; first_seen: string }>();
+  const ph = await env.DB.prepare(
+    "SELECT tg_user_id, role, first_seen, display_name FROM telegram_members WHERE chat_id = ? AND tg_user_id < 0 AND (lower(name) = lower(?) OR lower(display_name) = lower(?))",
+  )
+    .bind(chatId, name.trim(), name.trim())
+    .first<{ tg_user_id: number; role: string; first_seen: string; display_name: string | null }>();
   if (!ph) return;
   await env.DB.batch([
     env.DB.prepare("UPDATE stretch_posts SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(tgUserId, chatId, ph.tg_user_id),
     env.DB.prepare(
-      "UPDATE telegram_members SET first_seen = MIN(first_seen, ?), role = CASE WHEN role = 'participant' THEN ? ELSE role END WHERE chat_id = ? AND tg_user_id = ?",
-    ).bind(ph.first_seen, ph.role, chatId, tgUserId),
+      "UPDATE telegram_members SET first_seen = MIN(first_seen, ?), role = CASE WHEN role = 'participant' THEN ? ELSE role END, display_name = COALESCE(display_name, ?) WHERE chat_id = ? AND tg_user_id = ?",
+    ).bind(ph.first_seen, ph.role, ph.display_name, chatId, tgUserId),
     env.DB.prepare("DELETE FROM telegram_members WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id),
   ]);
 }

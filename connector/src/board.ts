@@ -56,7 +56,7 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
   const seq = new Map(stretches.map((s, i) => [s.id, i + 1]));
 
   const roster = (
-    await env.DB.prepare("SELECT tg_user_id, name FROM telegram_members WHERE chat_id = ? AND role = 'participant' ORDER BY name")
+    await env.DB.prepare("SELECT tg_user_id, COALESCE(display_name, name) AS name FROM telegram_members WHERE chat_id = ? AND role = 'participant' ORDER BY 2")
       .bind(chatId)
       .all<{ tg_user_id: number; name: string }>()
   ).results;
