@@ -6,6 +6,7 @@
 // as the same YAML the folder layout uses. Rollups are tracker.ts from
 // references/rendering/dashboard, imported directly so they can't drift.
 
+import { boardFlag, boardPage } from "./board";
 import { OAuthProvider, AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { handleMcp } from "./mcp";
 import { createMember, dataset, memberByCode, memberById, normalizeCode, type Env } from "./store";
@@ -41,6 +42,8 @@ const defaultHandler = {
     if (url.pathname === "/health") return new Response("ok");
     if (url.pathname === "/authorize") return authorize(request, env);
 
+    const board = url.pathname.match(/^\/m\/([A-Za-z0-9_.-]+?)(\/flag)?$/);
+    if (board) return board[2] ? (request.method === "POST" ? boardFlag(request, env, board[1]) : new Response("POST only", { status: 405 })) : boardPage(env, board[1]);
     const dash = url.pathname.match(/^\/d\/([A-Za-z0-9_.-]+)$/);
     if (dash && request.method === "GET") return dashboard(env, dash[1]);
 

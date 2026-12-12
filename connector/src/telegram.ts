@@ -9,6 +9,7 @@
 // Telegram account can pull a post into their private Stretch response, or
 // push their response to the group.
 
+import { myBoards } from "./board";
 import { parseDue } from "./due";
 import { STRETCHES } from "./skill.generated";
 import { now, type Env } from "./store";
@@ -460,9 +461,21 @@ I keep a private archive of this class's Stretch posts (assignments, responses, 
 
 /help shows this again.`;
 
+async function mineMessage(env: Env, tgUserId: number): Promise<string> {
+  const boards = await myBoards(env, tgUserId);
+  if (!boards.length) return "I don't have any Stretch posts from you yet. Post a Stretch in your class's STRETCH LINE and try /mine again.";
+  return [
+    "☀️ Your Stretch board. It's yours alone, so don't forward it.",
+    ...boards.map((b) => `${b.title}: ${b.link}`),
+    "",
+    "Every Stretch still counts until Day 100.",
+  ].join("\n");
+}
+
 const HELP = `${INTRO}
 
 Commands:
+/mine: your own Stretch board, with what's waiting for you (sent by DM)
 /hide (reply to your post): keep it out of the class archive
 /forget (reply to your post): delete it from the archive
 /class <slug>: (Hope AI admin) bind this group to its class, e.g. /class lv236`;
@@ -499,6 +512,7 @@ export async function processUpdate(env: Env, update: any): Promise<void> {
 
   // Private chat with the bot: linking.
   if (m.chat?.type === "private") {
+    if (/^\/(mine|start(?:@\w+)?\s+mine)\b/.test(text)) return void (await say(env, m.chat.id, await mineMessage(env, m.from.id)));
     const start = text.match(/^\/start(?:@\w+)?\s+(\S+)/);
     if (start) return void (await say(env, m.chat.id, await linkMember(env, start[1], m.from)));
     if (/^\/unlink/.test(text)) {
@@ -516,6 +530,10 @@ export async function processUpdate(env: Env, update: any): Promise<void> {
   if (cmd && purpose !== "stretches" && cmd[1] !== "class") return;
   if (cmd) {
     const [, name, arg] = cmd;
+    if (name === "mine") {
+      const bot = await botInfo(env);
+      return void (await say(env, m.chat.id, `Your own Stretch board is private, so I send it by DM: open https://t.me/${bot.username}?start=mine and press Start.`, m.message_id, m.message_thread_id));
+    }
     if (name === "help" || name === "start") return void (await say(env, m.chat.id, HELP, m.message_id, m.message_thread_id));
     if (name === "hide" || name === "forget") {
       const target = m.reply_to_message ? await postByMessage(env, m.chat.id, m.reply_to_message.message_id) : null;

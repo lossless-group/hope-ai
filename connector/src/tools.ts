@@ -61,6 +61,7 @@ import {
 } from "./store";
 import { clockLine, summaryView, today, weekView } from "./views";
 import { signLink } from "./links";
+import { boardLink } from "./board";
 import { bindGroup, botInfo, classify, linkToken, setupWebhook, tg, tgUserOf, type StretchPost } from "./telegram";
 
 type Args = Record<string, any>;
@@ -406,6 +407,17 @@ export const TOOLS: Tool[] = [
       { name: { type: "string", description: "Their Telegram name as the scoreboard shows it." }, role: { type: "string", enum: ["participant", "coach", "staff", "exclude"] }, circle: { type: "string" } },
       ["name", "role"],
     ),
+  },
+  {
+    name: "momentum_board",
+    description:
+      "Captains/coaches/admins: links to the class's Momentum Board (the class's Stretch momentum as a rising sun). Returns the class link (safe to post in the group: it names only people who did something), the captains' link (roster, everyone's 'not yet', each person's personal link, and 'I already did this' flags; keep it to captains and coaches), and optionally one person's personal link. Participants get their own by DMing the bot /mine. Also sets the class's Day 1 (YYYY-MM-DD) for the 100-day sun.",
+    inputSchema: obj({
+      circle: { type: "string" },
+      name: { type: "string", description: "A participant's name as the scoreboard shows it, for their personal link." },
+      day_one: { type: "string", description: "The class's Day 1, YYYY-MM-DD." },
+      resolve_flags: { type: "boolean", description: "Clear the 'I already did this' flags once checked." },
+    }),
   },
   {
     name: "link_telegram",
@@ -1032,6 +1044,34 @@ export const HANDLERS: Record<string, Handler> = {
       .run();
     if (!r.meta.changes) throw new Error(`No one named "${a.name}" on ${circle.name}'s roster. stretch_scoreboard shows the names.`);
     return `${a.name} is now ${a.role}${a.role === "participant" ? " (counted)" : " (not counted)"}.`;
+  },
+
+  async momentum_board(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    if (!chatIds.length) throw new Error(`${circle.name} has no Stretch group yet.`);
+    const out: string[] = [];
+    if (a.day_one) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(a.day_one))) throw new Error("day_one is YYYY-MM-DD.");
+      await env.DB.prepare("UPDATE circles SET day_one = ? WHERE id = ?").bind(String(a.day_one), circle.id).run();
+      out.push(`${circle.name}'s Day 1 is now ${a.day_one}.`);
+    }
+    if (a.resolve_flags) {
+      await env.DB.prepare(`UPDATE board_flags SET resolved_at = ? WHERE resolved_at IS NULL AND chat_id IN (${chatIds.map(() => "?").join(",")})`).bind(new Date().toISOString(), ...chatIds).run();
+      out.push("Flags cleared.");
+    }
+    for (const chatId of chatIds) {
+      out.push(`Class link (post it in the group): ${await boardLink(env, "c", chatId)}`);
+      out.push(`Captains' link (captains and coaches only): ${await boardLink(env, "s", chatId)}`);
+      if (a.name) {
+        const p = await env.DB.prepare("SELECT tg_user_id FROM telegram_members WHERE chat_id = ? AND lower(name) = lower(?)").bind(chatId, String(a.name)).first<{ tg_user_id: number }>();
+        if (!p) out.push(`No one named "${a.name}" on the roster.`);
+        else if (p.tg_user_id < 0) out.push(`${a.name}'s posts came from an export without their Telegram id; their link works once Tex sees them post, or they can DM Tex /mine then.`);
+        else out.push(`${a.name}'s personal link (send it to them only): ${await boardLink(env, "p", chatId, p.tg_user_id)}`);
+      }
+    }
+    out.push("Participants get their own list by DMing Tex /mine.");
+    return out.join("\n");
   },
 
   async link_telegram(_a, env, me) {

@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Momentum · hope.ai</title>
+<meta name="description" content="The class's Stretch momentum, counted from the STRETCH LINE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --apricot: #f28c5b; --apricot-deep: #c95a2c; --marigold: #f5b83d; --sky: #5aa6d6; --sky-deep: #2b6f9e;
+  --rose: #e8708a; --cream: #fffaf2; --ink: #2a1f1a;
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --bg: #fffaf2; --bg-soft: #fbf2e4; --card: #fffdf8; --card-line: #f7c9d3; --ruling: rgba(90,166,214,.13);
+  --text: #2a1f1a; --text-soft: #5a4a40; --text-dim: #6f5e53;
+  --accent: #c95a2c; --accent-text: #a8481f; --accent-ink: #fffaf2;
+  --ontime: #f5b83d; --ontime-ink: #2a1f1a; --ontime-text: #7f5604;
+  --catchup: #5aa6d6; --catchup-ink: #0e2433; --catchup-text: #245f88;
+  --tick-off: rgba(42,31,26,.13); --tick-on: #c95a2c;
+  --sun-core: #f5b83d; --sun-low: #e8708a; --sun-glow: rgba(245,184,61,.42); --sun-ink: #2a1f1a;
+  --border: rgba(42,31,26,.11); --border-strong: rgba(42,31,26,.22);
+  --shadow: 0 1px 2px rgba(42,31,26,.06), 0 6px 18px rgba(201,90,44,.08);
+  --sky-band: linear-gradient(180deg, #fde6b0 0%, #fbd2bb 120px, #fff3e6 260px, #fffaf2 420px);
+  --star: transparent;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0f24; --bg-soft: #121633; --card: #151a3c; --card-line: rgba(232,112,138,.45); --ruling: rgba(90,166,214,.07);
+    --text: #fbf2e4; --text-soft: #dccdbf; --text-dim: #b3a497;
+    --accent: #f28c5b; --accent-text: #f6a27a; --accent-ink: #1a0c1f;
+    --ontime: #f5b83d; --ontime-ink: #1a1208; --ontime-text: #f5c35a;
+    --catchup: #6cb6e6; --catchup-ink: #08172a; --catchup-text: #8fcbf0;
+    --tick-off: rgba(255,250,242,.13); --tick-on: #f5b83d;
+    --sun-core: #f5b83d; --sun-low: #e8708a; --sun-glow: rgba(245,184,61,.30); --sun-ink: #1a0c1f;
+    --border: rgba(255,250,242,.11); --border-strong: rgba(255,250,242,.24);
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    --sky-band: linear-gradient(180deg, #0c0f24 0%, #121633 220px, #1b2046 380px, #0c0f24 560px);
+    --star: rgba(255,250,242,.75);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); background-image: var(--sky-band); background-repeat: no-repeat;
+  color: var(--text); font-family: var(--font-sans); font-size: 16px; line-height: 1.5;
+  padding-bottom: 96px;
+}
+button { font: inherit; color: inherit; }
+a { color: var(--accent-text); }
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono { font-family: var(--font-mono); }
+em, .serif { font-family: var(--font-display); font-style: italic; font-weight: 400; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; border-radius: 6px; }
+
+/* ── Top bar ─────────────────────────────── */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 6px; }
+.logo { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); }
+.logo svg { width: 26px; height: 18px; }
+.logo b { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 22px; letter-spacing: -.01em; }
+.logo b span { font-family: var(--font-mono); font-style: normal; font-size: 13px; color: var(--accent-text); }
+.folio { font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-dim); margin: 0; }
+.daypill { font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card); }
+
+/* ── Tabs ────────────────────────────────── */
+.tabs { position: sticky; top: 0; z-index: 5; padding: 8px 0 10px; background: linear-gradient(var(--bg) 70%, transparent); }
+@media (prefers-color-scheme: light) { .tabs { background: linear-gradient(rgba(255,250,242,.92) 70%, transparent); } }
+.tablist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.tab { border: 0; background: transparent; padding: 9px 6px; border-radius: 999px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--text-soft); min-height: 40px; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.tabnote { font-size: 12px; color: var(--text-dim); text-align: center; margin: 6px 0 0; }
+
+/* ── Hero ────────────────────────────────── */
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 9.5vw, 46px); line-height: 1.02; letter-spacing: -.015em; margin: 8px 0 6px; }
+h1 em { color: var(--accent-text); }
+h2 { font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.1; margin: 0 0 4px; }
+h2 em { color: var(--accent-text); }
+.lede { color: var(--text-soft); margin: 0 0 4px; font-size: 16px; }
+section { margin: 28px 0; }
+.sechead { margin-bottom: 12px; }
+
+/* ── The sun ─────────────────────────────── */
+.sun-figure { margin: 6px -8px 0; }
+.sun-figure svg { width: 100%; height: auto; display: block; overflow: visible; }
+.tick { stroke: var(--tick-off); stroke-width: 2.2; stroke-linecap: round; }
+.tick.long { stroke-width: 3.2; }
+.tick.past { stroke: var(--tick-on); opacity: .55; }
+.tick.today { stroke: var(--accent); opacity: 1; stroke-width: 3.4; }
+.dot { transform-box: fill-box; transform-origin: center; }
+.dot.on { fill: var(--ontime); }
+.dot.up { fill: var(--catchup); }
+.dot.anim { animation: pop .5s cubic-bezier(.2,.9,.3,1.4) both; animation-delay: var(--k, 0ms); }
+.dot.fresh { animation: pop .5s cubic-bezier(.2,.9,.3,1.4) both, twinkle 2.6s ease-in-out infinite; animation-delay: var(--k,0ms), calc(var(--k,0ms) + 600ms); }
+@keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+.sun { filter: drop-shadow(0 0 26px var(--sun-glow)); animation: rise 1.6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes rise { from { transform: translateY(60px); opacity: .3; } to { transform: none; opacity: 1; } }
+.horizon { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+.axis { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .16em; fill: var(--text-dim); }
+.today-label { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em; fill: var(--accent-text); font-weight: 600; }
+.sun-count { font-family: var(--font-mono); font-weight: 600; font-size: 34px; fill: var(--sun-ink); }
+.sun-label { font-family: var(--font-mono); font-size: 7.6px; letter-spacing: .16em; fill: var(--sun-ink); }
+.smark circle { fill: var(--card); stroke: var(--border-strong); stroke-width: 1; }
+.smark text { font-family: var(--font-mono); font-size: 7px; fill: var(--text-soft); font-weight: 600; }
+.smark.open circle.core { fill: var(--accent); stroke: none; }
+.smark.open text { fill: var(--accent-ink); }
+.smark.open circle.halo { fill: none; stroke: var(--accent); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: halo 2.2s ease-out infinite; }
+@keyframes halo { from { transform: scale(1); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+.star { fill: var(--star); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 12.5px; color: var(--text-soft); margin: 4px 0 0; padding: 0; list-style: none; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.legend .k-on { background: var(--ontime); } .legend .k-up { background: var(--catchup); }
+.legend .k-s { background: var(--card); border: 1px solid var(--border-strong); }
+.legend .k-o { background: var(--accent); }
+.caption { text-align: center; font-size: 12.5px; color: var(--text-dim); margin: 6px 0 0; }
+
+/* ── Index cards ─────────────────────────── */
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow);
+  background-image: repeating-linear-gradient(180deg, transparent 0 23px, var(--ruling) 23px 24px);
+  background-position: 0 44px; background-repeat: repeat-y;
+}
+.card-head { padding: 12px 14px 10px; border-bottom: 1.5px solid var(--card-line); min-height: 44px; }
+.card-body { padding: 12px 14px 14px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stat { padding: 12px 10px 12px; transform: rotate(-.6deg); transition: transform .2s ease; }
+.stat:nth-child(2) { transform: rotate(.5deg); } .stat:hover { transform: none; }
+.stat b { display: block; font-family: var(--font-mono); font-size: 26px; font-weight: 600; line-height: 1.1; }
+.stat span { display: block; font-size: 12.5px; color: var(--text-soft); line-height: 1.3; margin-top: 4px; }
+.stat.on b { color: var(--ontime-text); } .stat.up b { color: var(--catchup-text); } .stat.acc b { color: var(--accent-text); }
+
+/* Open Stretch ("where we're heading") */
+.heading-card { border-color: var(--accent); border-width: 1.5px; }
+.kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; margin: 0 0 2px; }
+.stitle { font-family: var(--font-display); font-size: 26px; line-height: 1.1; margin: 0; }
+.ask { margin: 8px 0 10px; padding-left: 12px; border-left: 3px solid var(--ontime); color: var(--text-soft); font-size: 15px; }
+.due { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-soft); }
+.faces { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.face { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border); font-size: 13.5px; font-weight: 500; }
+.face i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; font-family: var(--font-mono); }
+.face.on i { background: var(--ontime); color: var(--ontime-ink); }
+.face.up i { background: var(--catchup); color: var(--catchup-ink); }
+.face.new { animation: glow 1.8s ease-out 1; }
+@keyframes glow { from { box-shadow: 0 0 0 6px var(--sun-glow); } to { box-shadow: 0 0 0 0 transparent; } }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 14.5px; cursor: pointer; text-decoration: none; border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: transparent; color: var(--accent-text); }
+.btn.quiet { border-color: var(--border-strong); background: transparent; color: var(--text-soft); font-weight: 500; }
+.btn.small { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* Feed */
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 14.5px; }
+.feed li:last-child { border-bottom: 0; }
+.feed li.new { animation: slidein .6s ease-out both; }
+@keyframes slidein { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.feed .when { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
+.feed .badge { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
+.badge.on { background: color-mix(in srgb, var(--ontime) 30%, transparent); }
+.badge.up { background: color-mix(in srgb, var(--catchup) 30%, transparent); }
+.verb-up { color: var(--catchup-text); font-weight: 600; }
+.verb-on { color: var(--ontime-text); font-weight: 600; }
+
+/* Wave list */
+.wave { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wave details { border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.wave summary { list-style: none; cursor: pointer; padding: 10px 12px; display: grid; grid-template-columns: 26px 1fr; gap: 4px 10px; align-items: center; min-height: 44px; }
+.wave summary::-webkit-details-marker { display: none; }
+.num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: 11px; font-weight: 600; border: 1px solid var(--border-strong); color: var(--text-soft); grid-row: span 2; }
+.num.open { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.wtitle { font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+.wtitle small { font-family: var(--font-mono); font-weight: 500; font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
+.bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--tick-off); }
+.bar i { display: block; height: 100%; transition: width .8s cubic-bezier(.2,.7,.2,1); }
+.bar .b-on { background: var(--ontime); } .bar .b-up { background: var(--catchup); }
+.wave .names { padding: 2px 12px 12px 48px; }
+.wave .names p { margin: 0 0 6px; font-size: 13px; color: var(--text-soft); }
+.namechips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-size: 13px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-soft); }
+.chip.on { border-color: color-mix(in srgb, var(--ontime) 70%, transparent); }
+.chip.up { border-color: color-mix(in srgb, var(--catchup) 70%, transparent); }
+.chip.miss { border-style: dashed; color: var(--text-soft); }
+
+/* Sticky personal bar */
+.mybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+.mybar button { width: 100%; max-width: 528px; margin: 0 auto; display: flex; align-items: center; gap: 12px; text-align: left; border: 1.5px solid var(--accent); background: var(--card); border-radius: 14px; padding: 10px 14px; cursor: pointer; box-shadow: var(--shadow); min-height: 56px; }
+.mybar .mini { flex: 0 0 auto; }
+.mybar b { display: block; font-size: 15px; }
+.mybar span { display: block; font-size: 13px; color: var(--text-soft); }
+.mybar .go { margin-left: auto; font-size: 20px; color: var(--accent-text); }
+.mybar.hide { display: none; }
+
+/* You view */
+.mysuns { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0 6px; }
+.msun { display: grid; justify-items: center; gap: 2px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-dim); }
+.msun svg { width: 38px; height: 38px; }
+.msun .core.on { fill: var(--ontime); } .msun .core.up { fill: var(--catchup); }
+.msun .core.wait { fill: none; stroke: var(--text-dim); stroke-width: 1.6; stroke-dasharray: 3 3; }
+.msun .core.open { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+.msun .ray { stroke: var(--ontime); stroke-width: 1.6; stroke-linecap: round; }
+.msun .ray.up { stroke: var(--catchup); }
+.msun.lit-now .core { animation: pop .6s cubic-bezier(.2,.9,.3,1.4) both; }
+.keyline { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--text-soft); }
+.catch { margin-bottom: 14px; }
+.catch.done { opacity: 1; border-color: var(--catchup); }
+.catch .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--text-soft); }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-soft); }
+.pill.open { border-color: var(--accent); color: var(--accent-text); }
+.pill.up { border-color: var(--catchup); color: var(--catchup-text); }
+.social { font-size: 14px; margin: 0; }
+.stamp { display: inline-block; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; padding: 4px 10px; border: 2px double var(--catchup-text); color: var(--catchup-text); border-radius: 4px; transform: rotate(-3deg); font-weight: 600; }
+.stamp.on { border-color: var(--ontime-text); color: var(--ontime-text); }
+.record { list-style: none; padding: 0; margin: 0; }
+.record li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14.5px; }
+.record li:last-child { border-bottom: 0; }
+.tag { font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+.tag.on { background: var(--ontime); color: var(--ontime-ink); }
+.tag.up { background: var(--catchup); color: var(--catchup-ink); }
+
+/* Captain view */
+.post { white-space: pre-wrap; font-family: var(--font-sans); font-size: 14.5px; line-height: 1.5; margin: 0; padding: 12px 14px; background: var(--bg-soft); border-radius: 10px; border: 1px solid var(--border); }
+.chips-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: thin; }
+.schip { flex: 0 0 auto; border: 1px solid var(--border-strong); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; min-height: 36px; font-weight: 500; }
+.schip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.private-note { font-size: 12.5px; color: var(--text-soft); background: var(--bg-soft); border: 1px dashed var(--border-strong); border-radius: 6px; padding: 8px 10px; margin: 10px 0 8px; }
+.grid { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 12.5px; }
+.grid th { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); font-weight: 500; }
+.grid th.name, .grid td.name { text-align: left; white-space: nowrap; font-family: var(--font-sans); font-size: 12.5px; color: var(--text); padding-right: 4px; }
+.grid td.c { width: 16px; height: 16px; border-radius: 4px; padding: 0; }
+.grid td.c.on { background: var(--ontime); } .grid td.c.up { background: var(--catchup); }
+.grid td.c.miss { box-shadow: inset 0 0 0 1px var(--border-strong); }
+.grid td.c.open { box-shadow: inset 0 0 0 1px var(--accent); background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--accent) 22%, transparent) 3px 5px); }
+.grid td.tot { font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); text-align: right; }
+.gridwrap { overflow-x: auto; margin: 0 -6px; }
+.quiet { list-style: none; padding: 0; margin: 0; }
+.quiet li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14.5px; }
+.quiet li:last-child { border-bottom: 0; }
+.quiet small { display: block; color: var(--text-dim); font-size: 12px; }
+.weeks svg { width: 100%; height: auto; display: block; }
+.weeks text { font-family: var(--font-mono); font-size: 9px; fill: var(--text-dim); }
+.weeks .w-on { fill: var(--ontime); } .weeks .w-up { fill: var(--catchup); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--text-soft); } .kv dd { margin: 0; font-family: var(--font-mono); font-weight: 600; }
+
+.toast { position: fixed; left: 50%; bottom: 92px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 10; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100vw - 32px); width: max-content; box-shadow: var(--shadow); transition: opacity .25s ease, transform .25s ease; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: center; }
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="#class" aria-label="hope.ai momentum board">
+      <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M3 15 A10 10 0 0 1 23 15 Z" fill="var(--marigold)"/><line x1="0.5" y1="15.5" x2="25.5" y2="15.5" stroke="var(--text)" stroke-width="2" stroke-linecap="round"/></svg>
+      <b>hope<span>.ai</span></b>
+    </a>
+    <span class="daypill" id="daypill">LV236 · DAY –</span>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <div class="tablist" role="tablist">
+      <button class="tab" role="tab" id="tab-class" aria-controls="view-class" data-view="class">The class</button>
+      <button class="tab" role="tab" id="tab-you" aria-controls="view-you" data-view="you">You</button>
+      <button class="tab" role="tab" id="tab-captains" aria-controls="view-captains" data-view="captains">Captains</button>
+    </div>
+  </nav>
+
+  <main>
+    <div id="view-class" role="tabpanel" aria-labelledby="tab-class"></div>
+    <div id="view-you" role="tabpanel" aria-labelledby="tab-you" hidden></div>
+    <div id="view-captains" role="tabpanel" aria-labelledby="tab-captains" hidden></div>
+  </main>
+
+  <footer>Counted from the STRETCH LINE by Tex · every Stretch counts until Day 100 · hope.ai</footer>
+</div>
+
+<div class="mybar" id="mybar"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="fixture">__BOARD_DATA__</script>
+<script>
+(function () {
+  'use strict';
+  var DATA = JSON.parse(document.getElementById('fixture').textContent);
+  var MS_D = 864e5, MS_H = 36e5;
+  var NOW = new Date(DATA.today);
+  var DAY1 = new Date(DATA['class'].day_one);
+  var LEN = DATA['class'].length_days;
+  var CLASS = DATA['class'].name;
+  var YOU = DATA.you;
+  var VIEWS = DATA.views || ['class'];
+  var LINKS = DATA.links || {};
+  // Only captains get the roster. Everyone else sees the people who did something (and themselves).
+  var PEOPLE = DATA.participants ? DATA.participants.map(function (p) { return p.name; })
+    : DATA.completions.map(function (c) { return c.who; }).concat(YOU ? [YOU] : []).filter(function (n, i, a) { return a.indexOf(n) === i; });
+  var N = DATA.participant_count || PEOPLE.length;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var STRETCHES = DATA.stretches.map(function (s) {
+    return { id: s.id, rid: s.rid, title: s.title, ask: s.ask, due_text: s.due_text, by: s.announced_by,
+      announced: new Date(s.announced_at), due: new Date(s.due_at) };
+  });
+  var SBY = {}; STRETCHES.forEach(function (s) { SBY[s.id] = s; });
+  function isOpen(s) { return s.due > NOW; }
+
+  // One completion per person per Stretch: the first post that completes it.
+  var COMPLETIONS = [];
+  (function () {
+    var seen = {};
+    DATA.completions.map(function (c) {
+      return { who: c.who, sid: c.stretch_id, at: new Date(c.posted_at), on_time: c.on_time, kind: c.kind, isNew: false };
+    }).filter(function (c) { return c.at <= NOW; })
+      .sort(function (a, b) { return a.at - b.at; })
+      .forEach(function (c) { var k = c.who + '|' + c.sid; if (!seen[k]) { seen[k] = 1; COMPLETIONS.push(c); } });
+  })();
+
+  // ── helpers ────────────────────────────────────────────
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+  function dayOf(d) { return Math.floor((d - DAY1) / MS_D) + 1; }
+  function dateOfDay(n) { return new Date(DAY1.getTime() + (n - 1) * MS_D); }
+  // Times show in the class's time zone, whatever the viewer's.
+  var TZ = DATA['class'].timezone || 'America/Los_Angeles';
+  function fmtDate(d) { return d.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }); }
+  function ago(d) {
+    var h = (NOW - d) / MS_H;
+    if (h < 0.1) return 'just now';
+    if (h < 1) return Math.round(h * 60) + 'm ago';
+    if (h < 24) return Math.round(h) + 'h ago';
+    var dd = Math.round(h / 24); return dd === 1 ? 'yesterday' : dd + 'd ago';
+  }
+  function initials(n) { return n.replace(/[^A-Za-z ]/g, '').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2); }
+  function first(n) { return n.split(' ')[0]; }
+  function list(names) {
+    if (names.length <= 1) return names.join('');
+    return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function polar(cx, cy, r, a) { return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }
+  function angleOfDay(d) { return Math.PI - ((d - 1) / (LEN - 1)) * Math.PI; }
+  function f(x) { return x.toFixed(1); }
+
+  // ── the numbers (see the exploration doc, "Momentum, defined") ──
+  function compute() {
+    var M = { byS: {}, byP: {}, week: [], h48: [], today: dayOf(NOW) };
+    STRETCHES.forEach(function (s) { M.byS[s.id] = { on: [], up: [], all: [] }; });
+    PEOPLE.forEach(function (p) { M.byP[p] = {}; });
+    COMPLETIONS.forEach(function (c) {
+      var b = M.byS[c.sid]; if (!b) return;
+      (c.on_time ? b.on : b.up).push(c); b.all.push(c);
+      if (M.byP[c.who]) M.byP[c.who][c.sid] = c;
+      if (NOW - c.at <= 7 * MS_D) M.week.push(c);
+      if (NOW - c.at <= 48 * MS_H) M.h48.push(c);
+    });
+    M.weekUp = M.week.filter(function (c) { return !c.on_time; });
+    M.weekPeople = uniq(M.week.map(function (c) { return c.who; }));
+    M.closed = STRETCHES.filter(function (s) { return !isOpen(s); });
+    M.open = STRETCHES.filter(isOpen);
+    M.total = COMPLETIONS.length;
+    M.upTotal = COMPLETIONS.filter(function (c) { return !c.on_time; }).length;
+    return M;
+  }
+  function uniq(a) { var o = []; a.forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); return o; }
+  function waitingFor(M, who) {
+    return STRETCHES.filter(function (s) { return !M.byP[who][s.id]; });
+  }
+
+  // ── The rising sun of class momentum ──
+  var firstPaint = true;
+  function sunSVG(M) {
+    var CX = 200, CY = 214, R1 = 118, R2 = 128, RD = 138;
+    var perDay = {}; var maxN = 1;
+    COMPLETIONS.forEach(function (c) { var d = dayOf(c.at); (perDay[d] = perDay[d] || []).push(c); maxN = Math.max(maxN, perDay[d].length); });
+    var step = Math.min(6.6, 58 / maxN);
+    var out = [];
+    out.push('<svg viewBox="0 -6 400 248" role="img" aria-labelledby="sunT sunD">');
+    out.push('<title id="sunT">The class rising</title><desc id="sunD">A sun on the horizon ringed by ' + LEN + ' day marks. Each dot above a day is one Stretch someone finished that day: ' + (M.total - M.upTotal) + ' on time and ' + M.upTotal + ' catch-ups. Today is day ' + M.today + '. Numbered circles mark each Stretch\'s due day; Stretch ' + (M.open[0] ? M.open[0].id : '') + ' is still open.</desc>');
+    out.push('<defs><linearGradient id="sunfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sun-core)"/><stop offset="1" stop-color="var(--sun-low)"/></linearGradient>' +
+      '<radialGradient id="halo"><stop offset="0" stop-color="var(--sun-glow)"/><stop offset="1" stop-color="transparent"/></radialGradient></defs>');
+    // stars (dark mode only, via --star)
+    [[30, 20], [70, 52], [352, 34], [384, 80], [16, 96], [300, 8], [110, 6]].forEach(function (p, i) {
+      out.push('<circle class="star" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i % 2 ? 0.9 : 1.3) + '"/>');
+    });
+    out.push('<circle cx="' + CX + '" cy="' + CY + '" r="200" fill="url(#halo)"/>');
+    // day ticks
+    for (var d = 1; d <= LEN; d++) {
+      var a = angleOfDay(d), long = d % 10 === 0 || d === M.today;
+      var p1 = polar(CX, CY, R1, a), p2 = polar(CX, CY, long ? R2 + 6 : R2, a);
+      var cls = 'tick' + (long ? ' long' : '') + (d < M.today ? ' past' : '') + (d === M.today ? ' today' : '');
+      out.push('<line class="' + cls + '" x1="' + f(p1[0]) + '" y1="' + f(p1[1]) + '" x2="' + f(p2[0]) + '" y2="' + f(p2[1]) + '"/>');
+    }
+    // completions as light
+    var order = 0, total = COMPLETIONS.length;
+    Object.keys(perDay).forEach(function (k) {
+      var dd = +k, a = angleOfDay(dd);
+      perDay[k].forEach(function (c, i) {
+        var p = polar(CX, CY, RD + i * step, a);
+        var fresh = NOW - c.at <= 48 * MS_H;
+        var animate = !reduceMotion && (firstPaint || c.isNew);
+        var delay = c.isNew ? 150 : Math.round(500 + (COMPLETIONS.indexOf(c) / total) * 2200);
+        var cls = 'dot ' + (c.on_time ? 'on' : 'up') + (animate ? ' anim' : '') + (fresh ? ' fresh' : '');
+        out.push('<circle class="' + cls + '" style="--k:' + delay + 'ms" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + (c.isNew ? 3.4 : 2.5) + '"><title>' + esc(c.who) + (c.on_time ? ' did ' : ' caught up on ') + esc(SBY[c.sid].title) + '</title></circle>');
+        order++;
+      });
+    });
+    // the sun
+    out.push('<g class="sun"><path d="M ' + (CX - 92) + ' ' + CY + ' A 92 92 0 0 1 ' + (CX + 92) + ' ' + CY + ' Z" fill="url(#sunfill)"/>' +
+      '<text class="sun-count" x="' + CX + '" y="' + (CY - 30) + '" text-anchor="middle">' + M.total + '</text>' +
+      '<text class="sun-label" x="' + CX + '" y="' + (CY - 15) + '" text-anchor="middle">STRETCHES DONE TOGETHER</text></g>');
+    // Stretch due markers between the sun and the ticks
+    STRETCHES.forEach(function (s) {
+      var dd = Math.min(LEN, dayOf(s.due)), a = angleOfDay(dd), p = polar(CX, CY, 106, a), open = isOpen(s);
+      out.push('<g class="smark' + (open ? ' open' : '') + '"><title>Stretch ' + s.id + ': ' + esc(s.title) + (open ? ' (open, due ' + esc(s.due_text) + ')' : '') + '</title>' +
+        (open ? '<circle class="halo" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="6.5"/>' : '') +
+        '<circle class="core" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="6.5"/>' +
+        '<text x="' + f(p[0]) + '" y="' + f(p[1] + 2.4) + '" text-anchor="middle">' + s.id + '</text></g>');
+    });
+    // today label
+    var ta = angleOfDay(M.today), tp = polar(CX, CY, R2 + 12, ta);
+    var maxToday = (perDay[M.today] || []).length;
+    var lp = polar(CX, CY, Math.max(R2 + 14, RD + maxToday * step + 6), ta);
+    out.push('<text class="today-label" x="' + f(lp[0] + 4) + '" y="' + f(lp[1]) + '">TODAY</text>');
+    out.push('<line class="horizon" x1="4" y1="' + CY + '" x2="396" y2="' + CY + '"/>');
+    out.push('<text class="axis" x="10" y="' + (CY + 18) + '">DAY 1</text><text class="axis" x="390" y="' + (CY + 18) + '" text-anchor="end">DAY ' + LEN + '</text>');
+    out.push('<text class="axis" x="' + CX + '" y="' + (CY + 18) + '" text-anchor="middle">DAY ' + M.today + ' OF ' + LEN + '</text>');
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  function faces(cs) {
+    return cs.map(function (c) {
+      return '<span class="face ' + (c.on_time ? 'on' : 'up') + (c.isNew ? ' new' : '') + '"><i aria-hidden="true">' + esc(initials(c.who)) + '</i>' + esc(c.who) + '</span>';
+    }).join('');
+  }
+
+  // ── View: the class ──
+  function renderClass(M) {
+    var open = M.open[0];
+    var h = [];
+    h.push('<section class="hero" aria-labelledby="h-class"><p class="folio">' + esc(CLASS) + ' · this week</p>');
+    h.push('<h1 id="h-class">' + M.weekPeople.length + ' of you moved this week. <em>' + plural(M.weekUp.length, 'was a catch-up', 'were catch-ups').replace(/^(\d+) /, '$1 ') + '.</em></h1>');
+    h.push('<p class="lede">Every dot is someone finishing a Stretch. Gold landed on time; blue is the second wave, people catching up. Both count the same.</p>');
+    h.push('<figure class="sun-figure">' + sunSVG(M) + '</figure>');
+    h.push('<ul class="legend" aria-hidden="true"><li><i class="k-on"></i>on time</li><li><i class="k-up"></i>caught up</li><li><i class="k-s"></i>Stretch due</li><li><i class="k-o"></i>open now</li></ul></section>');
+
+    h.push('<section aria-label="Momentum"><div class="stats">' +
+      '<div class="card stat acc"><b>' + M.h48.length + '</b><span>finished in the last 48 hours</span></div>' +
+      '<div class="card stat up"><b>' + M.weekUp.length + '</b><span>catch-ups in the last 7 days</span></div>' +
+      '<div class="card stat on"><b>' + M.weekPeople.length + '</b><span>people posted a Stretch this week</span></div>' +
+      '</div></section>');
+
+    if (open) {
+      var b = M.byS[open.id];
+      var left = Math.max(0, Math.round((open.due - NOW) / MS_D));
+      h.push('<section aria-labelledby="h-open"><article class="card heading-card"><div class="card-head"><p class="kicker">Where everyone is heading · Stretch ' + open.id + '</p>' +
+        '<h2 class="stitle" id="h-open">' + esc(open.title) + '</h2></div><div class="card-body">' +
+        '<p class="ask">“' + esc(open.ask) + '”</p>' +
+        '<p class="due">Due ' + esc(open.due_text) + ' · ' + (left <= 1 ? 'tomorrow' : 'in ' + left + ' days') + '</p>' +
+        '<p class="social" style="margin-top:10px"><strong>' + plural(b.all.length, 'person is', 'people are') + ' already in.</strong> ' + (b.all.length ? 'Join ' + esc(list(b.all.map(function (c) { return first(c.who); }))) + '.' : 'Be the first light.') + '</p>' +
+        '<div class="faces">' + faces(b.all) + '</div>' +
+        '<div class="btnrow"><button class="btn" data-go="you">See your Stretches</button></div></div></article></section>');
+    }
+
+    // feed of latest light
+    var latest = COMPLETIONS.slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 8);
+    h.push('<section aria-labelledby="h-feed"><div class="sechead"><p class="folio">Latest light</p><h2 id="h-feed">Who just <em>did it</em></h2></div><div class="card"><div class="card-body"><ul class="feed">');
+    latest.forEach(function (c) {
+      h.push('<li class="' + (c.isNew ? 'new' : '') + '"><span class="badge ' + (c.on_time ? 'on' : 'up') + '" aria-hidden="true">' + (c.on_time ? '☀️' : '🌊') + '</span>' +
+        '<span><strong>' + esc(c.who) + '</strong> ' + (c.on_time ? '<span class="verb-on">did</span> ' : '<span class="verb-up">caught up on</span> ') + esc(SBY[c.sid].title) + '</span>' +
+        '<span class="when">' + ago(c.at) + '</span></li>');
+    });
+    h.push('</ul></div></div></section>');
+
+    // the wave, Stretch by Stretch
+    h.push('<section aria-labelledby="h-wave"><div class="sechead"><p class="folio">Stretch by Stretch</p><h2 id="h-wave">The wave, <em>still rising</em></h2>' +
+      '<p class="lede" style="font-size:14px">Catch-ups keep coming in long after the deadline. Tap a Stretch to see who’s in.</p></div><ul class="wave">');
+    STRETCHES.slice().reverse().forEach(function (s) {
+      var b = M.byS[s.id], open = isOpen(s);
+      var recentUp = b.up.filter(function (c) { return NOW - c.at <= 14 * MS_D; }).length;
+      h.push('<li><details><summary><span class="num' + (open ? ' open' : '') + '">' + s.id + '</span>' +
+        '<span class="wtitle">' + esc(s.title) + '<small>' + b.all.length + ' in</small></span>' +
+        '<span class="bar" aria-hidden="true"><i class="b-on" style="width:' + (b.on.length / N * 100) + '%"></i><i class="b-up" style="width:' + (b.up.length / N * 100) + '%"></i></span></summary>' +
+        '<div class="names"><p>' + (open ? 'Open · due ' + esc(s.due_text) : b.on.length + ' on time · ' + plural(b.up.length, 'catch-up') + (recentUp ? ' · <strong class="verb-up">+' + recentUp + ' in the last 2 weeks</strong>' : '')) + '</p>' +
+        '<div class="namechips">' + b.all.map(function (c) { return '<span class="chip ' + (c.on_time ? 'on' : 'up') + '">' + (c.on_time ? '☀️ ' : '🌊 ') + esc(c.who) + '</span>'; }).join('') + '</div></div></details></li>');
+    });
+    h.push('</ul></section>');
+    document.getElementById('view-class').innerHTML = h.join('');
+  }
+
+  // ── Personal mini suns ──
+  function miniSun(state, label) {
+    var rays = '';
+    if (state === 'on' || state === 'up') {
+      for (var i = 0; i < 7; i++) {
+        var a = Math.PI - (i / 6) * Math.PI, p1 = polar(19, 26, 12, a), p2 = polar(19, 26, 16, a);
+        rays += '<line class="ray ' + state + '" x1="' + f(p1[0]) + '" y1="' + f(p1[1]) + '" x2="' + f(p2[0]) + '" y2="' + f(p2[1]) + '"/>';
+      }
+    }
+    return '<svg viewBox="0 0 38 38" aria-hidden="true">' + rays +
+      '<path class="core ' + state + '" d="M 10 26 A 9 9 0 0 1 28 26 Z"/><line x1="4" y1="26.5" x2="34" y2="26.5" stroke="var(--text-dim)" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  }
+
+  var justLit = null;
+  function assistantPrompt(s) {
+    return 'I\'m in ' + CLASS + ' and I want to do the Stretch "' + s.title + '". The assignment: ' + s.ask + ' Help me plan it today, then help me write my post for the STRETCH LINE.';
+  }
+
+  // ── View: you ──
+  function renderYou(M) {
+    var mine = M.byP[YOU], waiting = waitingFor(M, YOU);
+    var done = STRETCHES.filter(function (s) { return mine[s.id]; });
+    var upCount = done.filter(function (s) { return !mine[s.id].on_time; }).length;
+    var day100 = dateOfDay(LEN);
+    var h = [];
+    h.push('<section aria-labelledby="h-you"><p class="folio">Just for you · ' + esc(YOU) + '</p>');
+    h.push('<h1 id="h-you">' + esc(first(YOU)) + ', you’ve added <em>' + plural(done.length, 'light') + '</em> to the class.</h1>');
+    h.push('<p class="lede">' + (waiting.length ? plural(waiting.length, 'Stretch is', 'Stretches are') + ' waiting for you, and every one still counts until Day ' + LEN + ' (' + fmtDate(day100) + ').' : 'You’re caught up on every Stretch. The class sees your light.') + '</p>');
+    h.push('<div class="mysuns" role="list" aria-label="Your Stretches">');
+    STRETCHES.forEach(function (s) {
+      var c = mine[s.id], state = c ? (c.on_time ? 'on' : 'up') : (isOpen(s) ? 'open' : 'wait');
+      var word = { on: 'done on time', up: 'caught up', open: 'open now', wait: 'waiting' }[state];
+      h.push('<div class="msun' + (justLit === s.id ? ' lit-now' : '') + '" role="listitem" aria-label="Stretch ' + s.id + ', ' + esc(s.title) + ': ' + word + '">' + miniSun(state) + '<span>' + s.id + '</span></div>');
+    });
+    h.push('</div><div class="keyline" aria-hidden="true"><span>☀️ on time</span><span>🌊 caught up</span><span>◌ waiting</span><span style="color:var(--accent-text)">◯ open now</span></div>');
+    if (upCount) h.push('<p class="social" style="margin-top:10px">' + plural(upCount, 'of your lights', 'of your lights') + ' came in as catch-ups. That’s how the class works: <strong>' + Math.round(M.upTotal / M.total * 100) + '% of everything done so far was a catch-up.</strong></p>');
+    h.push('</section>');
+
+    // catch-up list: open Stretch first (it still lands on time), then newest catch-ups first
+    if (waiting.length) {
+      var ordered = waiting.slice().sort(function (a, b) {
+        if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1;
+        return b.due - a.due;
+      });
+      h.push('<section aria-labelledby="h-next"><div class="sechead"><p class="folio">Your way back in</p><h2 id="h-next">Pick one. <em>Do it today.</em></h2></div>');
+      ordered.forEach(function (s, i) {
+        var b = M.byS[s.id], open = isOpen(s);
+        var recent = b.all.slice().sort(function (x, y) { return y.at - x.at; })[0];
+        h.push('<article class="card catch" aria-labelledby="c-' + s.id + '"><div class="card-head">' +
+          '<p class="kicker">' + (open ? 'Open now · lands on time' : 'Catch-up') + ' · Stretch ' + s.id + '</p>' +
+          '<h3 class="stitle" id="c-' + s.id + '">' + esc(s.title) + '</h3></div><div class="card-body">' +
+          '<p class="ask">“' + esc(s.ask) + '”</p>' +
+          '<div class="meta">' + (open ? '<span class="pill open">due ' + esc(s.due_text) + '</span>' : '<span class="pill up">counts until Day ' + LEN + '</span><span class="pill">was due ' + fmtDate(s.due) + '</span>') + '</div>' +
+          '<p class="social" style="margin-top:10px">' + (open
+            ? '<strong>' + plural(b.all.length, 'classmate has', 'classmates have') + '</strong> done it so far' + (recent ? ', most recently ' + esc(recent.who) + ' ' + ago(recent.at) : '') + '.'
+            : '<strong>' + plural(b.all.length, 'classmate', 'classmates') + '</strong> did this, <strong class="verb-up">' + b.up.length + ' of them as catch-ups</strong>' + (recent ? '. Most recent: ' + esc(recent.who) + ', ' + ago(recent.at) : '') + '.') + '</p>' +
+          '<div class="btnrow"><button class="btn" data-post="' + s.id + '">Post it in the STRETCH LINE</button>' +
+          '<button class="btn ghost small" data-copy="' + s.id + '">Plan it with my assistant</button>' +
+          '<button class="btn quiet small" data-flag="' + s.id + '">I already did this</button></div>' +
+          '</div></article>');
+      });
+      h.push('</section>');
+    }
+
+    h.push('<section aria-labelledby="h-rec"><div class="sechead"><p class="folio">Your record</p><h2 id="h-rec">Every one <em>counts</em></h2></div><div class="card"><div class="card-body"><ul class="record">');
+    done.slice().sort(function (a, b) { return mine[b.id].at - mine[a.id].at; }).forEach(function (s) {
+      var c = mine[s.id];
+      h.push('<li><span>' + esc(s.title) + '<br><small class="mono" style="color:var(--text-dim);font-size:11.5px">' + fmtDate(c.at) + '</small></span>' +
+        '<span class="tag ' + (c.on_time ? 'on' : 'up') + '">' + (c.on_time ? '☀️ on time' : '🌊 caught up') + '</span></li>');
+    });
+    h.push('</ul></div></div></section>');
+    document.getElementById('view-you').innerHTML = h.join('');
+  }
+
+  // ── View: captains ──
+  var capSid = null;
+  function captainPost(M) {
+    var open = M.open[0];
+    var lines = ['☀️ ' + CLASS + ' momentum · Day ' + M.today, ''];
+    lines.push(M.weekPeople.length + ' of us posted a Stretch this week, and ' + plural(M.weekUp.length, 'was a catch-up', 'were catch-ups') + ' 🌊');
+    if (open) {
+      var b = M.byS[open.id];
+      lines.push('');
+      lines.push('🙌 ' + open.title + ': ' + (b.all.length ? list(b.all.map(function (c) { return first(c.who); })) + (b.all.length === 1 ? ' is' : ' are') + ' already in.' : 'who goes first?') + ' Due ' + open.due_text + '!');
+    }
+    var byWho = {};
+    M.weekUp.forEach(function (c) { (byWho[c.who] = byWho[c.who] || []).push(SBY[c.sid].title); });
+    var whos = Object.keys(byWho);
+    if (whos.length) {
+      lines.push('');
+      lines.push('🌊 Caught up this week: ' + whos.map(function (w) { return first(w) + ' (' + byWho[w].join(', ') + ')'; }).join('; ') + '.');
+    }
+    lines.push('');
+    lines.push('Behind on one? It still counts until Day ' + LEN + '. DM Tex /mine to get your own list 💛' + (DATA.class_link ? '\n\n' + DATA.class_link : ''));
+    return lines.join('\n');
+  }
+
+  function renderCaptains(M) {
+    if (capSid === null) capSid = (M.open[0] || STRETCHES[STRETCHES.length - 1]).id;
+    var h = [];
+    h.push('<section aria-labelledby="h-cap"><p class="folio">Accountability captains · ' + esc(CLASS) + '</p>');
+    h.push('<h1 id="h-cap">The count, <em>done for you.</em></h1>');
+    h.push('<p class="lede">Copy the post, share it in the STRETCH LINE, and spend the time on the people instead of the tally.</p></section>');
+
+    var FL = DATA.flags || [];
+    if (FL.length) h.push('<section aria-labelledby="h-flags"><article class="card"><div class="card-head"><p class="kicker">To check · from personal links</p><h2 class="stitle" id="h-flags">“I already did this”</h2></div><div class="card-body"><ul class="feed">' +
+      FL.map(function (x) { var st = SBY[x.stretch_id]; return '<li><span><strong>' + esc(x.who) + '</strong> says they did <strong>' + esc(st ? st.title : 'a Stretch') + '</strong> · ' + ago(new Date(x.at)) + '</span></li>'; }).join('') +
+      '</ul><p class="private-note">If the count missed their post, fix it with your assistant (fix_completion), or tell Michael.</p></div></article></section>');
+    h.push('<section aria-labelledby="h-post"><article class="card"><div class="card-head"><p class="kicker">Ready to post · names only who did it</p><h2 class="stitle" id="h-post">This week’s momentum moment</h2></div><div class="card-body">' +
+      '<pre class="post" id="postText">' + esc(captainPost(M)) + '</pre>' +
+      '<div class="btnrow"><button class="btn" data-copypost>Copy for Telegram</button></div></div></article></section>');
+
+    // per-Stretch roster
+    var s = SBY[capSid], b = M.byS[s.id];
+    var missing = PEOPLE.filter(function (p) { return !M.byP[p][s.id]; });
+    h.push('<section aria-labelledby="h-roster"><div class="sechead"><p class="folio">By Stretch</p><h2 id="h-roster">Who’s in</h2></div>');
+    h.push('<div class="chips-scroll" role="group" aria-label="Choose a Stretch">' + STRETCHES.slice().reverse().map(function (x) {
+      return '<button class="schip" aria-pressed="' + (x.id === capSid) + '" data-sid="' + x.id + '">' + x.id + ' · ' + esc(x.title) + '</button>';
+    }).join('') + '</div>');
+    h.push('<article class="card"><div class="card-head"><p class="kicker">Stretch ' + s.id + (isOpen(s) ? ' · open, due ' + esc(s.due_text) : ' · was due ' + fmtDate(s.due)) + '</p><h3 class="stitle">' + esc(s.title) + '</h3></div><div class="card-body">' +
+      '<dl class="kv"><dt>Done on time</dt><dd>' + b.on.length + '</dd><dt>Caught up</dt><dd>' + b.up.length + '</dd><dt>Not yet</dt><dd>' + missing.length + ' of ' + N + '</dd></dl>' +
+      '<p class="social" style="margin:12px 0 6px"><strong>In</strong></p><div class="namechips">' + b.all.map(function (c) { return '<span class="chip ' + (c.on_time ? 'on' : 'up') + '">' + (c.on_time ? '☀️ ' : '🌊 ') + esc(c.who) + '</span>'; }).join('') + '</div>' +
+      '<p class="private-note">🔒 <strong>Not yet</strong> is for captains and coaches only: a quiet, personal nudge, never a list in the group.</p>' +
+      '<div class="namechips">' + missing.map(function (p) { return '<span class="chip miss">' + esc(p) + '</span>'; }).join('') + '</div>' +
+      '</div></article></section>');
+
+    // quiet people
+    var quiet = PEOPLE.map(function (p) {
+      var cs = COMPLETIONS.filter(function (c) { return c.who === p; });
+      var last = cs.length ? cs[cs.length - 1].at : null;
+      return { p: p, last: last, n: cs.length, waiting: waitingFor(M, p).length };
+    }).filter(function (q) { return !q.last || NOW - q.last > 14 * MS_D; })
+      .sort(function (a, b) { return a.p < b.p ? -1 : 1; });
+    h.push('<section aria-labelledby="h-quiet"><div class="sechead"><p class="folio">Reach out</p><h2 id="h-quiet">Quiet for <em>two weeks</em></h2>' +
+      '<p class="lede" style="font-size:14px">No Stretch posted in 14 days. Send their personal link with a warm word; a catch-up is one post away.</p></div>' +
+      '<div class="card"><div class="card-body"><ul class="quiet">' + (quiet.length ? quiet.map(function (q) {
+        return '<li><span><strong>' + esc(q.p) + '</strong><small>last Stretch ' + (q.last ? ago(q.last) : 'never') + ' · ' + q.waiting + ' waiting</small></span><button class="btn ghost small" data-nudge="' + esc(q.p) + '">Copy their link</button></li>';
+      }).join('') : '<li>Everyone has posted in the last two weeks. 🎉</li>') + '</ul></div></div></section>');
+
+    // grid
+    h.push('<section aria-labelledby="h-grid"><div class="sechead"><p class="folio">The whole class</p><h2 id="h-grid">Every Stretch, <em>everyone</em></h2>' +
+      '<p class="lede" style="font-size:14px">Alphabetical on purpose: this is a map, not a ranking.</p></div>' +
+      '<div class="card"><div class="card-body gridwrap"><table class="grid"><caption class="sr">Completions by participant and Stretch</caption><thead><tr><th class="name" scope="col">Name</th>' +
+      STRETCHES.map(function (x) { return '<th scope="col" title="' + esc(x.title) + '">' + x.id + '</th>'; }).join('') + '<th scope="col">✓</th></tr></thead><tbody>');
+    PEOPLE.slice().sort().forEach(function (p) {
+      var cnt = 0;
+      h.push('<tr><td class="name">' + esc(p) + '</td>' + STRETCHES.map(function (x) {
+        var c = M.byP[p][x.id]; if (c) cnt++;
+        var cls = c ? (c.on_time ? 'on' : 'up') : (isOpen(x) ? 'open' : 'miss');
+        var word = c ? (c.on_time ? 'on time' : 'caught up') : (isOpen(x) ? 'open' : 'not yet');
+        return '<td class="c ' + cls + '"><span class="sr">' + x.id + ': ' + word + '</span></td>';
+      }).join('') + '<td class="tot">' + cnt + '</td></tr>');
+    });
+    h.push('</tbody></table><ul class="legend" style="justify-content:flex-start;margin-top:8px" aria-hidden="true"><li><i class="k-on"></i>on time</li><li><i class="k-up"></i>caught up</li><li><i class="k-s"></i>not yet</li></ul></div></div></section>');
+
+    // weekly chart + class numbers
+    var weeks = Math.ceil(M.today / 7), wk = [];
+    for (var i = 0; i < weeks; i++) wk.push({ on: 0, up: 0 });
+    COMPLETIONS.forEach(function (c) { var w = Math.floor((dayOf(c.at) - 1) / 7); if (wk[w]) wk[w][c.on_time ? 'on' : 'up']++; });
+    var maxW = Math.max.apply(null, wk.map(function (w) { return w.on + w.up; })) || 1;
+    var W = 340, H = 120, bw = (W - 10) / weeks;
+    var bars = wk.map(function (w, i) {
+      var x = 6 + i * bw, hOn = w.on / maxW * (H - 30), hUp = w.up / maxW * (H - 30), base = H - 16;
+      return '<rect class="w-on" x="' + f(x) + '" y="' + f(base - hOn) + '" width="' + f(bw - 6) + '" height="' + f(hOn) + '" rx="2"/>' +
+        '<rect class="w-up" x="' + f(x) + '" y="' + f(base - hOn - hUp) + '" width="' + f(bw - 6) + '" height="' + f(hUp) + '" rx="2"/>' +
+        '<text x="' + f(x + (bw - 6) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">W' + (i + 1) + '</text>' +
+        '<text x="' + f(x + (bw - 6) / 2) + '" y="' + f(base - hOn - hUp - 3) + '" text-anchor="middle">' + (w.on + w.up) + '</text>';
+    }).join('');
+    var slots = M.closed.length * N;
+    var closedDone = COMPLETIONS.filter(function (c) { return !isOpen(SBY[c.sid]); }).length;
+    h.push('<section aria-labelledby="h-weeks"><div class="sechead"><p class="folio">Captains’ numbers</p><h2 id="h-weeks">Week by week</h2></div><div class="card"><div class="card-body weeks">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Stretches finished each class week, on time and catch-ups">' + bars + '</svg>' +
+      '<dl class="kv" style="margin-top:12px"><dt>Done across closed Stretches</dt><dd>' + closedDone + ' of ' + slots + ' (' + Math.round(closedDone / slots * 100) + '%)</dd>' +
+      '<dt>Of all completions, catch-ups</dt><dd>' + M.upTotal + ' (' + Math.round(M.upTotal / M.total * 100) + '%)</dd>' +
+      '<dt>Participants with ≥1 this week</dt><dd>' + M.weekPeople.length + ' of ' + N + '</dd></dl></div></div></section>');
+
+    document.getElementById('view-captains').innerHTML = h.join('');
+  }
+
+  function renderMyBar(M, view) {
+    var bar = document.getElementById('mybar');
+    if (!YOU) { bar.className = 'mybar hide'; bar.innerHTML = ''; return; }
+    var waiting = waitingFor(M, YOU);
+    if (view !== 'class') { bar.className = 'mybar hide'; bar.innerHTML = ''; return; }
+    bar.className = 'mybar';
+    bar.innerHTML = '<button data-go="you" aria-label="Open your Stretches">' + '<span class="mini">' + miniSun(waiting.length ? 'open' : 'on') + '</span>' +
+      '<span><b>' + (waiting.length ? esc(first(YOU)) + ', ' + plural(waiting.length, 'Stretch is', 'Stretches are') + ' waiting for you' : 'You’re caught up, ' + esc(first(YOU))) + '</b>' +
+      '<span>' + (waiting.length ? 'Every one still counts. Get on the wave →' : 'Your light is in the sun.') + '</span></span><span class="go" aria-hidden="true">›</span></button>';
+  }
+
+  // ── wiring ──
+  var current = 'class';
+  function renderAll() {
+    var M = compute();
+    document.getElementById('daypill').textContent = CLASS + ' · DAY ' + M.today + '/' + LEN;
+    renderClass(M);
+    if (YOU && VIEWS.indexOf('you') >= 0) renderYou(M);
+    if (VIEWS.indexOf('captains') >= 0) renderCaptains(M);
+    renderMyBar(M, current);
+    firstPaint = false;
+    COMPLETIONS.forEach(function (c) { c.isNew = false; });
+  }
+  function show(view, focus) {
+    if (VIEWS.indexOf(view) < 0) view = 'class';
+    current = view;
+    ['class', 'you', 'captains'].forEach(function (v) {
+      document.getElementById('view-' + v).hidden = v !== view;
+      var t = document.getElementById('tab-' + v);
+      t.setAttribute('aria-selected', String(v === view)); t.tabIndex = v === view ? 0 : -1;
+    });
+    renderMyBar(compute(), view);
+    if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+    if (focus) document.getElementById('tab-' + view).focus();
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  var toastTimer;
+  function toast(msg) {
+    var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3600);
+  }
+  function copy(text, ok) {
+    function done() { toast(ok); }
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, fallback); } else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed; select the text instead.'); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('button'); if (!el) return;
+    if (el.dataset.view) { show(el.dataset.view); return; }
+    if (el.dataset.go) { show(el.dataset.go); return; }
+    if (el.dataset.post) {
+      toast('Post it in ' + (DATA.group || 'the STRETCH LINE') + ' in Telegram. Tex counts it, and your light shows up here.');
+      return;
+    }
+    if (el.dataset.copy) { copy(assistantPrompt(SBY[+el.dataset.copy]), 'Copied. Paste it to your assistant.'); return; }
+    if (el.dataset.flag) {
+      var sf = SBY[+el.dataset.flag];
+      fetch(location.pathname + '/flag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ stretch: sf.rid }) })
+        .then(function (r) { toast(r.ok ? 'Sent to the captains to check. If the count missed your post, they’ll fix it.' : 'Couldn’t send that. Tell a captain in Telegram instead.'); },
+              function () { toast('Couldn’t send that. Tell a captain in Telegram instead.'); });
+      el.disabled = true; return;
+    }
+    if (el.hasAttribute('data-copypost')) { copy(document.getElementById('postText').textContent, 'Copied. Paste it in the STRETCH LINE.'); return; }
+    if (el.dataset.sid) { capSid = +el.dataset.sid; renderCaptains(compute()); var b = document.querySelector('[data-sid="' + capSid + '"]'); if (b) b.focus(); return; }
+    if (el.dataset.nudge) {
+      var link = LINKS[el.dataset.nudge];
+      if (link) copy('Hey ' + first(el.dataset.nudge) + '! Here’s your Stretch board. Every one still counts 💛 ' + link, 'Copied ' + first(el.dataset.nudge) + '’s link. Send it to them in Telegram.');
+      else toast('No personal link for ' + first(el.dataset.nudge) + ' yet.');
+      return;
+    }
+  });
+  document.querySelector('.tablist').addEventListener('keydown', function (e) {
+    var order = VIEWS, i = order.indexOf(current), n = order.length;
+    if (e.key === 'ArrowRight') { show(order[(i + 1) % n], true); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { show(order[(i + n - 1) % n], true); e.preventDefault(); }
+  });
+  window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+
+  ['class', 'you', 'captains'].forEach(function (v) { if (VIEWS.indexOf(v) < 0) document.getElementById('tab-' + v).hidden = true; });
+  if (VIEWS.length < 2) document.querySelector('nav.tabs').hidden = true;
+  renderAll();
+  show(location.hash.slice(1) || (VIEWS.indexOf('you') >= 0 ? 'you' : 'class'));
+})();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@ import type { Env } from "./store";
 
 const TTL_DAYS = 30;
 
-async function hmac(env: Env, text: string): Promise<string> {
+export async function hmac(env: Env, text: string): Promise<string> {
   if (!env.LINK_SECRET || env.LINK_SECRET.length < 32) throw new Error("LINK_SECRET isn't set (32+ characters).");
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.LINK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));

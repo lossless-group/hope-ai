@@ -1,0 +1,185 @@
+// The Momentum Board: a class's Stretch momentum as one rising sun (the
+// "Rising Tide" design, src/board.html), served from signed links:
+//
+//   /m/c.<chat>.0.<sig>       the class: names only people who did something
+//   /m/p.<chat>.<user>.<sig>  one person: the class, plus their own catch-up list
+//   /m/s.<chat>.0.<sig>       captains and coaches: plus the roster, everyone's
+//                             "not yet", each person's link, and flags to check
+//
+// No accounts and no table: a link is an HMAC of its kind, chat and person.
+// The page is computed from D1 on every load, so a post shows up as soon as
+// Tex (or an import) judges it.
+
+import { BOARD_HTML } from "./board.generated";
+import { zonedTime } from "./due";
+import { hmac } from "./links";
+import { now, type Env } from "./store";
+
+export type BoardKind = "c" | "p" | "s";
+
+const base = (env: Env) => (env.PUBLIC_URL ?? "https://hope-ai.lossless-group.workers.dev").replace(/\/$/, "");
+
+export async function boardLink(env: Env, kind: BoardKind, chatId: number, tgUserId = 0): Promise<string> {
+  const body = `${kind}.${chatId}.${kind === "p" ? tgUserId : 0}`;
+  return `${base(env)}/m/${body}.${await hmac(env, `board.${body}`)}`;
+}
+
+export async function verifyBoard(env: Env, token: string): Promise<{ kind: BoardKind; chatId: number; tgUserId: number } | null> {
+  const m = token.match(/^([cps])\.(-?\d+)\.(-?\d+)\.([A-Za-z0-9_-]+)$/);
+  if (!m) return null;
+  const want = await hmac(env, `board.${m[1]}.${m[2]}.${m[3]}`);
+  if (want.length !== m[4].length) return null;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ m[4].charCodeAt(i);
+  return diff === 0 ? { kind: m[1] as BoardKind, chatId: Number(m[2]), tgUserId: Number(m[3]) } : null;
+}
+
+/** Everything the page draws, shaped like the prototype's fixture. */
+export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUserId = 0) {
+  const tz = env.DEFAULT_TIMEZONE ?? "America/Los_Angeles";
+  const group = await env.DB.prepare(
+    `SELECT g.title, c.name, c.slug, c.day_one, c.length_days FROM telegram_groups g LEFT JOIN circles c ON c.id = g.circle_id WHERE g.chat_id = ?`,
+  )
+    .bind(chatId)
+    .first<{ title: string | null; name: string | null; slug: string | null; day_one: string | null; length_days: number | null }>();
+  if (!group) return null;
+
+  const stretches = (
+    await env.DB.prepare(
+      `SELECT cs.id, cs.title, cs.announced_at, cs.due_text, cs.due_at, a.text AS ask, a.author_name AS by
+       FROM class_stretches cs LEFT JOIN stretch_posts a ON a.id = cs.announcement_id
+       WHERE cs.chat_id = ? ORDER BY cs.announced_at`,
+    )
+      .bind(chatId)
+      .all<{ id: number; title: string; announced_at: string; due_text: string | null; due_at: string | null; ask: string | null; by: string | null }>()
+  ).results;
+  const seq = new Map(stretches.map((s, i) => [s.id, i + 1]));
+
+  const roster = (
+    await env.DB.prepare("SELECT tg_user_id, name FROM telegram_members WHERE chat_id = ? AND role = 'participant' ORDER BY name")
+      .bind(chatId)
+      .all<{ tg_user_id: number; name: string }>()
+  ).results;
+  const nameOf = new Map(roster.map((r) => [r.tg_user_id, r.name]));
+
+  // The first post that completes each Stretch, per participant.
+  const posts = (
+    await env.DB.prepare(
+      `SELECT id, tg_user_id, class_stretch_id, posted_at, kind, media FROM stretch_posts
+       WHERE chat_id = ? AND completes = 1 AND class_stretch_id IS NOT NULL ORDER BY posted_at`,
+    )
+      .bind(chatId)
+      .all<{ id: number; tg_user_id: number; class_stretch_id: number; posted_at: string; kind: string; media: string | null }>()
+  ).results;
+  const dueOf = new Map(stretches.map((s) => [s.id, s.due_at]));
+  const seen = new Set<string>();
+  const completions = [];
+  for (const p of posts) {
+    const who = nameOf.get(p.tg_user_id);
+    const key = `${p.tg_user_id}|${p.class_stretch_id}`;
+    if (!who || !seq.has(p.class_stretch_id) || seen.has(key)) continue;
+    seen.add(key);
+    const due = dueOf.get(p.class_stretch_id);
+    completions.push({
+      post_id: p.id,
+      stretch_id: seq.get(p.class_stretch_id),
+      who,
+      posted_at: p.posted_at,
+      on_time: !due || p.posted_at <= due,
+      kind: p.kind,
+      has_photo: !!p.media && p.media !== "[]",
+    });
+  }
+
+  const first = stretches[0]?.announced_at ?? now();
+  const dayOne = group.day_one ?? first.slice(0, 10);
+  const [y, mo, d] = dayOne.slice(0, 10).split("-").map(Number);
+  const you = kind === "p" ? nameOf.get(tgUserId) ?? null : null;
+  const className = group.name ?? group.title ?? "Your class";
+
+  const data: Record<string, unknown> = {
+    class: { slug: group.slug, name: className, day_one: zonedTime(tz, y, mo - 1, d, 0, 0).toISOString(), length_days: group.length_days ?? 100, timezone: tz },
+    group: group.title,
+    today: now(),
+    you,
+    views: kind === "s" ? ["class", "captains"] : you ? ["class", "you"] : ["class"],
+    participant_count: roster.length,
+    stretches: stretches.map((s) => ({
+      id: seq.get(s.id),
+      rid: s.id,
+      title: s.title,
+      ask: clip(s.ask ?? s.title),
+      announced_at: s.announced_at,
+      due_text: s.due_text ?? "soon",
+      due_at: s.due_at ?? new Date(Date.parse(s.announced_at) + 3 * 86400e3).toISOString(),
+      announced_by: s.by,
+    })),
+    completions,
+  };
+
+  if (kind === "s") {
+    data.participants = roster.map((r) => ({ name: r.name }));
+    data.class_link = await boardLink(env, "c", chatId);
+    data.links = Object.fromEntries(await Promise.all(roster.filter((r) => r.tg_user_id > 0).map(async (r) => [r.name, await boardLink(env, "p", chatId, r.tg_user_id)])));
+    data.flags = (
+      await env.DB.prepare(
+        `SELECT f.tg_user_id, f.class_stretch_id, f.created_at FROM board_flags f WHERE f.chat_id = ? AND f.resolved_at IS NULL ORDER BY f.created_at DESC`,
+      )
+        .bind(chatId)
+        .all<{ tg_user_id: number; class_stretch_id: number; created_at: string }>()
+    ).results
+      .filter((f) => nameOf.has(f.tg_user_id) && seq.has(f.class_stretch_id))
+      .map((f) => ({ who: nameOf.get(f.tg_user_id), stretch_id: seq.get(f.class_stretch_id), at: f.created_at }));
+  }
+  return data;
+}
+
+function clip(text: string, max = 700): string {
+  const t = text.trim();
+  return t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, "")}…`;
+}
+
+export async function boardPage(env: Env, token: string): Promise<Response> {
+  const v = await verifyBoard(env, token);
+  if (!v) return new Response("This link isn't valid. Ask a captain, or DM Tex /mine for yours.", { status: 404 });
+  const data = await boardData(env, v.kind, v.chatId, v.tgUserId);
+  if (!data) return new Response("This class isn't on the board yet.", { status: 404 });
+  const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(new RegExp("[\\u2028\\u2029]", "g"), " ");
+  return new Response(BOARD_HTML.replace("__BOARD_DATA__", () => json), {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "private, no-store",
+      "x-robots-tag": "noindex",
+      "referrer-policy": "no-referrer",
+    },
+  });
+}
+
+/** "I already did this", from a personal link. Captains see it on their view. */
+export async function boardFlag(request: Request, env: Env, token: string): Promise<Response> {
+  const v = await verifyBoard(env, token);
+  if (!v || v.kind !== "p") return new Response("forbidden", { status: 403 });
+  const body = (await request.json().catch(() => ({}))) as { stretch?: number };
+  const sid = Number(body.stretch);
+  const ok = await env.DB.prepare("SELECT 1 FROM class_stretches WHERE id = ? AND chat_id = ?").bind(sid, v.chatId).first();
+  if (!ok) return new Response("no such Stretch", { status: 400 });
+  await env.DB.prepare(
+    "INSERT INTO board_flags (chat_id, tg_user_id, class_stretch_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET resolved_at = NULL, created_at = excluded.created_at",
+  )
+    .bind(v.chatId, v.tgUserId, sid, now())
+    .run();
+  return Response.json({ ok: true });
+}
+
+/** The Stretch groups a Telegram user posts in, for /mine. */
+export async function myBoards(env: Env, tgUserId: number): Promise<{ title: string; link: string }[]> {
+  const rows = (
+    await env.DB.prepare(
+      `SELECT g.chat_id, g.title FROM telegram_members m JOIN telegram_groups g ON g.chat_id = m.chat_id
+       WHERE m.tg_user_id = ? AND g.purpose = 'stretches' AND g.active = 1`,
+    )
+      .bind(tgUserId)
+      .all<{ chat_id: number; title: string | null }>()
+  ).results;
+  return Promise.all(rows.map(async (r) => ({ title: r.title ?? "your class", link: await boardLink(env, "p", r.chat_id, tgUserId) })));
+}

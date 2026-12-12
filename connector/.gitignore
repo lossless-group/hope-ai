@@ -4,3 +4,4 @@ node_modules/
 .env
 src/skill.generated.ts
 worker-configuration.d.ts
+src/board.generated.ts

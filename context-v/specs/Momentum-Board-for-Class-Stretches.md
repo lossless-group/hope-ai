@@ -4,7 +4,7 @@ lede: "A celebratory board for each class that makes the group's Stretch momentu
 summary: "Product spec for the Momentum Board: a class-wide, mobile-first view built on the Stretch completion counts (class_stretches, stretch_posts.completes, telegram_members). It leads with momentum, not compliance. Group views celebrate completions and catch-ups; only each participant sees their own missing list; captains get the accountability detail. Three PM spikes explore different concepts before we choose. Data comes from the Telegram Stretch line (bot or weekly export)."
 publish: false
 date_created: 2026-12-08
-date_modified: 2026-12-08
+date_modified: 2026-12-11
 date_authored_initial_draft: 2026-12-08
 date_authored_current_draft: 2026-12-08
 date_authored_final_draft:
@@ -20,7 +20,7 @@ tags:
   - Dashboard
   - Telegram
   - Group-Coaching
-status: In-Discussion
+status: In-Build
 type: Specs
 related:
   - "[[Telegram-Cohort-Bridge-for-Stretches-and-Accountability]]"
@@ -204,3 +204,18 @@ the only data source. So the core can't depend on the bot.
   accuracy on real posts is the biggest unknown; the board is the easy part.
 - Show the three prototypes to the accountability captains and ask which
   makes them want to post it.
+
+## v1 built (2026-12-11)
+
+Built from Rising Tide (Spike A), on the real class's archive:
+
+- `connector/src/board.html` is the prototype's page, fed by `connector/src/board.ts`
+  instead of the fixture. Links are `/m/<kind>.<chat>.<person>.<sig>`: `c` the class
+  (names only doers, sends no roster), `p` one person (adds **You**), `s` captains and
+  coaches (adds the roster, "not yet", each person's link, and flags).
+- Participants get their link by DMing Tex `/mine`. Captains get the class and
+  captains' links from the `momentum_board` tool, which also sets the class's Day 1.
+- "Post it" tells you to post in the STRETCH LINE (a basic Telegram group has no
+  deep link). "I already did this" files a flag the captains' view lists.
+  "Copy their link" replaces the bot DM nudge.
+- Not yet: the `/quiet` naming opt-out, B's quickest-first order, C's 🎉 reactions.
