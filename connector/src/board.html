@@ -277,6 +277,23 @@ section { margin: 28px 0; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: center; }
 [hidden] { display: none !important; }
+/* Summit: the power teams' climb */
+.summit-svg { width: 100%; height: auto; display: block; margin: 6px 0 4px; }
+.summit-svg .mtn { fill: var(--bg-soft); stroke: var(--border-strong); stroke-width: 1; }
+.summit-svg .camp { stroke: var(--text-dim); stroke-dasharray: 2 4; stroke-width: 1; opacity: .7; }
+.summit-svg .camp-l { fill: var(--text-dim); font: 500 10px var(--font-mono); letter-spacing: .06em; }
+.summit-svg .trail { fill: none; stroke-width: 3.2; stroke-dasharray: 7 6; stroke-linecap: round; stroke-linejoin: round; }
+.summit-svg .ahead { fill: none; stroke-width: 1.6; stroke-dasharray: 1 6; stroke-linecap: round; opacity: .45; }
+.summit-svg .pct { font: 700 12px var(--font-mono); }
+.summit-svg .tname { font: 700 12.5px var(--font-sans); }
+.summit-svg .flag-l { fill: var(--text); font: 700 11.5px var(--font-sans); }
+.teams { display: grid; gap: 10px; margin-top: 8px; }
+.team-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.team-row b { font-size: 15px; }
+.team-row .bar { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.team-row .bar i { display: block; height: 100%; border-radius: 99px; }
+.howto { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14.5px; color: var(--text-soft); }
+.team-row small { color: var(--text-dim); font-size: 12.5px; grid-column: 1 / -1; }
 /* Share cards: the page renders one with #card-tall (1080×1440) or #card-wide (1200×630) for screenshots. */
 body.card { overflow: hidden; }
 body.card .wrap, body.card .mybar, body.card .toast { display: none !important; }
@@ -316,6 +333,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
   <nav class="tabs" aria-label="Views">
     <div class="tablist" role="tablist">
       <button class="tab" role="tab" id="tab-class" aria-controls="view-class" data-view="class">The class</button>
+      <button class="tab" role="tab" id="tab-summit" aria-controls="view-summit" data-view="summit">Summit</button>
       <button class="tab" role="tab" id="tab-you" aria-controls="view-you" data-view="you">Catch Up</button>
       <button class="tab" role="tab" id="tab-captains" aria-controls="view-captains" data-view="captains">Captains</button>
     </div>
@@ -323,6 +341,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
 
   <main>
     <div id="view-class" role="tabpanel" aria-labelledby="tab-class"></div>
+    <div id="view-summit" role="tabpanel" aria-labelledby="tab-summit" hidden></div>
     <div id="view-you" role="tabpanel" aria-labelledby="tab-you" hidden></div>
     <div id="view-captains" role="tabpanel" aria-labelledby="tab-captains" hidden></div>
   </main>
@@ -572,6 +591,80 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     return 'I\'m in ' + CLASS + ' and I want to do the Stretch "' + s.title + '". The assignment: ' + s.ask + ' Help me plan it today, then help me write my post for the STRETCH LINE.';
   }
 
+  // ── View: summit, the power teams' climb ──
+  // A team's altitude: Stretches its members have done (on time or caught up) out
+  // of members × every Stretch so far. The trail bends at the end of each class
+  // week, measured against the same total, so it shows the climb over time.
+  // The summit counts only when every team is at 100%.
+  function teamPct(team, upto) {
+    if (!STRETCHES.length || !team.members.length) return 0;
+    var done = 0;
+    COMPLETIONS.forEach(function (c) { if (c.at <= upto && team.members.indexOf(c.who) >= 0) done++; });
+    return done / (team.members.length * STRETCHES.length);
+  }
+  function renderSummit(M) {
+    var T = DATA.teams || [];
+    var left = Math.max(0, LEN - M.today);
+    var h = [];
+    h.push('<section aria-labelledby="h-summit"><p class="folio">' + esc(CLASS) + ' · power teams</p>');
+    h.push('<h1 id="h-summit">Summit ' + LEN + ': <em>one team, one mountain.</em></h1>');
+    h.push('<p class="lede">' + (left > 13 ? Math.round(left / 7) + ' weeks left' : left > 1 ? left + ' days left' : 'Last day') + '. Let’s finish every Stretch, together.</p>');
+    if (!T.length) {
+      h.push('<p class="social">The power teams aren’t set up yet. Once a captain adds them, each team’s climb shows up here.</p></section>');
+      document.getElementById('view-summit').innerHTML = h.join(''); return;
+    }
+    var W = 640, H = 470, SX = W / 2, SY = 74, BY = 404, BASE_W = 230;
+    var alt = function (p) { return BY - (BY - SY) * p; };
+    var bases = T.map(function (t, i) { return T.length === 1 ? SX : SX - BASE_W + (2 * BASE_W) * i / (T.length - 1); });
+    // weekly checkpoints, then now
+    var weeks = [];
+    for (var d = 7; d < M.today; d += 7) weeks.push(dateOfDay(d + 1));
+    weeks.push(NOW);
+    var out = ['<svg class="summit-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-labelledby="sumT"><title id="sumT">Each power team’s climb toward 100% of Stretches: ' +
+      T.map(function (t) { return esc(t.name) + ' ' + Math.round(teamPct(t, NOW) * 100) + '%'; }).join(', ') + '</title>'];
+    out.push('<path class="mtn" d="M8 ' + (BY + 14) + ' L' + (SX - 70) + ' ' + (SY + 46) + ' L' + (SX - 40) + ' ' + (SY + 62) + ' L' + SX + ' ' + (SY + 30) + ' L' + (SX + 34) + ' ' + (SY + 58) + ' L' + (SX + 62) + ' ' + (SY + 44) + ' L' + (W - 8) + ' ' + (BY + 14) + ' Z"/>');
+    [[0.85, 'BASE CAMP · 85%'], [0.95, 'HIGH CAMP · 95%']].forEach(function (c) {
+      out.push('<line class="camp" x1="14" x2="' + (W - 14) + '" y1="' + f(alt(c[0])) + '" y2="' + f(alt(c[0])) + '"/><text class="camp-l" x="18" y="' + f(alt(c[0]) - 5) + '">' + c[1] + '</text>');
+    });
+    var all = T.every(function (t) { return teamPct(t, NOW) >= 1; });
+    out.push('<line x1="' + SX + '" x2="' + SX + '" y1="' + (SY - 4) + '" y2="' + (SY - 44) + '" stroke="var(--text)" stroke-width="2"/>' +
+      '<path d="M' + SX + ' ' + (SY - 44) + ' l38 9 l-38 9 z" fill="var(--accent)"/>' +
+      '<text class="flag-l" x="' + (SX + 46) + '" y="' + (SY - 31) + '">' + (all ? '🎉 SUMMIT! All ' + T.length + ' teams at 100%' : 'SUMMIT: all ' + T.length + ' teams at 100%') + '</text>');
+    T.forEach(function (t, i) {
+      var bx = bases[i];
+      var xy = function (p, k) { // drift toward the summit as they climb, with a little switchback
+        var x = bx + (SX - bx) * Math.pow(p, 1.25) + (k % 2 ? 1 : -1) * 10 * (1 - p);
+        return [f(x), f(alt(p))];
+      };
+      var pts = [[f(bx), f(BY)]];
+      weeks.forEach(function (w, k) { pts.push(xy(teamPct(t, w), k)); });
+      var now = teamPct(t, NOW), last = pts[pts.length - 1];
+      out.push('<path class="ahead" stroke="' + t.color + '" d="M' + last.join(' ') + ' L' + SX + ' ' + SY + '"/>');
+      out.push('<path class="trail" stroke="' + t.color + '" d="M' + pts.map(function (p) { return p.join(' '); }).join(' L') + '"/>');
+      out.push('<circle cx="' + f(bx) + '" cy="' + BY + '" r="5" fill="' + t.color + '" opacity=".5"/>');
+      out.push('<circle cx="' + last[0] + '" cy="' + last[1] + '" r="9" fill="' + t.color + '" stroke="var(--bg)" stroke-width="3"/>');
+      out.push('<text class="pct" x="' + (+last[0] + 14) + '" y="' + (+last[1] + 4) + '" fill="' + t.color + '">' + Math.round(now * 100) + '%</text>');
+      out.push('<text class="tname" text-anchor="middle" x="' + f(bx) + '" y="' + (BY + 40) + '" fill="' + t.color + '">' + esc(t.name) + '</text>');
+    });
+    out.push('</svg>');
+    h.push('<figure class="sun-figure">' + out.join('') + '</figure>');
+    h.push('<div class="card"><div class="card-body"><div class="teams">' + T.map(function (t) {
+      var p = teamPct(t, NOW), ss = STRETCHES.length;
+      var need = Math.round((1 - p) * t.members.length * ss);
+      var camp = p >= 1 ? 'at the summit 🏔️' : p >= .95 ? 'at High Camp' : p >= .85 ? 'at Base Camp' : Math.ceil((.85 - p) * t.members.length * ss) + ' Stretches to Base Camp';
+      return '<div class="team-row"><b style="color:' + t.color + '">' + esc(t.name) + '</b><span class="pct">' + Math.round(p * 100) + '%</span>' +
+        '<span class="bar"><i style="width:' + Math.round(p * 100) + '%;background:' + t.color + '"></i></span>' +
+        '<small>' + plural(t.members.length, 'climber') + ' · ' + camp + (p < 1 ? ' · ' + plural(need, 'Stretch', 'Stretches') + ' to the top' : '') + '</small></div>';
+    }).join('') + '</div></div></div>');
+    h.push('<div class="card" style="margin-top:12px"><div class="card-body"><p class="kicker">How it works</p><ul class="howto">' +
+      '<li>The summit counts only when <strong>all ' + T.length + ' teams</strong> arrive.</li>' +
+      '<li>Finished team? Become sherpas: help the others catch up.</li>' +
+      '<li>Your pair partner is your rope partner.</li>' +
+      '<li>Every catch-up moves your team up the mountain. Find yours under <strong>Catch Up</strong>.</li></ul></div></div>');
+    h.push('</section>');
+    document.getElementById('view-summit').innerHTML = h.join('');
+  }
+
   // ── View: catch up, before we know who you are ──
   function renderPicker() {
     var h = [];
@@ -768,6 +861,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     var M = compute();
     document.getElementById('daypill').textContent = CLASS + ' · DAY ' + M.today + '/' + LEN;
     renderClass(M);
+    if (VIEWS.indexOf('summit') >= 0) renderSummit(M);
     if (VIEWS.indexOf('you') >= 0) (YOU ? renderYou(M) : renderPicker());
     if (VIEWS.indexOf('captains') >= 0) renderCaptains(M);
     renderMyBar(M, current);
@@ -779,7 +873,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     if (m) { if (!FIXED_YOU && pickYou(decodeURIComponent(m[1]))) renderAll(); view = 'you'; }
     if (VIEWS.indexOf(view) < 0) view = 'class';
     current = view;
-    ['class', 'you', 'captains'].forEach(function (v) {
+    ['class', 'summit', 'you', 'captains'].forEach(function (v) {
       document.getElementById('view-' + v).hidden = v !== view;
       var t = document.getElementById('tab-' + v);
       t.setAttribute('aria-selected', String(v === view)); t.tabIndex = v === view ? 0 : -1;
@@ -860,7 +954,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     document.body.appendChild(el);
     return;
   }
-  ['class', 'you', 'captains'].forEach(function (v) { if (VIEWS.indexOf(v) < 0) document.getElementById('tab-' + v).hidden = true; });
+  ['class', 'summit', 'you', 'captains'].forEach(function (v) { if (VIEWS.indexOf(v) < 0) document.getElementById('tab-' + v).hidden = true; });
   if (VIEWS.length < 2) document.querySelector('nav.tabs').hidden = true;
   renderAll();
   show(location.hash.slice(1) || (FIXED_YOU ? 'you' : 'class'));

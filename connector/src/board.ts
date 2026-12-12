@@ -57,9 +57,9 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
   const seq = new Map(stretches.map((s, i) => [s.id, i + 1]));
 
   const roster = (
-    await env.DB.prepare("SELECT tg_user_id, COALESCE(display_name, name) AS name FROM telegram_members WHERE chat_id = ? AND role = 'participant' ORDER BY 2")
+    await env.DB.prepare("SELECT tg_user_id, COALESCE(display_name, name) AS name, power_team FROM telegram_members WHERE chat_id = ? AND role = 'participant' ORDER BY 2")
       .bind(chatId)
-      .all<{ tg_user_id: number; name: string }>()
+      .all<{ tg_user_id: number; name: string; power_team: string | null }>()
   ).results;
   const nameOf = new Map(roster.map((r) => [r.tg_user_id, r.name]));
 
@@ -98,12 +98,15 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
   const you = kind === "p" ? nameOf.get(tgUserId) ?? null : null;
   const className = group.name ?? group.title ?? "Your class";
 
+  // The Summit tab shows once a captain has put people on power teams.
+  const teams = teamsOf(roster);
   const data: Record<string, unknown> = {
     class: { slug: group.slug, name: className, day_one: zonedTime(tz, y, mo - 1, d, 0, 0).toISOString(), length_days: group.length_days ?? 100, timezone: tz },
     group: group.title,
     today: now(),
     you,
-    views: kind === "s" ? ["class", "captains"] : kind === "n" || you ? ["class", "you"] : ["class"],
+    views: (kind === "s" ? ["class", "summit", "captains"] : kind === "n" || you ? ["class", "summit", "you"] : ["class", "summit"]).filter((v) => v !== "summit" || teams.length),
+    teams,
     participant_count: roster.length,
     stretches: stretches.map((s) => ({
       id: seq.get(s.id),
@@ -136,6 +139,18 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
       .map((f) => ({ who: nameOf.get(f.tg_user_id), stretch_id: seq.get(f.class_stretch_id), at: f.created_at }));
   }
   return data;
+}
+
+// The power teams' colors, in the order the captain's sketch used them.
+const TEAM_COLORS = ["#3b8ee6", "#17b897", "#a368cf", "#f28c5b", "#e8708a"];
+
+/** Power teams by name (numbers sort naturally), each with its members' board names. */
+function teamsOf(roster: { name: string; power_team: string | null }[]) {
+  const by = new Map<string, string[]>();
+  for (const r of roster) if (r.power_team) (by.get(r.power_team) ?? by.set(r.power_team, []).get(r.power_team)!).push(r.name);
+  return [...by.keys()]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .map((name, i) => ({ name, color: TEAM_COLORS[i % TEAM_COLORS.length], members: by.get(name)! }));
 }
 
 function clip(text: string, max = 700): string {

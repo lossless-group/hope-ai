@@ -420,6 +420,15 @@ export const TOOLS: Tool[] = [
     }),
   },
   {
+    name: "set_power_team",
+    description:
+      "Captains/coaches/admins: put participants on a power team for the Momentum Board's Summit view (each team's climb toward 100% of Stretches). Names as the board shows them; team is free text like \"Power Team 1\" (omit it to take people off their team).",
+    inputSchema: obj(
+      { names: { type: "array", items: { type: "string" } }, team: { type: "string" }, circle: { type: "string" } },
+      ["names"],
+    ),
+  },
+  {
     name: "link_telegram",
     description:
       "A one-time link (valid an hour) that ties the member's Telegram account to Hope AI. After they open it and press Start, their Stretch posts in the class group show up under their account (my_stretch_posts) and they can pull them into private responses.",
@@ -1073,6 +1082,24 @@ export const HANDLERS: Record<string, Handler> = {
     }
     out.push("Participants get their own list by DMing Tex /mine.");
     return out.join("\n");
+  },
+
+  async set_power_team(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    const names = (Array.isArray(a.names) ? a.names : [a.names]).map((n) => String(n).trim()).filter(Boolean);
+    const team = a.team ? String(a.team).trim() : null;
+    const missing: string[] = [];
+    for (const n of names) {
+      const r = await env.DB.prepare(
+        `UPDATE telegram_members SET power_team = ? WHERE lower(COALESCE(display_name, name)) = lower(?) AND chat_id IN (${chatIds.map(() => "?").join(",")})`,
+      )
+        .bind(team, n, ...chatIds)
+        .run();
+      if (!r.meta.changes) missing.push(n);
+    }
+    const done = names.length - missing.length;
+    return `${done} ${done === 1 ? "person" : "people"} ${team ? `on ${team}` : "taken off their team"}.${missing.length ? ` Not on the roster: ${missing.join(", ")}.` : ""}`;
   },
 
   async link_telegram(_a, env, me) {
