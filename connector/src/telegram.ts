@@ -283,6 +283,9 @@ async function adoptPlaceholder(env: Env, chatId: number, tgUserId: number, name
     env.DB.prepare(
       "UPDATE telegram_members SET first_seen = MIN(first_seen, ?), role = CASE WHEN role = 'participant' THEN ? ELSE role END, display_name = COALESCE(display_name, ?) WHERE chat_id = ? AND tg_user_id = ?",
     ).bind(ph.first_seen, ph.role, ph.display_name, chatId, tgUserId),
+    env.DB.prepare("UPDATE OR IGNORE class_captains SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(tgUserId, chatId, ph.tg_user_id),
+    env.DB.prepare("DELETE FROM class_captains WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id),
+    env.DB.prepare("UPDATE telegram_members SET power_team = COALESCE(power_team, (SELECT power_team FROM telegram_members WHERE chat_id = ? AND tg_user_id = ?)) WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id, chatId, tgUserId),
     env.DB.prepare("DELETE FROM telegram_members WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id),
   ]);
 }

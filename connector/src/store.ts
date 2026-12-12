@@ -394,6 +394,20 @@ export async function closeness(env: Env, viewerId: string, ownerId: string): Pr
 }
 
 /** The one gate for reading another member's goals. */
+/**
+ * Kinds of class captain (ChoiceCenter: captains come in pairs, each pair
+ * stewarding one outcome). Any other kind is allowed and shown as written;
+ * these set the order and the label. Views per kind come later.
+ */
+export const CAPTAIN_KINDS: Record<string, string> = {
+  enrollment: "Enrollment",
+  motivation: "Motivation",
+  stretch: "Stretch",
+  accountability: "Accountability",
+};
+export const normalizeCaptainKind = (k: unknown) =>
+  String(k ?? "").trim().toLowerCase().replace(/\s*captains?$/, "").replace(/\s+/g, "-");
+
 export function canSee(reach: number, level: Level): boolean {
   if (reach === 0) return true;
   return LEVEL_RANK[level] >= reach;

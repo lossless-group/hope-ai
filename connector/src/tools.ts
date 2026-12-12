@@ -58,6 +58,8 @@ import {
   type Env,
   type Level,
   type Member,
+  CAPTAIN_KINDS,
+  normalizeCaptainKind,
 } from "./store";
 import { clockLine, summaryView, today, weekView } from "./views";
 import { signLink } from "./links";
@@ -417,6 +419,17 @@ export const TOOLS: Tool[] = [
       name: { type: "string", description: "A participant's name as the scoreboard shows it, for their personal link." },
       day_one: { type: "string", description: "The class's Day 1, YYYY-MM-DD." },
       resolve_flags: { type: "boolean", description: "Clear the 'I already did this' flags once checked." },
+    }),
+  },
+  {
+    name: "set_captain",
+    description:
+      "Captains/coaches/admins: name a class's captains by kind (enrollment, motivation, stretch, accountability, or another kind). Captains come in pairs; one person can hold more than one kind. They get a captain's hat next to their name on the Momentum Board, and a roster. Set remove to take the role away. With no names, lists the captains.",
+    inputSchema: obj({
+      names: { type: "array", items: { type: "string" }, description: "Names as the board shows them." },
+      kind: { type: "string", description: "enrollment | motivation | stretch | accountability | …" },
+      remove: { type: "boolean" },
+      circle: { type: "string" },
     }),
   },
   {
@@ -1081,6 +1094,42 @@ export const HANDLERS: Record<string, Handler> = {
       }
     }
     out.push("Participants get their own list by DMing Tex /mine.");
+    return out.join("\n");
+  },
+
+  async set_captain(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    const ids = chatIds.map(() => "?").join(",");
+    const names = (Array.isArray(a.names) ? a.names : a.names ? [a.names] : []).map((n) => String(n).trim()).filter(Boolean);
+    const out: string[] = [];
+    if (names.length) {
+      const kind = normalizeCaptainKind(a.kind);
+      if (!kind) throw new Error("Which kind of captain? enrollment, motivation, stretch, accountability, or another.");
+      const missing: string[] = [];
+      for (const n of names) {
+        const m = await env.DB.prepare(`SELECT chat_id, tg_user_id FROM telegram_members WHERE lower(COALESCE(display_name, name)) = lower(?) AND chat_id IN (${ids})`)
+          .bind(n, ...chatIds)
+          .first<{ chat_id: number; tg_user_id: number }>();
+        if (!m) { missing.push(n); continue; }
+        await (a.remove
+          ? env.DB.prepare("DELETE FROM class_captains WHERE chat_id = ? AND tg_user_id = ? AND kind = ?").bind(m.chat_id, m.tg_user_id, kind)
+          : env.DB.prepare("INSERT OR IGNORE INTO class_captains (chat_id, tg_user_id, kind, created_at) VALUES (?, ?, ?, ?)").bind(m.chat_id, m.tg_user_id, kind, new Date().toISOString())
+        ).run();
+      }
+      const label = `${CAPTAIN_KINDS[kind] ?? kind} Captain`;
+      out.push(`${names.length - missing.length} ${a.remove ? "no longer" : "now"} ${label}.${missing.length ? ` Not on the roster: ${missing.join(", ")}.` : ""}`);
+    }
+    const rows = (
+      await env.DB.prepare(
+        `SELECT c.kind, COALESCE(m.display_name, m.name) AS name FROM class_captains c JOIN telegram_members m ON m.chat_id = c.chat_id AND m.tg_user_id = c.tg_user_id WHERE c.chat_id IN (${ids}) ORDER BY c.kind, name`,
+      )
+        .bind(...chatIds)
+        .all<{ kind: string; name: string }>()
+    ).results;
+    const by: Record<string, string[]> = {};
+    for (const r of rows) (by[r.kind] ??= []).push(r.name);
+    out.push(rows.length ? `${circle.name}'s captains:\n` + Object.entries(by).map(([k, ns]) => `- ${CAPTAIN_KINDS[k] ?? k}: ${ns.join(", ")}`).join("\n") : `${circle.name} has no captains set yet.`);
     return out.join("\n");
   },
 

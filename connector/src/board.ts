@@ -13,7 +13,7 @@
 import { BOARD_HTML } from "./board.generated";
 import { zonedTime } from "./due";
 import { hmac } from "./links";
-import { now, type Env } from "./store";
+import { CAPTAIN_KINDS, now, type Env } from "./store";
 
 // "n": the open class page at /m/<slug>, where anyone types their name to catch up.
 export type BoardKind = "c" | "p" | "s" | "n";
@@ -98,6 +98,19 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
   const you = kind === "p" ? nameOf.get(tgUserId) ?? null : null;
   const className = group.name ?? group.title ?? "Your class";
 
+  // Captains, by the name the board shows: a hat next to each, and the roster.
+  const capRows = (
+    await env.DB.prepare(
+      `SELECT COALESCE(m.display_name, m.name) AS name, c.kind FROM class_captains c
+       JOIN telegram_members m ON m.chat_id = c.chat_id AND m.tg_user_id = c.tg_user_id
+       WHERE c.chat_id = ? AND m.role <> 'exclude'`,
+    )
+      .bind(chatId)
+      .all<{ name: string; kind: string }>()
+  ).results;
+  const captains: Record<string, string[]> = {};
+  for (const r of capRows) (captains[r.name] ??= []).push(r.kind);
+
   // The Summit tab shows once a captain has put people on power teams.
   const teams = teamsOf(roster);
   const data: Record<string, unknown> = {
@@ -107,6 +120,9 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
     you,
     views: (kind === "s" ? ["class", "summit", "captains"] : kind === "n" || you ? ["class", "summit", "you"] : ["class", "summit"]).filter((v) => v !== "summit" || teams.length),
     teams,
+    captains,
+    captain_kinds: CAPTAIN_KINDS,
+    captain_order: Object.keys(CAPTAIN_KINDS),
     participant_count: roster.length,
     stretches: stretches.map((s) => ({
       id: seq.get(s.id),

@@ -277,6 +277,14 @@ section { margin: 28px 0; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: center; }
 [hidden] { display: none !important; }
+.hat { display: inline-flex; vertical-align: -3px; width: 25px; height: 15px; color: var(--text); cursor: help; margin-left: 2px; }
+.hat svg { width: 100%; height: 100%; }
+.hat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.hat.big { width: 26px; height: 16px; vertical-align: -3px; margin: 0 4px 0 0; color: var(--text); }
+.capgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.capcard .kicker { display: flex; align-items: center; }
+.capnames { margin: 8px 0 0; font-weight: 600; font-size: 16px; line-height: 1.45; }
+.capwhat { margin: 6px 0 0; font-size: 13px; color: var(--text-soft); }
 /* Summit: the power teams' climb */
 .summit-svg { width: 100%; height: auto; display: block; margin: 6px 0 4px; }
 .summit-svg .mtn { fill: var(--bg-soft); stroke: var(--border-strong); stroke-width: 1; }
@@ -416,6 +424,29 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     var dd = Math.round(h / 24); return dd === 1 ? 'yesterday' : dd + 'd ago';
   }
   function initials(n) { return n.replace(/[^A-Za-z ]/g, '').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2); }
+  // Captains: a little pirate hat after the name; hover (or tap) says which kind.
+  var CAPTAINS = DATA.captains || {};
+  var KIND_LABEL = DATA.captain_kinds || {};
+  function captainTitle(kinds) { return kinds.map(function (k) { return (KIND_LABEL[k] || (k.charAt(0).toUpperCase() + k.slice(1))) + ' Captain'; }).join(' · '); }
+  var HAT = '<svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1.2 9.6C3.6 4.4 7.6 1.6 13 1.6s9.4 2.8 11.8 8c-2.2-.9-4.2-.9-6 .1-1.6.9-3.6 3.5-5.8 4.7-2.2-1.2-4.2-3.8-5.8-4.7-1.8-1-3.8-1-6-.1z" fill="currentColor"/><path d="M1.2 9.6c2.2-.9 4.2-.9 6 .1 1.6.9 3.6 3.5 5.8 4.7 2.2-1.2 4.2-3.8 5.8-4.7 1.8-1 3.8-1 6-.1" fill="none" stroke="var(--ontime)" stroke-width="1.3" stroke-linejoin="round"/><g fill="var(--ontime)"><circle cx="13" cy="6.3" r="1.7"/><rect x="11" y="8.3" width="4" height=".9" rx=".45" transform="rotate(25 13 8.75)"/><rect x="11" y="8.3" width="4" height=".9" rx=".45" transform="rotate(-25 13 8.75)"/></g></svg>';
+  function hat(name) {
+    var k = CAPTAINS[name]; if (!k || !k.length) return '';
+    var t = esc(captainTitle(k));
+    return ' <span class="hat" role="img" tabindex="0" aria-label="' + t + '" title="' + t + '" data-hat="' + t + '">' + HAT + '</span>';
+  }
+  function nm(name) { return esc(name) + hat(name); }
+  function captainRoster() {
+    var order = DATA.captain_order || [];
+    var byKind = {};
+    Object.keys(CAPTAINS).forEach(function (n) { CAPTAINS[n].forEach(function (k) { (byKind[k] = byKind[k] || []).push(n); if (order.indexOf(k) < 0) order.push(k); }); });
+    if (!order.length) return '';
+    return '<section aria-labelledby="h-capts"><div class="sechead"><p class="folio">Your captains</p><h2 id="h-capts">Meet the <em>crew</em></h2>' +
+      '<p class="lede" style="font-size:14px">Captains come in pairs, each pair stewarding one part of the class. Look for the hat.</p></div>' +
+      '<div class="capgrid">' + order.filter(function (k) { return byKind[k]; }).map(function (k) {
+        return '<div class="card capcard"><div class="card-body"><p class="kicker"><span class="hat big">' + HAT + '</span> ' + esc(captainTitle([k])) + 's</p>' +
+          '<p class="capnames">' + byKind[k].sort().map(esc).join('<br>') + '</p>' + (DATA.captain_blurbs && DATA.captain_blurbs[k] ? '<p class="capwhat">' + esc(DATA.captain_blurbs[k]) + '</p>' : '') + '</div></div>';
+      }).join('') + '</div></section>';
+  }
   function first(n) { return n.split(' ')[0]; }
   function list(names) {
     if (names.length <= 1) return names.join('');
@@ -515,7 +546,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
 
   function faces(cs) {
     return cs.map(function (c) {
-      return '<span class="face ' + (c.on_time ? 'on' : 'up') + (c.isNew ? ' new' : '') + '"><i aria-hidden="true">' + esc(initials(c.who)) + '</i>' + esc(c.who) + '</span>';
+      return '<span class="face ' + (c.on_time ? 'on' : 'up') + (c.isNew ? ' new' : '') + '"><i aria-hidden="true">' + esc(initials(c.who)) + '</i>' + nm(c.who) + '</span>';
     }).join('');
   }
 
@@ -552,7 +583,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     h.push('<section aria-labelledby="h-feed"><div class="sechead"><p class="folio">Latest light</p><h2 id="h-feed">Who just <em>did it</em></h2></div><div class="card"><div class="card-body"><ul class="feed">');
     latest.forEach(function (c) {
       h.push('<li class="' + (c.isNew ? 'new' : '') + '"><span class="badge ' + (c.on_time ? 'on' : 'up') + '" aria-hidden="true">' + (c.on_time ? '☀️' : '🌊') + '</span>' +
-        '<span><strong>' + esc(c.who) + '</strong> ' + (c.on_time ? '<span class="verb-on">did</span> ' : '<span class="verb-up">caught up on</span> ') + esc(SBY[c.sid].title) + '</span>' +
+        '<span><strong>' + nm(c.who) + '</strong> ' + (c.on_time ? '<span class="verb-on">did</span> ' : '<span class="verb-up">caught up on</span> ') + esc(SBY[c.sid].title) + '</span>' +
         '<span class="when">' + ago(c.at) + '</span></li>');
     });
     h.push('</ul></div></div></section>');
@@ -567,9 +598,10 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
         '<span class="wtitle">' + esc(s.title) + '<small>' + b.all.length + ' in</small></span>' +
         '<span class="bar" aria-hidden="true"><i class="b-on" style="width:' + (b.on.length / N * 100) + '%"></i><i class="b-up" style="width:' + (b.up.length / N * 100) + '%"></i></span></summary>' +
         '<div class="names"><p>' + (open ? 'Open · due ' + esc(s.due_text) : b.on.length + ' on time · ' + plural(b.up.length, 'catch-up') + (recentUp ? ' · <strong class="verb-up">+' + recentUp + ' in the last 2 weeks</strong>' : '')) + '</p>' +
-        '<div class="namechips">' + b.all.map(function (c) { return '<span class="chip ' + (c.on_time ? 'on' : 'up') + '">' + (c.on_time ? '☀️ ' : '🌊 ') + esc(c.who) + '</span>'; }).join('') + '</div></div></details></li>');
+        '<div class="namechips">' + b.all.map(function (c) { return '<span class="chip ' + (c.on_time ? 'on' : 'up') + '">' + (c.on_time ? '☀️ ' : '🌊 ') + nm(c.who) + '</span>'; }).join('') + '</div></div></details></li>');
     });
     h.push('</ul></section>');
+    h.push(captainRoster());
     document.getElementById('view-class').innerHTML = h.join('');
   }
 
@@ -673,7 +705,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     h.push('<p class="lede">Your Stretches, the ones still open to you, and a way back in. Every one counts until Day ' + LEN + '.</p>');
     h.push('<form class="picker" id="pickform" autocomplete="off"><input id="pickname" list="picklist" placeholder="Your name" aria-label="Your name" autocapitalize="words"><datalist id="picklist">' +
       PEOPLE.slice().sort().map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist><button class="btn" type="submit">Show me</button></form>');
-    h.push('<div class="pickchips" role="list">' + PEOPLE.slice().sort().map(function (p) { return '<button type="button" role="listitem" data-pick="' + esc(p) + '">' + esc(p) + '</button>'; }).join('') + '</div>');
+    h.push('<div class="pickchips" role="list">' + PEOPLE.slice().sort().map(function (p) { return '<button type="button" role="listitem" data-pick="' + esc(p) + '">' + nm(p) + '</button>'; }).join('') + '</div>');
     h.push('</section>');
     document.getElementById('view-you').innerHTML = h.join('');
   }
@@ -685,7 +717,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     var upCount = done.filter(function (s) { return !mine[s.id].on_time; }).length;
     var day100 = dateOfDay(LEN);
     var h = [];
-    h.push('<section aria-labelledby="h-you"><p class="folio">Just for you · ' + esc(YOU) + (FIXED_YOU ? '' : ' · <button class="notyou" data-notyou>not you?</button>') + '</p>');
+    h.push('<section aria-labelledby="h-you"><p class="folio">Just for you · ' + nm(YOU) + (FIXED_YOU ? '' : ' · <button class="notyou" data-notyou>not you?</button>') + '</p>');
     h.push('<h1 id="h-you">' + esc(first(YOU)) + ', you’ve added <em>' + plural(done.length, 'light') + '</em> to the class.</h1>');
     h.push('<p class="lede">' + (waiting.length ? plural(waiting.length, 'Stretch is', 'Stretches are') + ' waiting for you, and every one still counts until Day ' + LEN + ' (' + fmtDate(day100) + ').' : 'You’re caught up on every Stretch. The class sees your light.') + '</p>');
     h.push('<div class="mysuns" role="list" aria-label="Your Stretches">');
@@ -714,8 +746,8 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
           '<p class="ask">“' + esc(s.ask) + '”</p>' +
           '<div class="meta">' + (open ? '<span class="pill open">due ' + esc(s.due_text) + '</span>' : '<span class="pill up">counts until Day ' + LEN + '</span><span class="pill">was due ' + fmtDate(s.due) + '</span>') + '</div>' +
           '<p class="social" style="margin-top:10px">' + (open
-            ? '<strong>' + plural(b.all.length, 'classmate has', 'classmates have') + '</strong> done it so far' + (recent ? ', most recently ' + esc(recent.who) + ' ' + ago(recent.at) : '') + '.'
-            : '<strong>' + plural(b.all.length, 'classmate', 'classmates') + '</strong> did this, <strong class="verb-up">' + b.up.length + ' of them as catch-ups</strong>' + (recent ? '. Most recent: ' + esc(recent.who) + ', ' + ago(recent.at) : '') + '.') + '</p>' +
+            ? '<strong>' + plural(b.all.length, 'classmate has', 'classmates have') + '</strong> done it so far' + (recent ? ', most recently ' + nm(recent.who) + ' ' + ago(recent.at) : '') + '.'
+            : '<strong>' + plural(b.all.length, 'classmate', 'classmates') + '</strong> did this, <strong class="verb-up">' + b.up.length + ' of them as catch-ups</strong>' + (recent ? '. Most recent: ' + nm(recent.who) + ', ' + ago(recent.at) : '') + '.') + '</p>' +
           '<div class="btnrow"><button class="btn" data-post="' + s.id + '">Post it in the STRETCH LINE</button>' +
           '<button class="btn ghost small" data-copy="' + s.id + '">Plan it with my assistant</button>' +
           '<button class="btn quiet small" data-flag="' + s.id + '">I already did this</button></div>' +
@@ -766,7 +798,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
 
     var FL = DATA.flags || [];
     if (FL.length) h.push('<section aria-labelledby="h-flags"><article class="card"><div class="card-head"><p class="kicker">To check · from personal links</p><h2 class="stitle" id="h-flags">“I already did this”</h2></div><div class="card-body"><ul class="feed">' +
-      FL.map(function (x) { var st = SBY[x.stretch_id]; return '<li><span><strong>' + esc(x.who) + '</strong> says they did <strong>' + esc(st ? st.title : 'a Stretch') + '</strong> · ' + ago(new Date(x.at)) + '</span></li>'; }).join('') +
+      FL.map(function (x) { var st = SBY[x.stretch_id]; return '<li><span><strong>' + nm(x.who) + '</strong> says they did <strong>' + esc(st ? st.title : 'a Stretch') + '</strong> · ' + ago(new Date(x.at)) + '</span></li>'; }).join('') +
       '</ul><p class="private-note">If the count missed their post, fix it with your assistant (fix_completion), or tell Michael.</p></div></article></section>');
     h.push('<section aria-labelledby="h-post"><article class="card"><div class="card-head"><p class="kicker">Ready to post · names only who did it</p><h2 class="stitle" id="h-post">This week’s momentum moment</h2></div><div class="card-body">' +
       '<pre class="post" id="postText">' + esc(captainPost(M)) + '</pre>' +
@@ -781,9 +813,9 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     }).join('') + '</div>');
     h.push('<article class="card"><div class="card-head"><p class="kicker">Stretch ' + s.id + (isOpen(s) ? ' · open, due ' + esc(s.due_text) : ' · was due ' + fmtDate(s.due)) + '</p><h3 class="stitle">' + esc(s.title) + '</h3></div><div class="card-body">' +
       '<dl class="kv"><dt>Done on time</dt><dd>' + b.on.length + '</dd><dt>Caught up</dt><dd>' + b.up.length + '</dd><dt>Not yet</dt><dd>' + missing.length + ' of ' + N + '</dd></dl>' +
-      '<p class="social" style="margin:12px 0 6px"><strong>In</strong></p><div class="namechips">' + b.all.map(function (c) { return '<span class="chip ' + (c.on_time ? 'on' : 'up') + '">' + (c.on_time ? '☀️ ' : '🌊 ') + esc(c.who) + '</span>'; }).join('') + '</div>' +
+      '<p class="social" style="margin:12px 0 6px"><strong>In</strong></p><div class="namechips">' + b.all.map(function (c) { return '<span class="chip ' + (c.on_time ? 'on' : 'up') + '">' + (c.on_time ? '☀️ ' : '🌊 ') + nm(c.who) + '</span>'; }).join('') + '</div>' +
       '<p class="private-note">🔒 <strong>Not yet</strong> is for captains and coaches only: a quiet, personal nudge, never a list in the group.</p>' +
-      '<div class="namechips">' + missing.map(function (p) { return '<span class="chip miss">' + esc(p) + '</span>'; }).join('') + '</div>' +
+      '<div class="namechips">' + missing.map(function (p) { return '<span class="chip miss">' + nm(p) + '</span>'; }).join('') + '</div>' +
       '</div></article></section>');
 
     // quiet people
@@ -796,7 +828,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     h.push('<section aria-labelledby="h-quiet"><div class="sechead"><p class="folio">Reach out</p><h2 id="h-quiet">Quiet for <em>two weeks</em></h2>' +
       '<p class="lede" style="font-size:14px">No Stretch posted in 14 days. Send their personal link with a warm word; a catch-up is one post away.</p></div>' +
       '<div class="card"><div class="card-body"><ul class="quiet">' + (quiet.length ? quiet.map(function (q) {
-        return '<li><span><strong>' + esc(q.p) + '</strong><small>last Stretch ' + (q.last ? ago(q.last) : 'never') + ' · ' + q.waiting + ' waiting</small></span><button class="btn ghost small" data-nudge="' + esc(q.p) + '">Copy their link</button></li>';
+        return '<li><span><strong>' + nm(q.p) + '</strong><small>last Stretch ' + (q.last ? ago(q.last) : 'never') + ' · ' + q.waiting + ' waiting</small></span><button class="btn ghost small" data-nudge="' + esc(q.p) + '">Copy their link</button></li>';
       }).join('') : '<li>Everyone has posted in the last two weeks. 🎉</li>') + '</ul></div></div></section>');
 
     // grid
@@ -806,7 +838,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
       STRETCHES.map(function (x) { return '<th scope="col" title="' + esc(x.title) + '">' + x.id + '</th>'; }).join('') + '<th scope="col">✓</th></tr></thead><tbody>');
     PEOPLE.slice().sort().forEach(function (p) {
       var cnt = 0;
-      h.push('<tr><td class="name">' + esc(p) + '</td>' + STRETCHES.map(function (x) {
+      h.push('<tr><td class="name">' + nm(p) + '</td>' + STRETCHES.map(function (x) {
         var c = M.byP[p][x.id]; if (c) cnt++;
         var cls = c ? (c.on_time ? 'on' : 'up') : (isOpen(x) ? 'open' : 'miss');
         var word = c ? (c.on_time ? 'on time' : 'caught up') : (isOpen(x) ? 'open' : 'not yet');
@@ -836,6 +868,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
       '<dt>Of all completions, catch-ups</dt><dd>' + M.upTotal + ' (' + Math.round(M.upTotal / M.total * 100) + '%)</dd>' +
       '<dt>Participants with ≥1 this week</dt><dd>' + M.weekPeople.length + ' of ' + N + '</dd></dl></div></div></section>');
 
+    h.push(captainRoster());
     document.getElementById('view-captains').innerHTML = h.join('');
   }
 
@@ -899,6 +932,8 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
   }
 
   document.addEventListener('click', function (e) {
+    var hatEl = e.target.closest('.hat[data-hat]');
+    if (hatEl) { e.preventDefault(); e.stopPropagation(); toast('🏴‍☠️ ' + hatEl.dataset.hat); return; }
     var el = e.target.closest('button'); if (!el) return;
     if (el.dataset.view) { show(el.dataset.view); return; }
     if (el.dataset.pick) { pickYou(el.dataset.pick); renderAll(); show('you'); return; }
