@@ -1,17 +1,27 @@
 // Fill a class's Stretch archive from a Telegram Desktop export: once to
 // backfill history, or every week when the bot isn't allowed in the group.
-// Telegram Desktop → open the group → ⋮ → Export chat history → Machine-readable
-// JSON (photos optional). Then, from connector/:
-//   pnpm import-telegram ~/Downloads/Telegram\ Desktop/ChatExport_.../result.json
+// Telegram → open the group → ⋮ → Export chat history (photos optional). Either
+// format works; pass the export folder or its result.json / messages.html:
+//   pnpm import-telegram ~/Downloads/ChatExport_.../ [--chat -5360734273]
+// HTML exports name the group but not its id, so give --chat (the bot's
+// telegram_groups lists it). They also carry Telegram ids only for people with
+// a profile photo; everyone else is imported under a placeholder that their
+// first live post takes over. Dates are read in this machine's time zone (set
+// TZ to the exporter's if it differs).
 // Every message goes through the same classifier as live posts; only Stretch
 // posts are kept, nothing else from the export is stored, and messages already
 // imported are skipped, so a full export each week only processes what's new.
 // The secret comes from TELEGRAM_WEBHOOK_SECRET, or Doppler (hope-ai/prd,
 // HOPE_AI_TELEGRAM_WEBHOOK_SECRET).
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-const [file] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const dry = args.includes("--dry") && args.splice(args.indexOf("--dry"), 1);
+const chatFlag = args.indexOf("--chat");
+const chatArg = chatFlag >= 0 ? Number(args.splice(chatFlag, 2)[1]) : null;
+const [file] = args;
 let secret = process.env.TELEGRAM_WEBHOOK_SECRET;
 if (!secret) {
   try {
@@ -28,10 +38,21 @@ if (!file || !secret) {
   console.error("usage: pnpm import-telegram <result.json>  (secret from TELEGRAM_WEBHOOK_SECRET or Doppler hope-ai/prd HOPE_AI_TELEGRAM_WEBHOOK_SECRET)");
   process.exit(1);
 }
-const data = JSON.parse(readFileSync(file, "utf8"));
+const data = load(file);
 // Exports give a supergroup's bare id; the Bot API addresses it as -100<id>.
-const chatId = /supergroup|channel/.test(data.type ?? "") ? Number(`-100${data.id}`) : -Math.abs(Number(data.id));
+const chatId = chatArg ?? (/supergroup|channel/.test(data.type ?? "") ? Number(`-100${data.id}`) : -Math.abs(Number(data.id)));
+if (!Number.isFinite(chatId)) {
+  console.error("This export doesn't say which group it is: pass --chat <chat id> (from telegram_groups).");
+  process.exit(1);
+}
 const messages = (data.messages ?? []).filter((m) => m.type === "message");
+if (dry) {
+  const people = new Map(messages.map((m) => [m.from_id, m.from]));
+  const named = [...people.keys()].filter((k) => !k.startsWith("user-")).length;
+  console.log(`${messages.length} messages, ${messages[0]?.date_unixtime && new Date(messages[0].date_unixtime * 1000).toISOString()} → ${new Date(messages.at(-1).date_unixtime * 1000).toISOString()}`);
+  console.log(`${people.size} people: ${named} with a Telegram id, ${people.size - named} under a placeholder`);
+  process.exit(0);
+}
 let kept = 0;
 let skipped = 0;
 for (let i = 0; i < messages.length; i += 20) {
@@ -48,3 +69,69 @@ for (let i = 0; i < messages.length; i += 20) {
   process.stdout.write(`\r${Math.min(i + 20, messages.length)}/${messages.length} read, ${skipped} already imported, ${kept} new Stretch posts kept`);
 }
 console.log(`\nDone. Chat id ${chatId}: bind it to its class with bind_telegram_group if it isn't already.`);
+
+// ------------------------------------------------------------ export formats
+
+function load(path) {
+  if (statSync(path).isDirectory()) {
+    if (existsSync(join(path, "result.json"))) return load(join(path, "result.json"));
+    const pages = readdirSync(path)
+      .filter((f) => /^messages\d*\.html$/.test(f))
+      .sort((a, b) => Number(a.match(/\d+/)?.[0] ?? 1) - Number(b.match(/\d+/)?.[0] ?? 1));
+    if (!pages.length) throw new Error(`No result.json or messages.html in ${path}`);
+    return fromHtml(pages.map((f) => readFileSync(join(path, f), "utf8")));
+  }
+  return path.endsWith(".html") ? fromHtml([readFileSync(path, "utf8")]) : JSON.parse(readFileSync(path, "utf8"));
+}
+
+function months() { return ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]; }
+function unescape(s) {
+  return s
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+}
+function plain(html) { return unescape(html.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")).trim(); }
+// A stable negative id per name, for people the export gives no id for.
+function placeholder(name) {
+  let h = 0;
+  for (const c of name.toLowerCase()) h = (Math.imul(h, 31) + c.codePointAt(0)) | 0;
+  return -(Math.abs(h) % 2_000_000_000 || 1);
+}
+
+function fromHtml(pages) {
+  const html = pages.join("\n");
+  const title = plain(html.match(/<div class="text bold">([\s\S]*?)<\/div>/)?.[1] ?? "");
+  const messages = [];
+  let from = null;
+  let fromId = null;
+  // Each message block runs to the next one.
+  const blocks = html.split(/(?=<div class="message )/).slice(1);
+  for (const b of blocks) {
+    const head = b.match(/^<div class="message ([^"]*)" id="message(-?\d+)"/);
+    if (!head || !/\bdefault\b/.test(head[1])) continue;
+    if (!/\bjoined\b/.test(head[1])) {
+      from = plain(b.match(/<div class="from_name">([\s\S]*?)<\/div>/)?.[1] ?? "") || "Someone";
+      const pic = b.match(/author_(\d+)\./)?.[1];
+      fromId = pic ? Number(pic) : placeholder(from);
+    }
+    const when = b.match(/class="pull_right date details" title="(\d+) (\w+) (\d{4}), (\d+):(\d+):(\d+)/);
+    if (!when) continue;
+    const [, d, mon, y, hh, mm, ss] = when;
+    const date = new Date(Number(y), months().indexOf(mon.toLowerCase()), Number(d), Number(hh), Number(mm), Number(ss));
+    const text = plain(b.match(/<div class="text">([\s\S]*?)<\/div>/)?.[1] ?? "");
+    const photo = b.match(/class="photo_wrap[^"]*" href="([^"]+)"/)?.[1];
+    const media = b.match(/class="media_wrap[\s\S]*?href="([^"]+)"/)?.[1];
+    const reply = b.match(/GoToMessage\((\d+)\)/)?.[1];
+    messages.push({
+      id: Number(head[2]),
+      type: "message",
+      date_unixtime: String(Math.floor(date.getTime() / 1000)),
+      from,
+      from_id: `user${fromId}`,
+      text,
+      ...(photo ? { photo } : media ? { media_type: "file", file: media } : {}),
+      ...(reply ? { reply_to_message_id: Number(reply) } : {}),
+    });
+  }
+  return { name: title || undefined, type: "html_export", messages };
+}

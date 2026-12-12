@@ -9,6 +9,7 @@
 // Telegram account can pull a post into their private Stretch response, or
 // push their response to the group.
 
+import { parseDue } from "./due";
 import { STRETCHES } from "./skill.generated";
 import { now, type Env } from "./store";
 
@@ -269,6 +270,20 @@ export interface IncomingMessage {
   source: "live" | "import";
 }
 
+async function adoptPlaceholder(env: Env, chatId: number, tgUserId: number, name: string): Promise<void> {
+  const ph = await env.DB.prepare("SELECT tg_user_id, role, first_seen FROM telegram_members WHERE chat_id = ? AND tg_user_id < 0 AND lower(name) = lower(?)")
+    .bind(chatId, name.trim())
+    .first<{ tg_user_id: number; role: string; first_seen: string }>();
+  if (!ph) return;
+  await env.DB.batch([
+    env.DB.prepare("UPDATE stretch_posts SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(tgUserId, chatId, ph.tg_user_id),
+    env.DB.prepare(
+      "UPDATE telegram_members SET first_seen = MIN(first_seen, ?), role = CASE WHEN role = 'participant' THEN ? ELSE role END WHERE chat_id = ? AND tg_user_id = ?",
+    ).bind(ph.first_seen, ph.role, chatId, tgUserId),
+    env.DB.prepare("DELETE FROM telegram_members WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id),
+  ]);
+}
+
 /** Classify one group message and archive it if it's about a Stretch. Returns the post id, or null. */
 export async function ingest(env: Env, m: IncomingMessage): Promise<number | null> {
   const circleId = await groupCircle(env, m.chatId);
@@ -281,6 +296,10 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
     )
       .bind(m.chatId, m.tgUserId, m.author, m.postedAt, m.postedAt)
       .run();
+    // HTML exports carry no ids for people without a profile photo, so their
+    // imported posts sit under a placeholder (a negative id) keyed by name. The
+    // first post with a real id and the same name takes them over.
+    if (m.tgUserId > 0) await adoptPlaceholder(env, m.chatId, m.tgUserId, m.author);
   }
 
   // Media without words: attach it to the post it belongs with (same album, or
@@ -333,12 +352,26 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
   let catalog: string | null = null;
   if (j.newStretch) {
     catalog = catalogFor(j.newStretch.title);
-    const created = await env.DB.prepare(
-      `INSERT INTO class_stretches (chat_id, circle_id, title, catalog, announced_at, due_text, due_at, found_by) VALUES (?, ?, ?, ?, ?, ?, ?, 'ai') RETURNING id`,
+    const dueAt = parseDue(j.newStretch.due_text, m.postedAt, TIMEZONE) ?? j.newStretch.due_at;
+    // The same Stretch posted again within a week is a re-post (often with a new deadline), not a new one.
+    const again = await env.DB.prepare(
+      "SELECT id FROM class_stretches WHERE chat_id = ? AND lower(trim(title)) = lower(trim(?)) AND announced_at >= ? ORDER BY announced_at DESC LIMIT 1",
     )
-      .bind(m.chatId, circleId, j.newStretch.title, catalog, m.postedAt, j.newStretch.due_text, j.newStretch.due_at)
+      .bind(m.chatId, j.newStretch.title, new Date(Date.parse(m.postedAt) - 7 * 86400e3).toISOString())
       .first<{ id: number }>();
-    stretchId = created?.id ?? null;
+    if (again) {
+      await env.DB.prepare("UPDATE class_stretches SET due_text = COALESCE(?, due_text), due_at = COALESCE(?, due_at) WHERE id = ?")
+        .bind(j.newStretch.due_text, dueAt, again.id)
+        .run();
+      stretchId = again.id;
+    } else {
+      const created = await env.DB.prepare(
+        `INSERT INTO class_stretches (chat_id, circle_id, title, catalog, announced_at, due_text, due_at, found_by) VALUES (?, ?, ?, ?, ?, ?, ?, 'ai') RETURNING id`,
+      )
+        .bind(m.chatId, circleId, j.newStretch.title, catalog, m.postedAt, j.newStretch.due_text, dueAt)
+        .first<{ id: number }>();
+      stretchId = created?.id ?? null;
+    }
   } else if (stretchId) {
     catalog = (await env.DB.prepare("SELECT catalog FROM class_stretches WHERE id = ?").bind(stretchId).first<{ catalog: string | null }>())?.catalog ?? null;
   }

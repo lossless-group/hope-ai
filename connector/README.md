@@ -135,9 +135,14 @@ model call.
 - The bot posts a short notice when it joins, saying what it keeps and how to
   opt out.
 - **Exports instead of (or before) the bot.** A bot only sees messages sent
-  after it joins, and some groups won't allow one. Either way, export the group
-  from Telegram Desktop (⋮ → Export chat history → Machine-readable JSON) and
-  run `pnpm import-telegram <path/to/result.json>` in `connector/`. It uses the
+  after it's enabled (while a group's purpose is "none" it drops everything
+  unread, and Telegram never re-sends), and some groups won't allow one. Either
+  way, export the group (⋮ → Export chat history; photos and videos off) and run
+  `pnpm import-telegram <export folder> --chat <chat id>` in `connector/`
+  (`--dry` previews it). JSON or HTML both work; the Mac app only offers HTML,
+  which has Telegram ids only for people with a profile photo, so everyone else
+  is imported under a name-keyed placeholder that their first live post takes
+  over. It uses the
   same classifier and keeps only Stretch posts. Messages already imported are
   skipped, so exporting the whole group **weekly** and importing it again only
   processes what's new. The secret comes from `TELEGRAM_WEBHOOK_SECRET` or
@@ -150,8 +155,11 @@ post is judged in time order against the Stretches announced before it:
 
 1. **Find the Stretches.** A post that assigns a new Stretch becomes a class
    Stretch (title, when announced, the deadline as written, and the deadline
-   as a date when the model can work it out). Its author is marked staff, so
-   they aren't counted as a participant.
+   as a date). The model reads the wording; `src/due.ts` works out the date in
+   the class's time zone, since the model's own date arithmetic was often hours
+   or a day off. The same title posted again within a week is a re-post, not a
+   new Stretch (its deadline is updated). Its author is marked staff, so they
+   aren't counted as a participant.
 2. **Judge completions.** A post completes a Stretch when it shows its author
    did it: a report, a "Done ✅", or a reflection that makes clear they did it.
    Cheering someone else on doesn't count. The judge's one-line reason is
