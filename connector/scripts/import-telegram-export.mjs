@@ -4,9 +4,8 @@
 // format works; pass the export folder or its result.json / messages.html:
 //   pnpm import-telegram ~/Downloads/ChatExport_.../ [--chat -5360734273]
 // HTML exports name the group but not its id, so give --chat (the bot's
-// telegram_groups lists it). They also carry Telegram ids only for people with
-// a profile photo; everyone else is imported under a placeholder that their
-// first live post takes over. Dates are read in this machine's time zone (set
+// telegram_groups lists it). They carry no Telegram ids, so everyone is
+// imported under a placeholder that their first live post takes over. Dates are read in this machine's time zone (set
 // TZ to the exporter's if it differs).
 // Every message goes through the same classifier as live posts; only Stretch
 // posts are kept, nothing else from the export is stored, and messages already
@@ -111,8 +110,9 @@ function fromHtml(pages) {
     if (!head || !/\bdefault\b/.test(head[1])) continue;
     if (!/\bjoined\b/.test(head[1])) {
       from = plain(b.match(/<div class="from_name">([\s\S]*?)<\/div>/)?.[1] ?? "") || "Someone";
-      const pic = b.match(/author_(\d+)\./)?.[1];
-      fromId = pic ? Number(pic) : placeholder(from);
+      // The number in a profile photo's filename is not the person's Telegram id,
+      // so everyone from an HTML export starts as a name-keyed placeholder.
+      fromId = placeholder(from);
     }
     const when = b.match(/class="pull_right date details" title="(\d+) (\w+) (\d{4}), (\d+):(\d+):(\d+)/);
     if (!when) continue;

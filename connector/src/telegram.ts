@@ -639,6 +639,18 @@ export async function handleImport(request: Request, env: Env): Promise<Response
     }
     newest = Math.max(newest, Number(msg.id));
     const text = Array.isArray(msg.text) ? msg.text.map((t: any) => (typeof t === "string" ? t : t.text)).join("") : String(msg.text ?? "");
+    // An export numbers messages differently from what the bot saw live, so a post
+    // Tex already archived is recognised by its time and opening words instead.
+    const postedAt = new Date(msg.date_unixtime ? Number(msg.date_unixtime) * 1000 : Date.parse(msg.date)).toISOString();
+    if (text.trim()) {
+      const seen = await env.DB.prepare("SELECT 1 FROM stretch_posts WHERE chat_id = ? AND posted_at = ? AND substr(text, 1, 80) = substr(?, 1, 80)")
+        .bind(body.chat_id, postedAt, text)
+        .first();
+      if (seen) {
+        skipped++;
+        continue;
+      }
+    }
     const media = msg.photo ? [{ type: "photo", path: msg.photo }] : msg.media_type ? [{ type: msg.media_type, path: msg.file }] : [];
     const id = await ingest(env, {
       chatId: body.chat_id,
@@ -650,7 +662,7 @@ export async function handleImport(request: Request, env: Env): Promise<Response
       media,
       mediaGroupId: null,
       replyTo: msg.reply_to_message_id ?? null,
-      postedAt: new Date(msg.date_unixtime ? Number(msg.date_unixtime) * 1000 : Date.parse(msg.date)).toISOString(),
+      postedAt,
       source: "import",
     });
     if (id) kept++;
