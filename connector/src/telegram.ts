@@ -375,8 +375,9 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
   } else if (stretchId) {
     catalog = (await env.DB.prepare("SELECT catalog FROM class_stretches WHERE id = ?").bind(stretchId).first<{ catalog: string | null }>())?.catalog ?? null;
   }
-  // Whoever announces Stretches is staff or a coach, not a participant to count.
-  if (j.kind === "announcement" && m.tgUserId) {
+  // Whoever assigns a new Stretch is staff or a coach, not a participant to count.
+  // Reminders and re-shares don't count: captains and classmates post those too.
+  if (j.kind === "announcement" && j.newStretch && m.tgUserId) {
     await env.DB.prepare("UPDATE telegram_members SET role = 'staff' WHERE chat_id = ? AND tg_user_id = ? AND role = 'participant'").bind(m.chatId, m.tgUserId).run();
   }
 
