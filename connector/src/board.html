@@ -2,6 +2,20 @@
 <html lang="en">
 <head>
 <meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="hope.ai">
+<meta property="og:title" content="__OG_TITLE__">
+<meta property="og:description" content="__OG_DESC__">
+<meta property="og:url" content="__OG_URL__">
+<meta property="og:image" content="__OG_TALL__">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1440">
+<meta property="og:image:alt" content="A rising sun made of every Stretch the class has finished: gold on time, blue catch-ups.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="__OG_TITLE__">
+<meta name="twitter:description" content="__OG_DESC__">
+<meta name="twitter:image" content="__OG_WIDE__">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Momentum · hope.ai</title>
@@ -261,6 +275,26 @@ section { margin: 28px 0; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: center; }
 [hidden] { display: none !important; }
+/* Share cards: the page renders one with #card-tall (1080×1440) or #card-wide (1200×630) for screenshots. */
+body.card { overflow: hidden; }
+body.card .wrap, body.card .mybar, body.card .toast { display: none !important; }
+body.card *, body.card *::before, body.card *::after { animation: none !important; transition: none !important; }
+.ogcard { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; padding: 84px 80px 64px; gap: 18px; }
+.ogcard .logo b { font-size: 40px; }
+.ogcard .logo svg { width: 52px; height: 36px; }
+.ogcard .kick { font-family: var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--text-soft); font-size: 26px; margin: 26px 0 0; }
+.ogcard h1 { font-size: 104px; line-height: .98; margin: 0; }
+.ogcard .sub { font-size: 34px; color: var(--text-soft); margin: 6px 0 0; max-width: 900px; }
+.ogcard .sunbox { margin-top: auto; }
+.ogcard .sunbox svg { width: 100%; height: auto; display: block; overflow: visible; }
+.ogcard.wide { flex-direction: row; align-items: center; padding: 48px 56px; gap: 36px; }
+.ogcard.wide .text { flex: 0 0 46%; display: flex; flex-direction: column; gap: 14px; }
+.ogcard.wide .logo b { font-size: 30px; }
+.ogcard.wide .logo svg { width: 40px; height: 28px; }
+.ogcard.wide .kick { font-size: 18px; margin-top: 10px; }
+.ogcard.wide h1 { font-size: 66px; }
+.ogcard.wide .sub { font-size: 23px; }
+.ogcard.wide .sunbox { flex: 1; margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -809,6 +843,21 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
   });
   window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
 
+  var card = /^#card-(tall|wide)$/.exec(location.hash);
+  if (card) {
+    reduceMotion = true; firstPaint = false;
+    var CM = compute();
+    document.body.classList.add('card');
+    var el = document.createElement('div');
+    el.className = 'ogcard ' + card[1];
+    var logo = document.querySelector('.logo').outerHTML;
+    var text = logo + '<p class="kick">' + esc(CLASS) + ' · Stretch board · Day ' + CM.today + '</p>' +
+      '<h1>The class is <em>rising.</em></h1>' +
+      '<p class="sub">' + CM.total + ' Stretches done together. Behind on one? Catch up: every one counts until Day ' + LEN + '.</p>';
+    el.innerHTML = card[1] === 'wide' ? '<div class="text">' + text + '</div><div class="sunbox">' + sunSVG(CM) + '</div>' : text + '<div class="sunbox">' + sunSVG(CM) + '</div>';
+    document.body.appendChild(el);
+    return;
+  }
   ['class', 'you', 'captains'].forEach(function (v) { if (VIEWS.indexOf(v) < 0) document.getElementById('tab-' + v).hidden = true; });
   if (VIEWS.length < 2) document.querySelector('nav.tabs').hidden = true;
   renderAll();

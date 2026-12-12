@@ -157,19 +157,41 @@ export async function classChat(env: Env, slug: string): Promise<number | null> 
 export async function classPage(env: Env, slug: string, captains: boolean): Promise<Response> {
   const chatId = await classChat(env, slug);
   if (chatId == null) return new Response("No class board here.", { status: 404 });
-  return render(await boardData(env, captains ? "s" : "n", chatId));
+  return render(env, await boardData(env, captains ? "s" : "n", chatId), `${base(env)}/m/${slug}${captains ? "/captains" : ""}`);
+}
+
+/** Share cards (og:image), screenshotted from the page's #card-tall / #card-wide and kept in KV, not the repo. */
+export async function shareImage(env: Env, slug: string, shape: string): Promise<Response> {
+  const img = await env.OAUTH_KV.get(`hopeai-og:${slug}:${shape}`, "arrayBuffer");
+  if (!img) return new Response("not found", { status: 404 });
+  return new Response(img, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=3600" } });
 }
 
 export async function boardPage(env: Env, token: string): Promise<Response> {
   const v = await verifyBoard(env, token);
   if (!v) return new Response("This link isn't valid. Ask a captain, or DM Tex /mine for yours.", { status: 404 });
-  return render(await boardData(env, v.kind, v.chatId, v.tgUserId));
+  return render(env, await boardData(env, v.kind, v.chatId, v.tgUserId), `${base(env)}/m/${token}`);
 }
 
-function render(data: Awaited<ReturnType<typeof boardData>>): Response {
+const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+function render(env: Env, data: Awaited<ReturnType<typeof boardData>>, url: string): Response {
   if (!data) return new Response("This class isn't on the board yet.", { status: 404 });
+  const cls = data.class as { slug: string | null; name: string };
+  const captains = (data.views as string[]).includes("captains");
+  const og = {
+    __OG_TITLE__: captains ? `${cls.name} Stretch board · captains` : `${cls.name} Stretch board`,
+    __OG_DESC__: captains
+      ? "The count, done for you: who's in on each Stretch, who's quiet, and this week's post. Captains and coaches only."
+      : "The class is rising. See every Stretch done together, and catch up on yours: every one counts until Day 100.",
+    __OG_URL__: url,
+    __OG_TALL__: `${base(env)}/m/${cls.slug}/og-tall.jpg`,
+    __OG_WIDE__: `${base(env)}/m/${cls.slug}/og-wide.jpg`,
+  };
+  let page = BOARD_HTML;
+  for (const [k, v] of Object.entries(og)) page = page.split(k).join(attr(v));
   const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(new RegExp("[\\u2028\\u2029]", "g"), " ");
-  return new Response(BOARD_HTML.replace("__BOARD_DATA__", () => json), {
+  return new Response(page.replace("__BOARD_DATA__", () => json), {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "private, no-store",

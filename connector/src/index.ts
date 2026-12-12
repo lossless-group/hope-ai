@@ -6,7 +6,7 @@
 // as the same YAML the folder layout uses. Rollups are tracker.ts from
 // references/rendering/dashboard, imported directly so they can't drift.
 
-import { boardFlag, boardPage, classFlag, classPage } from "./board";
+import { boardFlag, boardPage, classFlag, classPage, shareImage } from "./board";
 import { OAuthProvider, AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { handleMcp } from "./mcp";
 import { createMember, dataset, memberByCode, memberById, normalizeCode, type Env } from "./store";
@@ -42,6 +42,8 @@ const defaultHandler = {
     if (url.pathname === "/health") return new Response("ok");
     if (url.pathname === "/authorize") return authorize(request, env);
 
+    const og = url.pathname.match(/^\/m\/([a-z0-9-]+)\/og-(tall|wide)\.jpg$/);
+    if (og) return shareImage(env, og[1], og[2]);
     const cls = url.pathname.match(/^\/m\/([a-z0-9-]+)(\/captains|\/flag)?\/?$/);
     if (cls) {
       if (cls[2] === "/flag") return request.method === "POST" ? classFlag(request, env, cls[1]) : new Response("POST only", { status: 405 });
