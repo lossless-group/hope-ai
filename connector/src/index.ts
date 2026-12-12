@@ -6,6 +6,7 @@
 // as the same YAML the folder layout uses. Rollups are tracker.ts from
 // references/rendering/dashboard, imported directly so they can't drift.
 
+import { faviconResponse } from "./favicon";
 import { boardFlag, boardPage, classFlag, classPage, shareImage } from "./board";
 import { OAuthProvider, AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { handleMcp } from "./mcp";
@@ -40,6 +41,11 @@ const defaultHandler = {
 
     if (url.pathname === "/" && request.method === "GET") return html(landingPage(connectorUrl(env), !!env.JOIN_CODE));
     if (url.pathname === "/health") return new Response("ok");
+    if (url.pathname === "/favicon.svg" || url.pathname === "/favicon.ico") return faviconResponse();
+    if (url.pathname === "/apple-touch-icon.png") {
+      const png = await env.OAUTH_KV.get("hopeai-icon:apple-touch", "arrayBuffer");
+      return png ? new Response(png, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }) : faviconResponse();
+    }
     if (url.pathname === "/authorize") return authorize(request, env);
 
     const og = url.pathname.match(/^\/m\/([a-z0-9-]+)\/og-(tall|wide)\.jpg$/);

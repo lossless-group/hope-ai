@@ -1,5 +1,6 @@
 // HTML: the landing page, sign-in (OAuth authorize), and the shell the
 // dashboard renders into. Colors and type from splash/DESIGN.md ("dawn").
+import { ICON_LINKS } from "./favicon";
 
 export const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -35,7 +36,7 @@ const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link 
 const SUN = `<svg class="sun" width="56" height="30" viewBox="0 0 56 30" aria-hidden="true"><path d="M8 28a20 20 0 0 1 40 0" fill="#f5b83d"/><path d="M2 28h52" stroke="#c95a2c" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 
 export function page(title: string, body: string, extraCss = ""): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title>${FONTS}<style>${CSS}${extraCss}</style></head><body><main>${body}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">${ICON_LINKS}<title>${esc(title)}</title>${FONTS}<style>${CSS}${extraCss}</style></head><body><main>${body}</main></body></html>`;
 }
 
 export function html(body: string, init: ResponseInit & { headers?: HeadersInit } = {}): Response {
