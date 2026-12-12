@@ -32,7 +32,7 @@ export async function tg(env: Env, method: string, body: Record<string, unknown>
 }
 
 /** The bot's own identity, cached for a day. */
-export async function botInfo(env: Env): Promise<{ id: number; username: string; can_read_all_group_messages: boolean }> {
+export async function botInfo(env: Env): Promise<{ id: number; username: string; first_name?: string; can_read_all_group_messages: boolean }> {
   const cached = await env.OAUTH_KV.get("hopeai-tg-me", "json");
   if (cached) return cached as any;
   const me = await tg(env, "getMe");
@@ -603,8 +603,16 @@ export async function handleImport(request: Request, env: Env): Promise<Response
   let kept = 0;
   let skipped = 0;
   let newest = last;
+  // The bot's own posts (its notice, replies) show up in exports; they're not the class's.
+  const me = env.TELEGRAM_BOT_TOKEN ? await botInfo(env).catch(() => null) : null;
+  const isBot = (msg: any) =>
+    !!me && (msg.from_id === `user${me.id}` || (msg.from && [me.first_name, me.username, `@${me.username}`].includes(String(msg.from).trim())));
   for (const msg of body.messages ?? []) {
     if (msg.type !== "message") continue;
+    if (isBot(msg)) {
+      newest = Math.max(newest, Number(msg.id));
+      continue;
+    }
     if (Number(msg.id) <= last) {
       skipped++;
       continue;
