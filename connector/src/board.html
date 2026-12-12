@@ -198,6 +198,12 @@ section { margin: 28px 0; }
 .mybar span { display: block; font-size: 13px; color: var(--text-soft); }
 .mybar .go { margin-left: auto; font-size: 20px; color: var(--accent-text); }
 .mybar.hide { display: none; }
+.picker { display: flex; gap: 8px; margin: 14px 0 8px; }
+.picker input { flex: 1; min-width: 0; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--border-strong); background: var(--card); color: var(--text); padding: 10px 14px; font: inherit; font-size: 16px; }
+.picker input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pickchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pickchips button { border: 1px solid var(--border-strong); background: var(--card); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 40px; }
+.notyou { background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
 
 /* You view */
 .mysuns { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0 6px; }
@@ -274,7 +280,7 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
   <nav class="tabs" aria-label="Views">
     <div class="tablist" role="tablist">
       <button class="tab" role="tab" id="tab-class" aria-controls="view-class" data-view="class">The class</button>
-      <button class="tab" role="tab" id="tab-you" aria-controls="view-you" data-view="you">You</button>
+      <button class="tab" role="tab" id="tab-you" aria-controls="view-you" data-view="you">Catch Up</button>
       <button class="tab" role="tab" id="tab-captains" aria-controls="view-captains" data-view="captains">Captains</button>
     </div>
   </nav>
@@ -301,13 +307,25 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
   var DAY1 = new Date(DATA['class'].day_one);
   var LEN = DATA['class'].length_days;
   var CLASS = DATA['class'].name;
+  var FIXED_YOU = !!DATA.you;
   var YOU = DATA.you;
+  var STORE = 'hopeai-board-you:' + ((DATA['class'] || {}).slug || '');
+  if (!YOU) { try { YOU = localStorage.getItem(STORE) || null; } catch (e) { YOU = null; } }
   var VIEWS = DATA.views || ['class'];
   var LINKS = DATA.links || {};
   // Only captains get the roster. Everyone else sees the people who did something (and themselves).
   var PEOPLE = DATA.participants ? DATA.participants.map(function (p) { return p.name; })
     : DATA.completions.map(function (c) { return c.who; }).concat(YOU ? [YOU] : []).filter(function (n, i, a) { return a.indexOf(n) === i; });
   var N = DATA.participant_count || PEOPLE.length;
+  if (YOU && PEOPLE.indexOf(YOU) < 0) YOU = null;
+  function pickYou(name) {
+    var hit = PEOPLE.filter(function (p) { return p.toLowerCase() === String(name).trim().toLowerCase(); })[0]
+      || PEOPLE.filter(function (p) { return p.toLowerCase().indexOf(String(name).trim().toLowerCase()) === 0; })[0];
+    if (!hit) return false;
+    YOU = hit;
+    try { localStorage.setItem(STORE, hit); } catch (e) {}
+    return true;
+  }
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var STRETCHES = DATA.stretches.map(function (s) {
@@ -518,6 +536,19 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
     return 'I\'m in ' + CLASS + ' and I want to do the Stretch "' + s.title + '". The assignment: ' + s.ask + ' Help me plan it today, then help me write my post for the STRETCH LINE.';
   }
 
+  // ── View: catch up, before we know who you are ──
+  function renderPicker() {
+    var h = [];
+    h.push('<section aria-labelledby="h-pick"><p class="folio">Catch up · ' + esc(CLASS) + '</p>');
+    h.push('<h1 id="h-pick">Type your name. <em>See what’s waiting.</em></h1>');
+    h.push('<p class="lede">Your Stretches, the ones still open to you, and a way back in. Every one counts until Day ' + LEN + '.</p>');
+    h.push('<form class="picker" id="pickform" autocomplete="off"><input id="pickname" list="picklist" placeholder="Your name" aria-label="Your name" autocapitalize="words"><datalist id="picklist">' +
+      PEOPLE.slice().sort().map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist><button class="btn" type="submit">Show me</button></form>');
+    h.push('<div class="pickchips" role="list">' + PEOPLE.slice().sort().map(function (p) { return '<button type="button" role="listitem" data-pick="' + esc(p) + '">' + esc(p) + '</button>'; }).join('') + '</div>');
+    h.push('</section>');
+    document.getElementById('view-you').innerHTML = h.join('');
+  }
+
   // ── View: you ──
   function renderYou(M) {
     var mine = M.byP[YOU], waiting = waitingFor(M, YOU);
@@ -525,7 +556,7 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
     var upCount = done.filter(function (s) { return !mine[s.id].on_time; }).length;
     var day100 = dateOfDay(LEN);
     var h = [];
-    h.push('<section aria-labelledby="h-you"><p class="folio">Just for you · ' + esc(YOU) + '</p>');
+    h.push('<section aria-labelledby="h-you"><p class="folio">Just for you · ' + esc(YOU) + (FIXED_YOU ? '' : ' · <button class="notyou" data-notyou>not you?</button>') + '</p>');
     h.push('<h1 id="h-you">' + esc(first(YOU)) + ', you’ve added <em>' + plural(done.length, 'light') + '</em> to the class.</h1>');
     h.push('<p class="lede">' + (waiting.length ? plural(waiting.length, 'Stretch is', 'Stretches are') + ' waiting for you, and every one still counts until Day ' + LEN + ' (' + fmtDate(day100) + ').' : 'You’re caught up on every Stretch. The class sees your light.') + '</p>');
     h.push('<div class="mysuns" role="list" aria-label="Your Stretches">');
@@ -681,7 +712,12 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
 
   function renderMyBar(M, view) {
     var bar = document.getElementById('mybar');
-    if (!YOU) { bar.className = 'mybar hide'; bar.innerHTML = ''; return; }
+    if (!YOU) {
+      if (view !== 'class' || VIEWS.indexOf('you') < 0) { bar.className = 'mybar hide'; bar.innerHTML = ''; return; }
+      bar.className = 'mybar';
+      bar.innerHTML = '<button data-go="you" aria-label="Catch up on your Stretches"><span class="mini">' + miniSun('open') + '</span><span><b>Behind on a Stretch? Catch up.</b><span>Type your name and see what’s waiting for you →</span></span><span class="go" aria-hidden="true">›</span></button>';
+      return;
+    }
     var waiting = waitingFor(M, YOU);
     if (view !== 'class') { bar.className = 'mybar hide'; bar.innerHTML = ''; return; }
     bar.className = 'mybar';
@@ -696,13 +732,15 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
     var M = compute();
     document.getElementById('daypill').textContent = CLASS + ' · DAY ' + M.today + '/' + LEN;
     renderClass(M);
-    if (YOU && VIEWS.indexOf('you') >= 0) renderYou(M);
+    if (VIEWS.indexOf('you') >= 0) (YOU ? renderYou(M) : renderPicker());
     if (VIEWS.indexOf('captains') >= 0) renderCaptains(M);
     renderMyBar(M, current);
     firstPaint = false;
     COMPLETIONS.forEach(function (c) { c.isNew = false; });
   }
   function show(view, focus) {
+    var m = /^you=(.+)$/.exec(view || '');
+    if (m) { if (!FIXED_YOU && pickYou(decodeURIComponent(m[1]))) renderAll(); view = 'you'; }
     if (VIEWS.indexOf(view) < 0) view = 'class';
     current = view;
     ['class', 'you', 'captains'].forEach(function (v) {
@@ -733,6 +771,8 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
   document.addEventListener('click', function (e) {
     var el = e.target.closest('button'); if (!el) return;
     if (el.dataset.view) { show(el.dataset.view); return; }
+    if (el.dataset.pick) { pickYou(el.dataset.pick); renderAll(); show('you'); return; }
+    if (el.hasAttribute('data-notyou')) { YOU = null; try { localStorage.removeItem(STORE); } catch (e) {} renderAll(); show('you'); return; }
     if (el.dataset.go) { show(el.dataset.go); return; }
     if (el.dataset.post) {
       toast('Post it in ' + (DATA.group || 'the STRETCH LINE') + ' in Telegram. Tex counts it, and your light shows up here.');
@@ -741,7 +781,7 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
     if (el.dataset.copy) { copy(assistantPrompt(SBY[+el.dataset.copy]), 'Copied. Paste it to your assistant.'); return; }
     if (el.dataset.flag) {
       var sf = SBY[+el.dataset.flag];
-      fetch(location.pathname + '/flag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ stretch: sf.rid }) })
+      fetch(location.pathname.replace(/\/captains$/, '') + '/flag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ stretch: sf.rid, who: YOU }) })
         .then(function (r) { toast(r.ok ? 'Sent to the captains to check. If the count missed your post, they’ll fix it.' : 'Couldn’t send that. Tell a captain in Telegram instead.'); },
               function () { toast('Couldn’t send that. Tell a captain in Telegram instead.'); });
       el.disabled = true; return;
@@ -749,7 +789,7 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
     if (el.hasAttribute('data-copypost')) { copy(document.getElementById('postText').textContent, 'Copied. Paste it in the STRETCH LINE.'); return; }
     if (el.dataset.sid) { capSid = +el.dataset.sid; renderCaptains(compute()); var b = document.querySelector('[data-sid="' + capSid + '"]'); if (b) b.focus(); return; }
     if (el.dataset.nudge) {
-      var link = LINKS[el.dataset.nudge];
+      var link = LINKS[el.dataset.nudge] || (DATA.class_link ? DATA.class_link + '#you=' + encodeURIComponent(el.dataset.nudge) : null);
       if (link) copy('Hey ' + first(el.dataset.nudge) + '! Here’s your Stretch board. Every one still counts 💛 ' + link, 'Copied ' + first(el.dataset.nudge) + '’s link. Send it to them in Telegram.');
       else toast('No personal link for ' + first(el.dataset.nudge) + ' yet.');
       return;
@@ -760,12 +800,19 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
     if (e.key === 'ArrowRight') { show(order[(i + 1) % n], true); e.preventDefault(); }
     if (e.key === 'ArrowLeft') { show(order[(i + n - 1) % n], true); e.preventDefault(); }
   });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'pickform') return;
+    e.preventDefault();
+    var v = document.getElementById('pickname').value;
+    if (pickYou(v)) { renderAll(); show('you'); }
+    else toast('No “' + v + '” on the class list. Pick your name below.');
+  });
   window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
 
   ['class', 'you', 'captains'].forEach(function (v) { if (VIEWS.indexOf(v) < 0) document.getElementById('tab-' + v).hidden = true; });
   if (VIEWS.length < 2) document.querySelector('nav.tabs').hidden = true;
   renderAll();
-  show(location.hash.slice(1) || (VIEWS.indexOf('you') >= 0 ? 'you' : 'class'));
+  show(location.hash.slice(1) || (FIXED_YOU ? 'you' : 'class'));
 })();
 </script>
 </body>

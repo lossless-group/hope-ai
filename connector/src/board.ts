@@ -15,7 +15,8 @@ import { zonedTime } from "./due";
 import { hmac } from "./links";
 import { now, type Env } from "./store";
 
-export type BoardKind = "c" | "p" | "s";
+// "n": the open class page at /m/<slug>, where anyone types their name to catch up.
+export type BoardKind = "c" | "p" | "s" | "n";
 
 const base = (env: Env) => (env.PUBLIC_URL ?? "https://hope-ai.lossless-group.workers.dev").replace(/\/$/, "");
 
@@ -102,7 +103,7 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
     group: group.title,
     today: now(),
     you,
-    views: kind === "s" ? ["class", "captains"] : you ? ["class", "you"] : ["class"],
+    views: kind === "s" ? ["class", "captains"] : kind === "n" || you ? ["class", "you"] : ["class"],
     participant_count: roster.length,
     stretches: stretches.map((s) => ({
       id: seq.get(s.id),
@@ -117,10 +118,13 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
     completions,
   };
 
-  if (kind === "s") {
+  if (kind === "n" || kind === "s") {
     data.participants = roster.map((r) => ({ name: r.name }));
-    data.class_link = await boardLink(env, "c", chatId);
-    data.links = Object.fromEntries(await Promise.all(roster.filter((r) => r.tg_user_id > 0).map(async (r) => [r.name, await boardLink(env, "p", chatId, r.tg_user_id)])));
+    data.class_link = group.slug ? `${base(env)}/m/${group.slug}` : await boardLink(env, "c", chatId);
+  }
+  if (kind === "s") {
+    // "Copy their link" gives the class page opened to that person: <class link>#you=<name>.
+    data.links = {};
     data.flags = (
       await env.DB.prepare(
         `SELECT f.tg_user_id, f.class_stretch_id, f.created_at FROM board_flags f WHERE f.chat_id = ? AND f.resolved_at IS NULL ORDER BY f.created_at DESC`,
@@ -139,10 +143,30 @@ function clip(text: string, max = 700): string {
   return t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
+/** The class's Stretch group, from its class circle's slug (/m/lv236). */
+export async function classChat(env: Env, slug: string): Promise<number | null> {
+  const r = await env.DB.prepare(
+    "SELECT g.chat_id FROM telegram_groups g JOIN circles c ON c.id = g.circle_id WHERE c.slug = ? AND c.kind = 'class' AND g.purpose = 'stretches' ORDER BY g.active DESC LIMIT 1",
+  )
+    .bind(slug.toLowerCase())
+    .first<{ chat_id: number }>();
+  return r?.chat_id ?? null;
+}
+
+/** /m/<slug> (the class, with Catch Up) and /m/<slug>/captains. Unlisted, not secret. */
+export async function classPage(env: Env, slug: string, captains: boolean): Promise<Response> {
+  const chatId = await classChat(env, slug);
+  if (chatId == null) return new Response("No class board here.", { status: 404 });
+  return render(await boardData(env, captains ? "s" : "n", chatId));
+}
+
 export async function boardPage(env: Env, token: string): Promise<Response> {
   const v = await verifyBoard(env, token);
   if (!v) return new Response("This link isn't valid. Ask a captain, or DM Tex /mine for yours.", { status: 404 });
-  const data = await boardData(env, v.kind, v.chatId, v.tgUserId);
+  return render(await boardData(env, v.kind, v.chatId, v.tgUserId));
+}
+
+function render(data: Awaited<ReturnType<typeof boardData>>): Response {
   if (!data) return new Response("This class isn't on the board yet.", { status: 404 });
   const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(new RegExp("[\\u2028\\u2029]", "g"), " ");
   return new Response(BOARD_HTML.replace("__BOARD_DATA__", () => json), {
@@ -155,20 +179,37 @@ export async function boardPage(env: Env, token: string): Promise<Response> {
   });
 }
 
+/** "I already did this" from the open class page: the name they typed. */
+export async function classFlag(request: Request, env: Env, slug: string): Promise<Response> {
+  const chatId = await classChat(env, slug);
+  if (chatId == null) return new Response("no such class", { status: 404 });
+  const body = (await request.json().catch(() => ({}))) as { stretch?: number; who?: string };
+  const who = await env.DB.prepare(
+    "SELECT tg_user_id FROM telegram_members WHERE chat_id = ? AND role = 'participant' AND lower(COALESCE(display_name, name)) = lower(?)",
+  )
+    .bind(chatId, String(body.who ?? "").trim())
+    .first<{ tg_user_id: number }>();
+  if (!who) return new Response("who?", { status: 400 });
+  return addFlag(env, chatId, who.tg_user_id, Number(body.stretch));
+}
+
+async function addFlag(env: Env, chatId: number, tgUserId: number, sid: number): Promise<Response> {
+  const ok = await env.DB.prepare("SELECT 1 FROM class_stretches WHERE id = ? AND chat_id = ?").bind(sid, chatId).first();
+  if (!ok) return new Response("no such Stretch", { status: 400 });
+  await env.DB.prepare(
+    "INSERT INTO board_flags (chat_id, tg_user_id, class_stretch_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET resolved_at = NULL, created_at = excluded.created_at",
+  )
+    .bind(chatId, tgUserId, sid, now())
+    .run();
+  return Response.json({ ok: true });
+}
+
 /** "I already did this", from a personal link. Captains see it on their view. */
 export async function boardFlag(request: Request, env: Env, token: string): Promise<Response> {
   const v = await verifyBoard(env, token);
   if (!v || v.kind !== "p") return new Response("forbidden", { status: 403 });
   const body = (await request.json().catch(() => ({}))) as { stretch?: number };
-  const sid = Number(body.stretch);
-  const ok = await env.DB.prepare("SELECT 1 FROM class_stretches WHERE id = ? AND chat_id = ?").bind(sid, v.chatId).first();
-  if (!ok) return new Response("no such Stretch", { status: 400 });
-  await env.DB.prepare(
-    "INSERT INTO board_flags (chat_id, tg_user_id, class_stretch_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET resolved_at = NULL, created_at = excluded.created_at",
-  )
-    .bind(v.chatId, v.tgUserId, sid, now())
-    .run();
-  return Response.json({ ok: true });
+  return addFlag(env, v.chatId, v.tgUserId, Number(body.stretch));
 }
 
 /** The Stretch groups a Telegram user posts in, for /mine. */

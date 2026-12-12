@@ -411,7 +411,7 @@ export const TOOLS: Tool[] = [
   {
     name: "momentum_board",
     description:
-      "Captains/coaches/admins: links to the class's Momentum Board (the class's Stretch momentum as a rising sun). Returns the class link (safe to post in the group: it names only people who did something), the captains' link (roster, everyone's 'not yet', each person's personal link, and 'I already did this' flags; keep it to captains and coaches), and optionally one person's personal link. Participants get their own by DMing the bot /mine. Also sets the class's Day 1 (YYYY-MM-DD) for the 100-day sun.",
+      "Captains/coaches/admins: links to the class's Momentum Board (the class's Stretch momentum as a rising sun). Returns the class page (/m/<class>: the class's momentum, plus Catch Up, where anyone types their name to see their Stretches and what's waiting), the captains' page (/m/<class>/captains, unlisted: the whole-class grid, everyone's 'not yet', and 'I already did this' flags), and optionally one person's private link. Participants get their own by DMing the bot /mine. Also sets the class's Day 1 (YYYY-MM-DD) for the 100-day sun.",
     inputSchema: obj({
       circle: { type: "string" },
       name: { type: "string", description: "A participant's name as the scoreboard shows it, for their personal link." },
@@ -1060,9 +1060,10 @@ export const HANDLERS: Record<string, Handler> = {
       await env.DB.prepare(`UPDATE board_flags SET resolved_at = ? WHERE resolved_at IS NULL AND chat_id IN (${chatIds.map(() => "?").join(",")})`).bind(new Date().toISOString(), ...chatIds).run();
       out.push("Flags cleared.");
     }
+    const site = (env.PUBLIC_URL ?? "https://hope-ai.lossless-group.workers.dev").replace(/\/$/, "");
+    out.push(`Class page (post it in the group; anyone can type their name under Catch Up): ${site}/m/${circle.slug}`);
+    out.push(`Captains' page (unlisted; share with captains and coaches only): ${site}/m/${circle.slug}/captains`);
     for (const chatId of chatIds) {
-      out.push(`Class link (post it in the group): ${await boardLink(env, "c", chatId)}`);
-      out.push(`Captains' link (captains and coaches only): ${await boardLink(env, "s", chatId)}`);
       if (a.name) {
         const p = await env.DB.prepare("SELECT tg_user_id FROM telegram_members WHERE chat_id = ? AND lower(name) = lower(?)").bind(chatId, String(a.name)).first<{ tg_user_id: number }>();
         if (!p) out.push(`No one named "${a.name}" on the roster.`);

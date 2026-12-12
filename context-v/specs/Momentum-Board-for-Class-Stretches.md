@@ -219,3 +219,12 @@ Built from Rising Tide (Spike A), on the real class's archive:
   deep link). "I already did this" files a flag the captains' view lists.
   "Copy their link" replaces the bot DM nudge.
 - Not yet: the `/quiet` naming opt-out, B's quickest-first order, C's 🎉 reactions.
+
+### Change: open class page with Catch Up (2026-12-11)
+
+Michael's call, reversing "no pick-your-name": the class page is `/m/<class>`,
+and its **Catch Up** tab lets anyone type their name and see their Stretches,
+what's waiting, and their way back in (remembered on that phone; `#you=<name>`
+opens it for someone). Anyone typing a name is taken to be that person. The
+whole-class grid and everyone's "not yet" stay on the captains' page,
+`/m/<class>/captains`: unlisted, not secured. Signed links (`/mine`) still work.
