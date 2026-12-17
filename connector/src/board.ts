@@ -220,18 +220,20 @@ export async function boardPage(env: Env, token: string): Promise<Response> {
 
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-function render(env: Env, data: Awaited<ReturnType<typeof boardData>>, url: string): Response {
+async function render(env: Env, data: Awaited<ReturnType<typeof boardData>>, url: string): Promise<Response> {
   if (!data) return new Response("This class isn't on the board yet.", { status: 404 });
   const cls = data.class as { slug: string | null; name: string };
   const captains = (data.views as string[]).includes("captains");
+  const v = cls.slug ? await env.OAUTH_KV.get(`hopeai-og:${cls.slug}:v`) : null; // set by scripts/share-cards.sh
+  const fresh = v ? `?v=${v}` : "";
   const og = {
     __OG_TITLE__: captains ? `${cls.name} Stretch board · captains` : `${cls.name} Stretch board`,
     __OG_DESC__: captains
       ? "The count, done for you: who's in on each Stretch, who's quiet, and this week's post. Captains and coaches only."
       : "The class is rising. See every Stretch done together, and catch up on yours: every one counts until Day 100.",
     __OG_URL__: url,
-    __OG_TALL__: `${base(env)}/m/${cls.slug}/og-tall.jpg`,
-    __OG_WIDE__: `${base(env)}/m/${cls.slug}/og-wide.jpg`,
+    __OG_TALL__: `${base(env)}/m/${cls.slug}/og-tall.jpg${fresh}`,
+    __OG_WIDE__: `${base(env)}/m/${cls.slug}/og-wide.jpg${fresh}`,
   };
   let page = BOARD_HTML;
   for (const [k, v] of Object.entries(og)) page = page.split(k).join(attr(v));
