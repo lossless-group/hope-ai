@@ -6,16 +6,21 @@ import { HANDLERS } from "../src/tools";
 import { handle } from "../src/mcp";
 import { createMember, type Env } from "../src/store";
 import { processUpdate, linkToken } from "../src/telegram";
+import { boardData } from "../src/board";
 
 const ex = new URL("../../references/rendering/dashboard/example/", import.meta.url);
 const proxy = await getPlatformProxy<Env>({ persist: false });
 // Fake Workers AI judge: "NEW STRETCH" announces; "hero" reports doing it; "Done" checks in.
 const AI = {
+  failures: 0,
   async run(_m: string, input: any) {
+    if (AI.failures > 0) { AI.failures--; throw new Error("model down"); }
+    const heroId = Number(String(input.messages[0].content).match(/\[(\d+)\] Enroll Your Juiciest Hero/)?.[1]) || null;
     const post = String(input.messages[1].content).split("Post:\n")[1] ?? "";
     let j: any = { kind: "other", completes: false, confidence: 0.9 };
     if (/NEW STRETCH/.test(post)) j = { kind: "announcement", new_title: "Enroll Your Juiciest Hero", due_text: "Tuesday 4:44 PM", due_at: "2030-01-01T16:44:00-08:00", completes: false, confidence: 0.95 };
-    else if (/hero/i.test(post)) j = { kind: "response", stretch_id: null, completes: true, confidence: 0.9, note: "reports the call" };
+    else if (/hero/i.test(post)) j = { kind: "response", stretch_id: heroId, match: "my hero", completes: true, confidence: 0.9, note: "reports the call" };
+    else if (/donation/.test(post)) j = { kind: "response", stretch_id: null, completes: true, confidence: 0.8, note: "reports a donation" };
     else if (/^Done/.test(post)) j = { kind: "checkin", stretch_id: null, completes: true, confidence: 0.8 };
     return { response: JSON.stringify(j) };
   },
@@ -33,7 +38,7 @@ globalThis.fetch = (async (url: any, init?: any) => {
   }
   return realFetch(url, init);
 }) as typeof fetch;
-const env = { ...proxy.env, AI, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_WEBHOOK_SECRET: "s".repeat(40), DEFAULT_TIMEZONE: "America/Los_Angeles", LINK_SECRET: "x".repeat(40), PUBLIC_URL: "https://hope-ai.test" } as Env;
+const env = { ...proxy.env, AI, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_WEBHOOK_SECRET: "s".repeat(40), DEFAULT_TIMEZONE: "America/Los_Angeles", LINK_SECRET: "x".repeat(40), PUBLIC_URL: "https://hope-ai.test" } as unknown as Env;
 for (const sql of readdirSync(new URL("../migrations/", import.meta.url)).sort()) {
   const text = readFileSync(new URL(`../migrations/${sql}`, import.meta.url), "utf8").replace(/--.*$/gm, "");
   for (const stmt of text.split(";").map((s) => s.trim()).filter(Boolean)) await env.DB.prepare(stmt).run();
@@ -194,6 +199,48 @@ await call("fix_completion", { post_id: olivePost, completes: false }, coach);
 if (!/1 of \d+ completed/.test(await call("stretch_scoreboard", { stretch_id: sid, format: "post" }, coach))) { fails++; console.log("✗ fix_completion didn't change the count"); }
 await call("set_roster_role", { name: "Olive", role: "exclude" }, coach);
 await call("fix_class_stretch", { stretch_id: sid, due_at: "2030-01-02T16:44:00-08:00" }, coach);
+
+// ---- Posts that name no Stretch wait for a captain; a missed Stretch can be added by hand
+const live = (id: number, text: string, date = Math.floor(Date.now() / 1000), from: any = { id: 4242, first_name: "Uma" }) =>
+  processUpdate(env, { message: { message_id: id, date, chat: { id: CHAT, type: "supergroup", title: "LV236" }, from, text } });
+const row = (id: number) => env.DB.prepare("SELECT id, class_stretch_id, completes FROM stretch_posts WHERE chat_id = ? AND message_id = ?").bind(CHAT, id).first<any>();
+const check = (ok: boolean, label: string) => { if (!ok) { fails++; console.log(`✗ ${label}`); } };
+await live(9001, "Just got off the phone with a $700 donation for the foundation!");
+const don = await row(9001);
+check(!!don && don.class_stretch_id === null && don.completes === 1, "a post naming no Stretch should be kept, unsorted");
+await live(9002, "Done ✅");
+check((await row(9002))?.class_stretch_id === sid, "a bare Done while the newest Stretch is due should count for it");
+await env.DB.prepare("UPDATE class_stretches SET due_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").bind(sid).run();
+await live(9003, "Done ✅");
+check((await row(9003))?.class_stretch_id === null, "a bare Done after the deadline should stay unsorted");
+AI.failures = 1;
+await live(9004, "I called my hero again and they said to keep going, every single day.");
+check((await row(9004))?.class_stretch_id === sid, "one failed model call should be retried");
+await env.DB.prepare("UPDATE class_stretches SET announced_at = ? WHERE id = ?").bind(new Date(Date.now() - 60 * 86400e3).toISOString(), sid).run();
+await live(9005, "Catching up: I finally called my hero, two months late, and it was worth it.");
+check((await row(9005))?.class_stretch_id === sid, "a catch-up on a 60-day-old Stretch should be filed under it");
+
+const ago = (days: number) => new Date(Date.now() - days * 86400e3).toISOString().slice(0, 10);
+await call("unsorted_stretch_posts", {}, ana, true); // not a captain
+await call("add_class_stretch", { title: "Shine", announced_at: ago(3) }, ana, true);
+check((await call("unsorted_stretch_posts", {}, coach)).includes("$700 donation"), "the unsorted post should be listed for a captain");
+await call("add_class_stretch", { title: "Sample Fundraiser", announced_at: "soon" }, coach, true);
+await call("add_class_stretch", { title: "Sample Fundraiser", announced_at: "2099-01-01" }, coach, true);
+await call("add_class_stretch", { title: "Sample Fundraiser", announced_at: ago(3), due_at: "2020-01-01T00:00:00Z" }, coach, true);
+const added = await call("add_class_stretch", { title: "Sample Fundraiser", announced_at: ago(3), due_text: "Tuesday at 4:44 PM", ask: "Raise it together." }, coach);
+const fid = Number(added.match(/Added Stretch (\d+)/)?.[1]);
+check(!!fid && /Deadline: Tuesday, .*4:44 PM/.test(added), "add_class_stretch should work out the deadline");
+await call("add_class_stretch", { title: "sample fundraiser ", announced_at: ago(3) }, coach, true); // already there
+await call("fix_completion", { post_ids: [don.id, 999999], stretch_id: fid }, coach, true);
+check((await row(9001)).class_stretch_id === null, "a bad id in the list should change nothing");
+await call("fix_completion", { post_ids: [don.id, (await row(9003)).id], stretch_id: fid }, coach);
+check((await row(9001)).class_stretch_id === fid && (await row(9003)).class_stretch_id === fid, "fix_completion should move several posts");
+await call("fix_completion", { post_id: don.id, unassign: true }, coach);
+check((await row(9001)).class_stretch_id === null, "unassign should take a post off its Stretch");
+await env.DB.prepare("UPDATE stretch_posts SET level = 'private' WHERE id = ?").bind(don.id).run();
+check(!(await call("unsorted_stretch_posts", {}, coach)).includes("$700 donation"), "a hidden post's text should stay hidden");
+const bd: any = await boardData(env, "c", CHAT);
+check(bd.stretches.some((x: any) => x.title === "Sample Fundraiser" && x.ask.includes("Raise it together")), "the added Stretch should be on the board with its wording");
 
 await call("restart", { day_one: today }, ana);
 await call("delete_my_data", { confirm: "yes" }, coach, true);

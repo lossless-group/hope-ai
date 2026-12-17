@@ -65,6 +65,9 @@ export interface OpenStretch {
   title: string;
   announced_at: string;
   due_text: string | null;
+  due_at: string | null;
+  /** The assignment's wording, when known: posts often echo it without the title. */
+  ask?: string | null;
 }
 
 export interface Judgment {
@@ -101,52 +104,53 @@ export async function judge(env: Env, c: Candidate): Promise<Judgment> {
   if (!text) return none("rule", 0.5);
 
   const list = c.open.length
-    ? c.open.map((s) => `[${s.id}] ${s.title} (announced ${s.announced_at.slice(0, 10)}${s.due_text ? `, due ${s.due_text}` : ""})`).join("\n")
+    ? c.open.map((s) => `[${s.id}] ${s.title} (announced ${s.announced_at.slice(0, 10)}${s.due_text ? `, due ${s.due_text}` : ""})${s.ask ? `\n    asks: ${s.ask.replace(/\s+/g, " ").slice(0, 450)}` : ""}`).join("\n")
     : "(none announced yet)";
   const system = `You read posts from a coaching class's Telegram "Stretch line". Coaches or staff announce "Stretches": homework with a deadline (e.g. "call your juiciest hero and ask these questions, post by Tuesday 4:44 PM"). Participants then post that they did it: who they spoke with, answers, photos, what they learned. Accountability captains need to count who completed each Stretch.
 
-Stretches announced so far (id, title):
+Stretches announced so far, newest first (id, title, the start of what it asks):
 ${list}
 
 Classify the post:
-- "announcement": assigns a NEW Stretch (give new_title and due_text), or restates/reminds about a listed one (give its stretch_id; no new_title).
+- "announcement": assigns a NEW Stretch (give new_title and due_text), or restates/reminds about a listed one (give its stretch_id; no new_title). A follow-up with its own work to do ("Part 2", "Final Part") is NEW, even when it builds on a listed one.
 - "response": the author reports doing a Stretch, with substance.
 - "checkin": a short claim of having done it ("Done!", "Completed my stretch ✅").
 - "reflection": what the author learned or felt from doing a Stretch.
 - "other": anything else (logistics, encouragement, questions, jokes, cheering someone else on).
 
 completes = true only if the post shows that ITS AUTHOR did a Stretch (response, checkin, or a reflection that makes clear they did it). Cheering for someone else, asking about the Stretch, or saying they will do it later is not completion.
-stretch_id: the listed Stretch the post is about. If unclear and one Stretch is clearly the current one, use the most recent.
+stretch_id: the listed Stretch the post is about, old or new: people catch up on Stretches from weeks ago. Match on what the post says (its title, its questions, what the person did) against what each Stretch asks. The activity itself must fit: money raised for a cause is not a Stretch about something else. The class may be doing a Stretch that isn't listed. If nothing in the post ties it to one listed Stretch, use null. Never pick the most recent one just because it is recent.
+match: the few words in the post that tie it to that Stretch, or null. Without them, stretch_id is null.
 If this is a new announcement, also give due_at: the deadline as ISO 8601 with offset in ${TIMEZONE}, worked out from the post's date, or null.
 
-Reply with JSON only: {"kind": "...", "stretch_id": <id or null>, "new_title": <string or null>, "due_text": <string or null>, "due_at": <string or null>, "completes": <true|false>, "confidence": <0..1>, "note": "<one short reason>"}`;
+Reply with JSON only: {"kind": "...", "match": <string or null>, "stretch_id": <id or null>, "new_title": <string or null>, "due_text": <string or null>, "due_at": <string or null>, "completes": <true|false>, "confidence": <0..1>, "note": "<one short reason>"}`;
   const user = `Posted by: ${c.author}\nPosted at: ${c.date}\nHas photo/video: ${c.hasMedia ? "yes" : "no"}${c.replyTo ? `\nIt replies to a ${c.replyTo.kind} post${c.replyTo.stretchId ? ` about Stretch [${c.replyTo.stretchId}]` : ""}` : ""}\nPost:\n${text.slice(0, 3500)}`;
 
-  let raw = "";
-  try {
-    const out: any = await env.AI.run(MODEL as any, {
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      max_tokens: 220,
-      temperature: 0,
-    } as any);
-    raw = typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? out);
-  } catch (e: any) {
-    console.error("judge: model call failed", e?.message ?? e);
-    return none("rule", 0);
+  // Telegram never re-sends a message, so a failed call or a garbled reply gets a second try.
+  let j: any = null;
+  for (let attempt = 1; attempt <= 2 && !j; attempt++) {
+    try {
+      const out: any = await env.AI.run(MODEL as any, {
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        max_tokens: 320,
+        temperature: 0,
+      } as any);
+      const raw = typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? out);
+      j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    } catch (e: any) {
+      // The error's name only: a JSON error's message quotes the reply, which can quote the post.
+      console.error("judge: no usable answer", JSON.stringify({ attempt, error: e?.name ?? "Error", posted_at: c.date, length: text.length }));
+    }
   }
-  let j: any;
-  try {
-    j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
-  } catch {
-    return none("ai", 0);
-  }
+  if (!j) return none("rule", 0);
   const kind: PostKind | "other" = (KINDS as readonly string[]).includes(j.kind) ? j.kind : "other";
   const confidence = Math.max(0, Math.min(1, Number(j.confidence) || 0));
   if (kind === "other" || confidence < 0.5) return { ...none("ai", confidence), note: j.note ? String(j.note).slice(0, 200) : null };
-  const known = c.open.find((s) => s.id === Number(j.stretch_id));
+  // For anything but an announcement, a Stretch picked without saying what ties the post to it is a guess.
+  const known = kind === "announcement" || j.match ? c.open.find((s) => s.id === Number(j.stretch_id)) : undefined;
   const newStretch =
     kind === "announcement" && !known && j.new_title
       ? {
@@ -155,9 +159,14 @@ Reply with JSON only: {"kind": "...", "stretch_id": <id or null>, "new_title": <
           due_at: j.due_at && !Number.isNaN(Date.parse(j.due_at)) ? new Date(j.due_at).toISOString() : null,
         }
       : null;
+  // No Stretch named: take the replied-to post's, or, for a bare "Done ✅", the
+  // newest one while it's still due. Anything else stays unsorted for a captain
+  // (unsorted_stretch_posts) instead of being counted toward the wrong Stretch.
+  const newest = c.open[0];
+  const current = kind === "checkin" && text.length < 40 && newest?.due_at && c.date <= newest.due_at ? newest.id : null;
   return {
     kind,
-    stretchId: known?.id ?? (kind !== "announcement" ? c.replyTo?.stretchId ?? c.open[0]?.id ?? null : null),
+    stretchId: known?.id ?? (kind !== "announcement" ? c.replyTo?.stretchId ?? current : null),
     newStretch,
     completes: kind !== "announcement" && j.completes === true,
     confidence,
@@ -171,12 +180,14 @@ export async function classify(env: Env, c: { text: string; hasMedia: boolean; a
   return judge(env, { ...c, open: c.chatId ? await openStretches(env, c.chatId, c.date) : [] });
 }
 
-/** The Stretches announced in this group in the 30 days before a moment, newest first. */
+/** Every Stretch this class had been given by a moment, newest first: all of them still count until Day 100. */
 export async function openStretches(env: Env, chatId: number, at: string): Promise<OpenStretch[]> {
-  const since = new Date(Date.parse(at) - 30 * 86400e3).toISOString();
+  const since = new Date(Date.parse(at) - 120 * 86400e3).toISOString();
   return (
     await env.DB.prepare(
-      "SELECT id, title, announced_at, due_text FROM class_stretches WHERE chat_id = ? AND announced_at <= ? AND announced_at >= ? ORDER BY announced_at DESC LIMIT 8",
+      `SELECT cs.id, cs.title, cs.announced_at, cs.due_text, cs.due_at, COALESCE(a.text, cs.ask) AS ask
+       FROM class_stretches cs LEFT JOIN stretch_posts a ON a.id = cs.announcement_id
+       WHERE cs.chat_id = ? AND cs.announced_at <= ? AND cs.announced_at >= ? ORDER BY cs.announced_at DESC LIMIT 60`,
     )
       .bind(chatId, at, since)
       .all<OpenStretch>()
@@ -184,7 +195,7 @@ export async function openStretches(env: Env, chatId: number, at: string): Promi
 }
 
 /** A Stretch in the repo's catalog whose title matches, so private responses line up. */
-function catalogFor(title: string): string | null {
+export function catalogFor(title: string): string | null {
   const words = (t: string) => new Set(t.toLowerCase().replace(/stretch/g, "").match(/[a-z]{3,}/g) ?? []);
   const w = words(title);
   let best: [string | null, number] = [null, 0];
@@ -341,7 +352,11 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
     open: await openStretches(env, m.chatId, m.postedAt),
     replyTo: parent ? { kind: parent.kind, stretchId: parent.class_stretch_id } : null,
   });
-  if (j.kind === "other") return null;
+  if (j.kind === "other") {
+    // A long post that gets dropped may be a missed announcement. Leave a trace, never its text or author.
+    if (m.text.length >= 400) console.warn("dropped a long post", JSON.stringify({ chat: m.chatId, message: m.messageId, posted_at: m.postedAt, length: m.text.length, by: j.by, confidence: j.confidence }));
+    return null;
+  }
 
   let media = m.media;
   if (m.mediaGroupId) {

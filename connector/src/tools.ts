@@ -17,6 +17,7 @@ import {
   type Tracker,
   type WeekLog,
 } from "../../references/rendering/dashboard/tracker";
+import { parseDue, zonedTime } from "./due";
 import { GUIDES, STRETCHES } from "./skill.generated";
 import {
   CIRCLE_KINDS,
@@ -64,7 +65,7 @@ import {
 import { clockLine, summaryView, today, weekView } from "./views";
 import { signLink } from "./links";
 import { boardLink } from "./board";
-import { bindGroup, botInfo, classify, linkToken, setupWebhook, tg, tgUserOf, type StretchPost } from "./telegram";
+import { catalogFor, bindGroup, botInfo, classify, linkToken, setupWebhook, tg, tgUserOf, type StretchPost } from "./telegram";
 
 type Args = Record<string, any>;
 type Handler = (args: Args, env: Env, me: Member) => Promise<string>;
@@ -383,8 +384,38 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "fix_completion",
-    description: "Captains/coaches/admins: correct the AI's judgment of one post: whether it completes a Stretch, and which one.",
-    inputSchema: obj({ post_id: { type: "number" }, completes: { type: "boolean" }, stretch_id: { type: "number" } }, ["post_id"]),
+    description:
+      "Captains/coaches/admins: correct the AI's judgment of one post, or several at once with post_ids: whether it completes a Stretch, and which one. unassign: true takes a post off the Stretch it was filed under without choosing another (it goes to unsorted_stretch_posts).",
+    inputSchema: obj({
+      post_id: { type: "number" },
+      post_ids: { type: "array", items: { type: "number" }, description: "Several posts, all given the same correction." },
+      completes: { type: "boolean" },
+      stretch_id: { type: "number" },
+      unassign: { type: "boolean" },
+    }),
+  },
+  {
+    name: "unsorted_stretch_posts",
+    description:
+      "Captains/coaches/admins: posts that look like someone did a Stretch, but don't say which, so they count toward none yet. File them with fix_completion (stretch_id), or set completes: false if they aren't completions. Ask the captain where each belongs; don't guess.",
+    inputSchema: obj({ circle: { type: "string" }, limit: { type: "number", description: "Default 40." } }),
+    readOnly: true,
+  },
+  {
+    name: "add_class_stretch",
+    description:
+      "Captains/coaches/admins: add a Stretch the bot missed, or one announced on a call or in another group. Get the title, the day it was announced and the deadline from the captain; never invent them. Check class_stretches first so it isn't added twice. Posts already in the archive aren't moved: file those with fix_completion.",
+    inputSchema: obj(
+      {
+        title: { type: "string" },
+        announced_at: { type: "string", description: "When it was given: YYYY-MM-DD (class time), or an ISO date-time with offset." },
+        due_text: { type: "string", description: 'The deadline as announced, e.g. "Tuesday at 4:44 PM". The date is worked out from it.' },
+        due_at: { type: "string", description: "The deadline as an ISO date-time with offset, if known exactly." },
+        ask: { type: "string", description: "The assignment, word for word, shown on the Momentum Board." },
+        circle: { type: "string" },
+      },
+      ["title", "announced_at"],
+    ),
   },
   {
     name: "fix_class_stretch",
@@ -1020,19 +1051,79 @@ export const HANDLERS: Record<string, Handler> = {
   },
 
   async fix_completion(a, env, me) {
-    const p = await env.DB.prepare("SELECT id, circle_id, chat_id FROM stretch_posts WHERE id = ?").bind(Number(a.post_id)).first<{ id: number; circle_id: string | null; chat_id: number }>();
-    if (!p?.circle_id) throw new Error(`No post ${a.post_id} in a class archive.`);
-    await mustSteward(env, me, p.circle_id);
-    if (a.stretch_id !== undefined) {
-      const s = await env.DB.prepare("SELECT id FROM class_stretches WHERE id = ? AND chat_id = ?").bind(Number(a.stretch_id), p.chat_id).first();
-      if (!s) throw new Error(`No Stretch ${a.stretch_id} in this group.`);
+    const ids = [...new Set([...(Array.isArray(a.post_ids) ? a.post_ids : []), ...(a.post_id === undefined ? [] : [a.post_id])].map(Number))];
+    if (!ids.length) throw new Error("Say which post: post_id, or post_ids for several.");
+    if (ids.length > 50) throw new Error("At most 50 posts at a time.");
+    if (a.completes === undefined && a.stretch_id === undefined && !a.unassign) throw new Error("Say what to change: completes, stretch_id, or unassign.");
+    if (a.unassign && a.stretch_id !== undefined) throw new Error("Pass stretch_id or unassign, not both.");
+    // Check every post before changing any.
+    for (const id of ids) {
+      const p = await env.DB.prepare("SELECT id, circle_id, chat_id FROM stretch_posts WHERE id = ?").bind(id).first<{ id: number; circle_id: string | null; chat_id: number }>();
+      if (!p?.circle_id) throw new Error(`No post ${id} in a class archive. Nothing was changed.`);
+      await mustSteward(env, me, p.circle_id);
+      if (a.stretch_id !== undefined) {
+        const s = await env.DB.prepare("SELECT id FROM class_stretches WHERE id = ? AND chat_id = ?").bind(Number(a.stretch_id), p.chat_id).first();
+        if (!s) throw new Error(`No Stretch ${a.stretch_id} in this group. Nothing was changed.`);
+      }
     }
-    await env.DB.prepare(
-      "UPDATE stretch_posts SET completes = COALESCE(?, completes), class_stretch_id = COALESCE(?, class_stretch_id), classified_by = 'manual', note = 'set by ' || ? WHERE id = ?",
+    await env.DB.batch(
+      ids.map((id) =>
+        env.DB.prepare(
+          `UPDATE stretch_posts SET completes = COALESCE(?, completes), class_stretch_id = ${a.unassign ? "NULL" : "COALESCE(?, class_stretch_id)"}, classified_by = 'manual', note = 'set by ' || ? WHERE id = ?`,
+        ).bind(...[a.completes === undefined ? null : a.completes ? 1 : 0, ...(a.unassign ? [] : [a.stretch_id === undefined ? null : Number(a.stretch_id)]), me.name, id]),
+      ),
+    );
+    return ids.length === 1 ? `Post #${ids[0]} updated.` : `${ids.length} posts updated: ${ids.map((i) => `#${i}`).join(", ")}.`;
+  },
+
+  async unsorted_stretch_posts(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    if (!chatIds.length) return `${circle.name} has no Telegram Stretch group connected yet.`;
+    const limit = Math.max(1, Math.min(100, Number(a.limit) || 40));
+    const where = `completes = 1 AND class_stretch_id IS NULL AND chat_id IN (${chatIds.map(() => "?").join(",")})`;
+    const total = (await env.DB.prepare(`SELECT count(*) AS n FROM stretch_posts WHERE ${where}`).bind(...chatIds).first<{ n: number }>())?.n ?? 0;
+    if (!total) return `Nothing to sort: every completion in ${circle.name} is filed under a Stretch.`;
+    const rows = (await env.DB.prepare(`SELECT * FROM stretch_posts WHERE ${where} ORDER BY posted_at DESC LIMIT ?`).bind(...chatIds, limit).all<StretchPost>()).results;
+    return [
+      `${total} post${total === 1 ? "" : "s"} in ${circle.name} not filed under a Stretch${total > rows.length ? ` (newest ${rows.length} shown)` : ""}. They count toward none until a captain files them.`,
+      // A post its author narrowed below the class keeps its text to itself here too.
+      ...rows.map((p) => postLine(p.level === "class" ? p : { ...p, text: "(its author has hidden the text)" })),
+      "File them with fix_completion: post_ids and stretch_id (class_stretches has the ids), or completes: false.",
+    ].join("\n\n");
+  },
+
+  async add_class_stretch(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    if (!chatIds.length) throw new Error(`${circle.name} has no Telegram Stretch group connected yet.`);
+    const title = String(a.title ?? "").trim().slice(0, 120);
+    if (!title) throw new Error("The Stretch needs a title.");
+    const tz = env.DEFAULT_TIMEZONE ?? "America/Los_Angeles";
+    const day = String(a.announced_at ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const given = day ? zonedTime(tz, +day[1], +day[2] - 1, +day[3], 0, 0) : new Date(String(a.announced_at));
+    if (Number.isNaN(given.getTime())) throw new Error("announced_at must be a date, e.g. 2026-12-09.");
+    if (given.getTime() > Date.now()) throw new Error("announced_at is in the future. Check the date.");
+    const announced = given.toISOString();
+    if (a.due_at && Number.isNaN(Date.parse(String(a.due_at)))) throw new Error("due_at must be a date-time, e.g. 2026-12-15T16:44:00-08:00.");
+    const dueText = a.due_text ? String(a.due_text).slice(0, 120) : null;
+    const dueAt = a.due_at ? new Date(String(a.due_at)).toISOString() : parseDue(dueText, announced, tz);
+    if (dueAt && dueAt < announced) throw new Error("The deadline is before the day it was announced. Check the dates.");
+    const same = await env.DB.prepare(`SELECT id FROM class_stretches WHERE chat_id IN (${chatIds.map(() => "?").join(",")}) AND lower(trim(title)) = lower(?)`)
+      .bind(...chatIds, title)
+      .first<{ id: number }>();
+    if (same) throw new Error(`"${title}" is already on the list as Stretch ${same.id}. Change it with fix_class_stretch.`);
+    const s = await env.DB.prepare(
+      "INSERT INTO class_stretches (chat_id, circle_id, title, catalog, announced_at, due_text, due_at, ask, found_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual') RETURNING id",
     )
-      .bind(a.completes === undefined ? null : a.completes ? 1 : 0, a.stretch_id ?? null, me.name, p.id)
-      .run();
-    return `Post #${p.id} updated.`;
+      .bind(chatIds[0], circle.id, title, catalogFor(title), announced, dueText, dueAt, a.ask ? String(a.ask).slice(0, 4000) : null)
+      .first<{ id: number }>();
+    const local = dueAt ? new Date(dueAt).toLocaleString("en-US", { timeZone: tz, weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+    return [
+      `Added Stretch ${s!.id}: ${title}, announced ${announced.slice(0, 10)}.`,
+      local ? `Deadline: ${local}. Check that with the captain.` : "No deadline set (fix_class_stretch due_at sets one).",
+      "Posts already in the archive haven't moved. unsorted_stretch_posts and stretch_scoreboard show them; file them here with fix_completion (post_ids, stretch_id).",
+    ].join("\n");
   },
 
   async fix_class_stretch(a, env, me) {

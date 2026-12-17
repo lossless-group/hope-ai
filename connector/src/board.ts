@@ -47,7 +47,7 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
 
   const stretches = (
     await env.DB.prepare(
-      `SELECT cs.id, cs.title, cs.announced_at, cs.due_text, cs.due_at, a.text AS ask, a.author_name AS by
+      `SELECT cs.id, cs.title, cs.announced_at, cs.due_text, cs.due_at, COALESCE(a.text, cs.ask) AS ask, a.author_name AS by
        FROM class_stretches cs LEFT JOIN stretch_posts a ON a.id = cs.announcement_id
        WHERE cs.chat_id = ? ORDER BY cs.announced_at`,
     )

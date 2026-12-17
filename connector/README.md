@@ -163,7 +163,11 @@ post is judged in time order against the Stretches announced before it:
 2. **Judge completions.** A post completes a Stretch when it shows its author
    did it: a report, a "Done ✅", or a reflection that makes clear they did it.
    Cheering someone else on doesn't count. The judge's one-line reason is
-   kept beside the post.
+   kept beside the post. The judge sees every Stretch so far with the start of
+   its wording, so a catch-up weeks later is filed where it belongs. A post that
+   doesn't say which Stretch it's for is kept **unsorted** and counts toward
+   none until a captain files it; the exception is a bare "Done ✅" while the
+   newest Stretch is still due.
 3. **Keep the roster.** Everyone who posts in the Stretch group, with when they
    were first and last seen. Only participants count toward "not completed".
 
@@ -172,8 +176,14 @@ get `stretch_scoreboard`: one Stretch's completions (on time or late) and who
 has none, or everyone's totals across Stretches. With `format: "post"` it gives
 a short summary to share with the class (names who completed it; names who
 hasn't only if asked). The model will sometimes be wrong, so stewards can
-correct it with `fix_completion`, `fix_class_stretch` (rename, set the deadline,
-merge duplicates, delete) and `set_roster_role`. Make someone a captain with
+correct it with `fix_completion` (one post or several), `fix_class_stretch`
+(rename, set the deadline, merge duplicates, delete) and `set_roster_role`.
+`unsorted_stretch_posts` lists what's waiting to be filed, and
+`add_class_stretch` adds a Stretch the bot missed or one given on a call.
+
+A failed model call is retried once. When a post of 400 characters or more is
+dropped, the Worker logs its message id and length (never its text or author),
+so a missed announcement leaves a trace. Make someone a captain with
 `add_to_circle` and role `captain`.
 
 ### Setting up a class
