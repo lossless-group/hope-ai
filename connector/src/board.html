@@ -202,6 +202,7 @@ section { margin: 28px 0; }
 .pickchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .pickchips button { border: 1px solid var(--color-border-strong); background: var(--color-bg-card); color: var(--color-text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 40px; }
 .notyou { background: none; border: 0; color: var(--color-accent-text); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
+.notyou.inline { font-size: inherit; padding: 0; }
 
 /* You view */
 .mysuns { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0 6px; }
@@ -816,7 +817,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
       '<li>The summit counts only when <strong>all ' + T.length + ' teams</strong> arrive.</li>' +
       '<li>Finished team? Become sherpas: help the others catch up.</li>' +
       '<li>Your pair partner is your rope partner.</li>' +
-      '<li>Every catch-up moves your team up the mountain. Find yours under <strong>Catch Up</strong>.</li></ul></div></div>');
+      '<li>Every catch-up moves your team up the mountain. <button class="notyou inline" data-go="you">Find yours</button>.</li></ul></div></div>');
     h.push('</section>');
     document.getElementById('view-summit').innerHTML = h.join('');
   }
@@ -872,7 +873,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
           '<p class="social" style="margin-top:10px">' + (open
             ? '<strong>' + plural(b.all.length, 'classmate has', 'classmates have') + '</strong> done it so far' + (recent ? ', most recently ' + nm(recent.who) + ' ' + ago(recent.at) : '') + '.'
             : '<strong>' + plural(b.all.length, 'classmate', 'classmates') + '</strong> did this, <strong class="verb-up">' + b.up.length + ' of them as catch-ups</strong>' + (recent ? '. Most recent: ' + nm(recent.who) + ', ' + ago(recent.at) : '') + '.') + '</p>' +
-          '<div class="btnrow trio"><button class="btn" data-post="' + s.id + '">Post it in the STRETCH LINE</button>' +
+          '<div class="btnrow trio"><a class="btn" data-post target="_blank" rel="noopener" href="' + postLink(s) + '">Post it in the STRETCH LINE</a>' +
           '<button class="btn ghost small" data-copy="' + s.id + '">Plan it with my assistant</button>' +
           '<button class="btn quiet small" data-flag="' + s.id + '">I already did this</button></div>' +
           '</div></article>');
@@ -1027,6 +1028,9 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     firstPaint = false;
     COMPLETIONS.forEach(function (c) { c.isNew = false; });
   }
+  // Opens Telegram's "send to" list with the Stretch's name typed in. (The group has no
+  // public address to link to, and its invite link doesn't belong on an open page.)
+  function postLink(s) { return 'https://t.me/share/url?url=' + encodeURIComponent(s.title + ':'); }
   function show(view, focus) {
     var m = /^you=(.+)$/.exec(view || '');
     if (m) { if (!FIXED_YOU && pickYou(decodeURIComponent(m[1]))) renderAll(); view = 'you'; }
@@ -1044,7 +1048,8 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     var at = view === 'summit' && trail === 'enrollments' ? 'enrollments' : view;
     if (location.hash !== '#' + at) history.replaceState(null, '', '#' + at);
     if (focus) document.getElementById('tab-' + view).focus();
-    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    // A different page starts at its top, at once: a smooth scroll gets cut short when the content swaps.
+    window.scrollTo(0, 0);
   }
   var toastTimer;
   function toast(msg) {
@@ -1093,6 +1098,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
   document.addEventListener('click', function (e) {
     var hatEl = e.target.closest('.hat[data-hat]');
     if (hatEl) { e.preventDefault(); e.stopPropagation(); toast('🏴‍☠️ ' + hatEl.dataset.hat); return; }
+    if (e.target.closest('a[data-post]')) toast('Opening Telegram. Pick ' + (DATA.group || 'the STRETCH LINE') + ', add what you did, and send. Tex counts it.');
     var el = e.target.closest('button'); if (!el) return;
     if (el.hasAttribute('data-codeclose')) { document.getElementById('codebox').close(); return; }
     if (el.dataset.answer) {
@@ -1122,10 +1128,6 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     if (el.dataset.pick) { pickYou(el.dataset.pick); renderAll(); show('you'); return; }
     if (el.hasAttribute('data-notyou')) { YOU = null; try { localStorage.removeItem(STORE); } catch (e) {} renderAll(); show('you'); return; }
     if (el.dataset.go) { show(el.dataset.go); return; }
-    if (el.dataset.post) {
-      toast('Post it in ' + (DATA.group || 'the STRETCH LINE') + ' in Telegram. Tex counts it, and your light shows up here.');
-      return;
-    }
     if (el.dataset.copy) { copy(assistantPrompt(SBY[+el.dataset.copy]), 'Copied. Paste it to your assistant.'); return; }
     if (el.dataset.flag) {
       var sf = SBY[+el.dataset.flag];
