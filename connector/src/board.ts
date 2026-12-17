@@ -157,8 +157,10 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
   return data;
 }
 
-// The power teams' colors, in the order the captain's sketch used them.
+// Colors for power teams without one of their own below, in name order.
 const TEAM_COLORS = ["#3b8ee6", "#17b897", "#a368cf", "#f28c5b", "#e8708a"];
+// Teams that already have a color on the class's own Summit 100 chart keep it.
+const TEAM_COLOR_BY_NAME: Record<string, string> = { "Team WIT": "#f4722b", "Legacy Team": "#237ee0", "Care Bears": "#c2449b" };
 
 /** Power teams by name (numbers sort naturally), each with its members' board names. */
 function teamsOf(roster: { name: string; power_team: string | null }[]) {
@@ -166,7 +168,7 @@ function teamsOf(roster: { name: string; power_team: string | null }[]) {
   for (const r of roster) if (r.power_team) (by.get(r.power_team) ?? by.set(r.power_team, []).get(r.power_team)!).push(r.name);
   return [...by.keys()]
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-    .map((name, i) => ({ name, color: TEAM_COLORS[i % TEAM_COLORS.length], members: by.get(name)! }));
+    .map((name, i) => ({ name, color: TEAM_COLOR_BY_NAME[name] ?? TEAM_COLORS[i % TEAM_COLORS.length], members: by.get(name)! }));
 }
 
 function clip(text: string, max = 700): string {
