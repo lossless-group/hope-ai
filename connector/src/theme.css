@@ -30,6 +30,7 @@
   --font-display: var(--font__instrument); --font-sans: var(--font__figtree); --font-mono: var(--font__jetbrains);
 
   /* The same in every mode. */
+  --pill-height: 28px; /* the toggle and the day pill beside it */
   --color-mark: var(--color__marigold);
   --color-focus: var(--color__sky);
   --sun-low: var(--color__rose);
@@ -96,8 +97,9 @@
 }
 
 /* The toggle (markup in mode-toggle.html, behavior in mode.js). */
-.mode-toggle { display: inline-flex; padding: 2px; border-radius: 999px; border: 1px solid var(--color-border-strong); background: var(--color-bg-card); }
-.mode-toggle button { width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--color-text-dim); cursor: pointer; }
+.mode-toggle { display: inline-flex; box-sizing: border-box; height: var(--pill-height); padding: 2px; border-radius: 999px; border: 1px solid var(--color-border-strong); background: var(--color-bg-card); }
+.mode-toggle button { position: relative; width: 30px; height: 100%; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--color-text-dim); cursor: pointer; }
+.mode-toggle button::after { content: ''; position: absolute; inset: -9px 0; } /* taller tap area than it looks */
 .mode-toggle button:hover { color: var(--color-text); }
 .mode-toggle button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-accent-ink); }
-.mode-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mode-toggle svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

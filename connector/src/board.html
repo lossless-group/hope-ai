@@ -52,7 +52,7 @@ em, .serif { font-family: var(--font-display); font-style: italic; font-weight: 
 .folio { font-family: var(--font-mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--color-text-dim); margin: 0; }
 .topright { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 420px) { .daypill .cls { display: none; } }
-.daypill { white-space: nowrap; font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--color-border-strong); background: var(--color-bg-card); }
+.daypill { display: inline-flex; align-items: center; box-sizing: border-box; height: var(--pill-height); white-space: pre; font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; padding: 0 10px; border-radius: 999px; border: 1px solid var(--color-border-strong); background: var(--color-bg-card); }
 
 /* ── Tabs ────────────────────────────────── */
 .tabs { position: sticky; top: 0; z-index: 5; padding: 8px 0 10px; }
