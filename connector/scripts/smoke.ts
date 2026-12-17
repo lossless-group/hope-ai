@@ -242,6 +242,34 @@ check(!(await call("unsorted_stretch_posts", {}, coach)).includes("$700 donation
 const bd: any = await boardData(env, "c", CHAT);
 check(bd.stretches.some((x: any) => x.title === "Sample Fundraiser" && x.ask.includes("Raise it together")), "the added Stretch should be on the board with its wording");
 
+// ---- /stretch: a captain adds a missed announcement by replying to it
+const CAP_TG = 777;
+const said = () => String(sent[sent.length - 1].body.text);
+const annDate = Math.floor(Date.now() / 1000) - 2 * 86400;
+const annPost = (extra: any = {}) => ({ message_id: 9100, date: annDate, from: user(888, "Dana"), text: "Light the Way\n\nRaise money for the shelter together.", ...extra });
+const stretchRow = (title: string) => env.DB.prepare("SELECT * FROM class_stretches WHERE title = ?").bind(title).first<any>();
+await msg(user(CAP_TG, "Cap"), "/stretch", { reply_to_message: annPost() });
+check(/Only the class's captains/.test(said()) && !(await stretchRow("Light the Way")), "a non-captain must not add a Stretch");
+await env.DB.prepare("INSERT INTO class_captains (chat_id, tg_user_id, kind, created_at) VALUES (?, ?, 'stretch', ?)").bind(CHAT, CAP_TG, new Date().toISOString()).run();
+await msg(user(CAP_TG, "Cap"), "/stretch");
+check(/reply to the post that announced/.test(said()), "/stretch with no reply should explain itself");
+await msg(user(CAP_TG, "Cap"), "/stretch", { reply_to_message: annPost() });
+let lit = await stretchRow("Light the Way");
+check(/^Added/.test(said()) && lit?.announced_at === new Date(annDate * 1000).toISOString() && !!lit.announcement_id, "/stretch should add it with the post's own date");
+check((await row(9100))?.class_stretch_id === lit?.id, "the announcement should be archived under its Stretch");
+await msg(user(CAP_TG, "Cap"), "/stretch", { reply_to_message: annPost() });
+check(/^Already on the list/.test(said()), "a second /stretch shouldn't add it again");
+await msg(user(CAP_TG, "Cap"), "/stretch | whenever", { reply_to_message: annPost() });
+check(/couldn't read/.test(said()), "an unreadable deadline should be refused");
+await msg(user(CAP_TG, "Cap"), "/stretch@hope_ai_test_bot Light Their Way | Friday 10:44 PM", { reply_to_message: annPost() });
+lit = await stretchRow("Light Their Way");
+check(/^Updated/.test(said()) && /Friday, .*10:44 PM/.test(said()) && !!lit?.due_at, "/stretch Title | deadline should correct it");
+const fwd = annDate - 5 * 86400;
+await msg(user(CAP_TG, "Cap"), "/stretch Team Line Stretch", { reply_to_message: annPost({ message_id: 9101, date: annDate + 60, text: "From the other group", forward_origin: { type: "user", date: fwd } }) });
+check((await stretchRow("Team Line Stretch"))?.announced_at === new Date(fwd * 1000).toISOString(), "a forwarded announcement should keep its first date");
+await processUpdate(env, { message: { message_id: 5, date: annDate, chat: { id: OTHER, type: "supergroup", title: "Some other group" }, from: user(CAP_TG, "Cap"), text: "/stretch", reply_to_message: annPost({ text: "Not here" }) } });
+check(!(await env.DB.prepare("SELECT 1 FROM class_stretches WHERE chat_id = ?").bind(OTHER).first()), "/stretch must do nothing outside a Stretch group");
+
 await call("restart", { day_one: today }, ana);
 await call("delete_my_data", { confirm: "yes" }, coach, true);
 await call("delete_my_data", { confirm: "delete everything" }, coach);

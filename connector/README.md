@@ -181,6 +181,12 @@ correct it with `fix_completion` (one post or several), `fix_class_stretch`
 `unsorted_stretch_posts` lists what's waiting to be filed, and
 `add_class_stretch` adds a Stretch the bot missed or one given on a call.
 
+In the Stretch group itself, a captain or coach can reply to an announcement
+with `/stretch` to add it with its own wording and date, or with
+`/stretch Title | Friday 10:44 PM` to set or correct the title and deadline.
+Captains are whoever `set_captain` has named; they don't need a Hope AI account.
+A forwarded announcement keeps the date it was first posted.
+
 A failed model call is retried once. When a post of 400 characters or more is
 dropped, the Worker logs its message id and length (never its text or author),
 so a missed announcement leaves a trace. Make someone a captain with

@@ -301,23 +301,26 @@ async function adoptPlaceholder(env: Env, chatId: number, tgUserId: number, name
   ]);
 }
 
+/** Put someone on the group's roster, or note that they were here again. */
+async function rosterSeen(env: Env, chatId: number, tgUserId: number, name: string, at: string): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO telegram_members (chat_id, tg_user_id, name, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(chat_id, tg_user_id) DO UPDATE SET name = excluded.name,
+       first_seen = MIN(first_seen, excluded.first_seen), last_seen = MAX(last_seen, excluded.last_seen)`,
+  )
+    .bind(chatId, tgUserId, name, at, at)
+    .run();
+  // HTML exports carry no ids for people without a profile photo, so their
+  // imported posts sit under a placeholder (a negative id) keyed by name. The
+  // first post with a real id and the same name takes them over.
+  if (tgUserId > 0) await adoptPlaceholder(env, chatId, tgUserId, name);
+}
+
 /** Classify one group message and archive it if it's about a Stretch. Returns the post id, or null. */
 export async function ingest(env: Env, m: IncomingMessage): Promise<number | null> {
   const circleId = await groupCircle(env, m.chatId);
   // The roster: everyone who posts here, so "not completed" can be counted.
-  if (m.tgUserId) {
-    await env.DB.prepare(
-      `INSERT INTO telegram_members (chat_id, tg_user_id, name, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(chat_id, tg_user_id) DO UPDATE SET name = excluded.name,
-         first_seen = MIN(first_seen, excluded.first_seen), last_seen = MAX(last_seen, excluded.last_seen)`,
-    )
-      .bind(m.chatId, m.tgUserId, m.author, m.postedAt, m.postedAt)
-      .run();
-    // HTML exports carry no ids for people without a profile photo, so their
-    // imported posts sit under a placeholder (a negative id) keyed by name. The
-    // first post with a real id and the same name takes them over.
-    if (m.tgUserId > 0) await adoptPlaceholder(env, m.chatId, m.tgUserId, m.author);
-  }
+  if (m.tgUserId) await rosterSeen(env, m.chatId, m.tgUserId, m.author, m.postedAt);
 
   // Media without words: attach it to the post it belongs with (same album, or
   // the same author's Stretch post in the last 15 minutes); otherwise hold it
@@ -437,6 +440,105 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
   return r?.id ?? null;
 }
 
+// ---------------------------------------------------------------- /stretch
+
+/** Who may change the class's list from Telegram: its captains and coaches, or a linked admin, captain or coach. */
+async function stewardsHere(env: Env, chatId: number, tgUserId: number): Promise<boolean> {
+  const r = await env.DB.prepare(
+    `SELECT 1 FROM class_captains WHERE chat_id = ?1 AND tg_user_id = ?2
+     UNION SELECT 1 FROM telegram_members WHERE chat_id = ?1 AND tg_user_id = ?2 AND role = 'coach'
+     UNION SELECT 1 FROM telegram_links l JOIN members m ON m.id = l.member_id WHERE l.tg_user_id = ?2 AND m.role = 'admin'
+     UNION SELECT 1 FROM telegram_links l JOIN memberships ms ON ms.member_id = l.member_id
+       JOIN telegram_groups g ON g.circle_id = ms.circle_id WHERE g.chat_id = ?1 AND l.tg_user_id = ?2 AND ms.role IN ('captain', 'coach')`,
+  )
+    .bind(chatId, tgUserId)
+    .first();
+  return !!r;
+}
+
+const STRETCH_USAGE = `Captains: reply to the post that announced a Stretch with /stretch, and I'll add it to the class's list.
+
+To set the title or deadline yourself: /stretch Title | Friday 10:44 PM
+To change only the deadline: /stretch | Friday 10:44 PM`;
+
+/**
+ * A captain replies to an announcement with /stretch: add it to the class's
+ * Stretches with its own wording and date. On a Stretch already listed, a
+ * title or deadline after the command corrects it.
+ */
+async function stretchCommand(env: Env, m: any, arg: string): Promise<string> {
+  const chatId: number = m.chat.id;
+  await rosterSeen(env, chatId, m.from.id, nameOf(m.from), isoOf(m.date));
+  if (!(await stewardsHere(env, chatId, m.from.id))) return "Only the class's captains and coaches can add a Stretch.";
+  const target = m.reply_to_message;
+  const ask = String(target?.text ?? target?.caption ?? "").trim();
+  if (!target || !ask) return STRETCH_USAGE;
+  if (target.from?.is_bot) return "That's one of my own posts. Reply to the announcement itself.";
+
+  const [t = "", ...rest] = arg.split("|");
+  const title = t.trim().replace(/\s+/g, " ").slice(0, 120);
+  const dueText = rest.join("|").trim().slice(0, 120);
+  const postedAt = isoOf(target.date);
+  // Forwarded from another group: it was announced when it was first posted there.
+  const announcedAt = target.forward_origin?.date ? isoOf(target.forward_origin.date) : postedAt;
+  if (dueText && !parseDue(dueText, announcedAt, TIMEZONE)) return `I couldn't read "${dueText}" as a deadline. Try a day and time, like: /stretch | Friday 10:44 PM`;
+
+  // The same post may be archived from an export, which numbers messages differently.
+  const archived = await env.DB.prepare("SELECT * FROM stretch_posts WHERE chat_id = ? AND posted_at = ? AND substr(text, 1, 80) = substr(?, 1, 80)")
+    .bind(chatId, postedAt, ask)
+    .first<StretchPost>();
+  type Row = { id: number; title: string; due_text: string | null; due_at: string | null; announced_at: string };
+  const done = (verb: string, s: Row) => {
+    const due = s.due_at ? new Date(s.due_at).toLocaleString("en-US", { timeZone: TIMEZONE, weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+    return `${verb}: ${s.title}\n${due ? `Due ${due} (Las Vegas time).` : "No deadline set."}\n\nNot right? Captains can reply to the announcement with /stretch Title | Friday 10:44 PM`;
+  };
+  const correct = async (s: Row): Promise<string> => {
+    const moved = announcedAt !== postedAt && s.announced_at === postedAt;
+    if (!title && !dueText && !moved) return done("Already on the list", s);
+    const from = moved ? announcedAt : s.announced_at;
+    const fixed = await env.DB.prepare("UPDATE class_stretches SET title = ?, due_text = ?, due_at = ?, announced_at = ?, found_by = 'manual' WHERE id = ? RETURNING id, title, due_text, due_at, announced_at")
+      .bind(title || s.title, dueText || s.due_text, dueText || moved ? parseDue(dueText || s.due_text, from, TIMEZONE) ?? s.due_at : s.due_at, from, s.id)
+      .first<Row>();
+    return done("Updated", fixed!);
+  };
+
+  if (archived) {
+    const listed = await env.DB.prepare("SELECT id, title, due_text, due_at, announced_at FROM class_stretches WHERE announcement_id = ?").bind(archived.id).first<Row>();
+    if (listed) return correct(listed);
+  }
+  // Read the title and deadline from the post. The captain has already said it's an announcement.
+  const j = title && dueText ? null : await judge(env, { text: ask, hasMedia: false, author: nameOf(target.from), date: announcedAt, open: [] });
+  const firstLine = ask.split("\n").map((l) => l.trim()).find(Boolean) ?? "Stretch";
+  const name = title || j?.newStretch?.title || firstLine.slice(0, 80);
+  const due = dueText || j?.newStretch?.due_text || null;
+  const dueAt = parseDue(due, announcedAt, TIMEZONE) ?? j?.newStretch?.due_at ?? null;
+
+  const same = await env.DB.prepare(
+    "SELECT id, title, due_text, due_at, announced_at FROM class_stretches WHERE chat_id = ? AND lower(trim(title)) = lower(trim(?)) ORDER BY announced_at DESC LIMIT 1",
+  )
+    .bind(chatId, name)
+    .first<Row>();
+  if (same) return dueText ? correct(same) : done("Already on the list", same);
+
+  const circleId = await groupCircle(env, chatId);
+  const s = await env.DB.prepare(
+    "INSERT INTO class_stretches (chat_id, circle_id, title, catalog, announced_at, due_text, due_at, ask, found_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual') RETURNING id, title, due_text, due_at, announced_at",
+  )
+    .bind(chatId, circleId, name, catalogFor(name), announcedAt, due, dueAt, ask.slice(0, 4000))
+    .first<Row>();
+  // File the post as this Stretch's announcement. If its message number is taken by an imported post, the Stretch keeps its own copy of the wording.
+  const post = archived
+    ? await env.DB.prepare("UPDATE stretch_posts SET kind = 'announcement', completes = 0, class_stretch_id = ?, classified_by = 'manual', note = 'announced (set by a captain)' WHERE id = ? RETURNING id").bind(s!.id, archived.id).first<{ id: number }>()
+    : await env.DB.prepare(
+        `INSERT INTO stretch_posts (chat_id, message_id, circle_id, tg_user_id, author_name, stretch_guess, kind, text, posted_at, classified_by, confidence, class_stretch_id, completes, note)
+         VALUES (?, ?, ?, ?, ?, ?, 'announcement', ?, ?, 'manual', 1, ?, 0, 'announced (set by a captain)') ON CONFLICT(chat_id, message_id) DO NOTHING RETURNING id`,
+      )
+        .bind(chatId, target.message_id, circleId, target.from?.id ?? null, nameOf(target.from), name, ask, postedAt, s!.id)
+        .first<{ id: number }>();
+  if (post) await env.DB.prepare("UPDATE class_stretches SET announcement_id = ? WHERE id = ?").bind(post.id, s!.id).run();
+  return done("Added to the class's Stretches", s!);
+}
+
 // ---------------------------------------------------------------- linking
 
 export async function linkToken(env: Env, memberId: string): Promise<string> {
@@ -498,6 +600,7 @@ Commands:
 /mine: your own Stretch board, with what's waiting for you (sent by DM)
 /hide (reply to your post): keep it out of the class archive
 /forget (reply to your post): delete it from the archive
+/stretch (captains, reply to an announcement): add it to the class's Stretches
 /class <slug>: (Hope AI admin) bind this group to its class, e.g. /class lv236`;
 
 export async function handleWebhook(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -563,6 +666,7 @@ export async function processUpdate(env: Env, update: any): Promise<void> {
       else await env.DB.prepare("DELETE FROM stretch_posts WHERE id = ?").bind(target.id).run();
       return void (await say(env, m.chat.id, name === "hide" ? "Hidden from the class archive. Only you can see it." : "Deleted from the archive.", m.message_id, m.message_thread_id));
     }
+    if (name === "stretch") return void (await say(env, m.chat.id, await stretchCommand(env, m, arg), m.message_id, m.message_thread_id));
     if (name === "class") {
       const memberId = await linkedMemberId(env, m.from.id);
       const admin = memberId ? await env.DB.prepare("SELECT role FROM members WHERE id = ?").bind(memberId).first<{ role: string }>() : null;
@@ -702,6 +806,7 @@ export async function setupWebhook(env: Env): Promise<string> {
       { command: "help", description: "What this bot keeps, and how to hide or delete your posts" },
       { command: "hide", description: "Reply to your post: keep it out of the class archive" },
       { command: "forget", description: "Reply to your post: delete it from the archive" },
+      { command: "stretch", description: "Captains: reply to an announcement to add its Stretch" },
     ],
   });
   await env.OAUTH_KV.delete("hopeai-tg-me");
