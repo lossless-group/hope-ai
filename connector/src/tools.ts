@@ -395,6 +395,34 @@ export const TOOLS: Tool[] = [
     }),
   },
   {
+    name: "confirm_stretches",
+    description:
+      "Captains/coaches/admins: confirm or decline that someone did a Stretch, with or without a saved post: the 'I already did this' claims waiting on the captains' page, and anything else the captain knows was done. With nothing to confirm or decline, lists the waiting claims. A confirmation counts right away and is recorded under the captain's name. Confirm only what the captain says was done. If the person's post is in the archive but filed wrongly, use fix_completion on it instead. Use stretch_id from class_stretches: the number the board prints beside a Stretch can differ.",
+    inputSchema: obj({
+      confirm: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "As the board shows it." },
+            stretch_id: { type: "number" },
+            done_on: { type: "string", description: "YYYY-MM-DD, if known; decides whether it was on time. Default: when they claimed it, else now." },
+            note: { type: "string", description: 'How the captain knows, e.g. "did it with Gabe". The class can read it in the archive.' },
+          },
+          required: ["name", "stretch_id"],
+        },
+      },
+      decline: { type: "array", items: { type: "object", properties: { name: { type: "string" }, stretch_id: { type: "number" } }, required: ["name", "stretch_id"] }, description: "Clear these claims without counting them." },
+      circle: { type: "string" },
+    }),
+  },
+  {
+    name: "fix_person",
+    description:
+      "Captains/coaches/admins: correct someone on the class roster: rename_to changes the name the board and tools show; merge_into combines two roster entries that are the same person (their posts, claims, captain roles and power team move over, under the second name). A merge can't be undone from here, so first tell the captain both names and get their yes.",
+    inputSchema: obj({ name: { type: "string", description: "As the board shows it now." }, rename_to: { type: "string" }, merge_into: { type: "string", description: "The entry to keep, as the board shows it." }, circle: { type: "string" } }, ["name"]),
+  },
+  {
     name: "unsorted_stretch_posts",
     description:
       "Captains/coaches/admins: posts that look like someone did a Stretch, but don't say which, so they count toward none yet. File them with fix_completion (stretch_id), or set completes: false if they aren't completions. Ask the captain where each belongs; don't guess.",
@@ -449,7 +477,7 @@ export const TOOLS: Tool[] = [
       circle: { type: "string" },
       name: { type: "string", description: "A participant's name as the scoreboard shows it, for their personal link." },
       day_one: { type: "string", description: "The class's Day 1, YYYY-MM-DD." },
-      resolve_flags: { type: "boolean", description: "Clear the 'I already did this' flags once checked." },
+      resolve_flags: { type: "boolean", description: "Clear every 'I already did this' flag without counting any. To answer them one by one, use confirm_stretches." },
     }),
   },
   {
@@ -1089,6 +1117,122 @@ export const HANDLERS: Record<string, Handler> = {
       ),
     );
     return ids.length === 1 ? `Post #${ids[0]} updated.` : `${ids.length} posts updated: ${ids.map((i) => `#${i}`).join(", ")}.`;
+  },
+
+  async confirm_stretches(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    if (!chatIds.length) throw new Error(`${circle.name} has no Telegram Stretch group connected yet.`);
+    const chatId = chatIds[0];
+    const now = new Date().toISOString();
+    // Check every line before saving any.
+    const find = async (x: any) => {
+      const p = await env.DB.prepare(
+        "SELECT tg_user_id, COALESCE(display_name, name) AS name FROM telegram_members WHERE chat_id = ? AND role = 'participant' AND lower(COALESCE(display_name, name)) = lower(?)",
+      ).bind(chatId, String(x?.name ?? "").trim()).all<{ tg_user_id: number; name: string }>();
+      if (p.results.length !== 1) throw new Error(`${p.results.length ? "More than one person" : "No one"} named "${x?.name}" is on the roster. stretch_scoreboard shows the names. Nothing was saved.`);
+      const s = await env.DB.prepare("SELECT id, title, announced_at FROM class_stretches WHERE id = ? AND chat_id = ?").bind(Number(x.stretch_id), chatId).first<{ id: number; title: string; announced_at: string }>();
+      if (!s) throw new Error(`No Stretch ${x.stretch_id} in ${circle.name}. See class_stretches. Nothing was saved.`);
+      const who = p.results[0];
+      const claim = await env.DB.prepare("SELECT created_at FROM board_flags WHERE chat_id = ? AND tg_user_id = ? AND class_stretch_id = ? AND resolved_at IS NULL").bind(chatId, who.tg_user_id, s.id).first<{ created_at: string }>();
+      const done = await env.DB.prepare("SELECT id FROM stretch_posts WHERE chat_id = ? AND tg_user_id = ? AND class_stretch_id = ? AND completes = 1 LIMIT 1").bind(chatId, who.tg_user_id, s.id).first();
+      return { who, s, claim, done: !!done };
+    };
+    const clear = (id: number, sid: number) =>
+      env.DB.prepare("UPDATE board_flags SET resolved_at = ? WHERE chat_id = ? AND tg_user_id = ? AND class_stretch_id = ? AND resolved_at IS NULL").bind(now, chatId, id, sid);
+    const writes: D1PreparedStatement[] = [];
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const once = (id: number, sid: number, label: string) => {
+      if (seen.has(`${id}|${sid}`)) throw new Error(`${label} is listed twice. Nothing was saved.`);
+      seen.add(`${id}|${sid}`);
+    };
+    for (const x of Array.isArray(a.confirm) ? a.confirm : []) {
+      const { who, s, claim, done } = await find(x);
+      once(who.tg_user_id, s.id, `${who.name}, ${s.title}`);
+      writes.push(clear(who.tg_user_id, s.id));
+      if (done) { out.push(`${who.name} already has ${s.title}.`); continue; }
+      let at = claim?.created_at ?? now;
+      if (x.done_on !== undefined) {
+        const day = String(x.done_on);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || new Date(`${day}T00:00:00Z`).toJSON()?.slice(0, 10) !== day) throw new Error("done_on must be a date, e.g. 2026-11-27. Nothing was saved.");
+        at = `${day}T20:00:00.000Z`; // midday in the class's time zone
+        if (day > now.slice(0, 10) || day < new Date(Date.parse(s.announced_at) - 86400000).toISOString().slice(0, 10)) throw new Error(`${day} isn't between ${s.title}'s announcement and today. Nothing was saved.`);
+        if (at > now) at = now;
+      }
+      const why = x.note ? ` ${String(x.note).trim().slice(0, 200)}` : "";
+      // Not a Telegram message, so it takes the next free id below zero.
+      writes.push(
+        env.DB.prepare(
+          `INSERT INTO stretch_posts (chat_id, message_id, circle_id, tg_user_id, author_name, kind, text, posted_at, classified_by, confidence, class_stretch_id, completes, note)
+           VALUES (?1, (SELECT MIN(0, COALESCE(MIN(message_id), 0)) - 1 FROM stretch_posts WHERE chat_id = ?1), ?2, ?3, ?4, 'checkin', ?5, ?6, 'manual', 1, ?7, 1, ?8)`,
+        ).bind(chatId, circle.id, who.tg_user_id, who.name, `Confirmed by ${me.name}, not a post.${why}`, at, s.id, `confirmed by ${me.name}`),
+      );
+      out.push(`${who.name} now has ${s.title}.`);
+    }
+    for (const x of Array.isArray(a.decline) ? a.decline : []) {
+      const { who, s, claim } = await find(x);
+      once(who.tg_user_id, s.id, `${who.name}, ${s.title}`);
+      if (!claim) throw new Error(`${who.name} has no claim waiting for ${s.title}. Nothing was saved.`);
+      writes.push(clear(who.tg_user_id, s.id));
+      out.push(`Cleared ${who.name}'s claim for ${s.title} without counting it.`);
+    }
+    if (writes.length) await env.DB.batch(writes);
+    const waiting = (
+      await env.DB.prepare(
+        `SELECT COALESCE(m.display_name, m.name) AS name, s.id, s.title, f.created_at FROM board_flags f
+         JOIN telegram_members m ON m.chat_id = f.chat_id AND m.tg_user_id = f.tg_user_id AND m.role = 'participant'
+         JOIN class_stretches s ON s.id = f.class_stretch_id
+         WHERE f.chat_id = ? AND f.resolved_at IS NULL AND NOT EXISTS (SELECT 1 FROM stretch_posts p WHERE p.chat_id = f.chat_id AND p.tg_user_id = f.tg_user_id AND p.class_stretch_id = f.class_stretch_id AND p.completes = 1)
+         ORDER BY name, s.id`,
+      ).bind(chatId).all<{ name: string; id: number; title: string; created_at: string }>()
+    ).results;
+    if (out.length) out.push("");
+    out.push(waiting.length ? `${waiting.length} claim${waiting.length === 1 ? "" : "s"} waiting in ${circle.name}:` : `No claims waiting in ${circle.name}.`);
+    for (const w of waiting) out.push(`- ${w.name} says they did [${w.id}] ${w.title} · claimed ${w.created_at.slice(0, 10)}`);
+    return out.join("\n");
+  },
+
+  async fix_person(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    if (!chatIds.length) throw new Error(`${circle.name} has no Telegram Stretch group connected yet.`);
+    if (!a.rename_to === !a.merge_into) throw new Error("Pass rename_to or merge_into, one of them.");
+    const chatId = chatIds[0];
+    type Row = { tg_user_id: number; name: string; role: string; power_team: string | null; first_seen: string };
+    const find = async (name: unknown) =>
+      (
+        await env.DB.prepare("SELECT tg_user_id, COALESCE(display_name, name) AS name, role, power_team, first_seen FROM telegram_members WHERE chat_id = ? AND lower(COALESCE(display_name, name)) = lower(?)").bind(chatId, String(name).trim()).all<Row>()
+      ).results;
+    const one = async (name: unknown) => {
+      const r = await find(name);
+      if (r.length !== 1) throw new Error(`${r.length ? "More than one person" : "No one"} named "${name}" is on ${circle.name}'s roster. stretch_scoreboard shows the names.`);
+      return r[0];
+    };
+    const p = await one(a.name);
+    if (a.rename_to) {
+      const to = String(a.rename_to).trim().slice(0, 80);
+      if (!to) throw new Error("rename_to is empty.");
+      if ((await find(to)).some((r) => r.tg_user_id !== p.tg_user_id)) throw new Error(`${to} is already on the roster. If they're the same person, use merge_into.`);
+      await env.DB.prepare("UPDATE telegram_members SET display_name = ? WHERE chat_id = ? AND tg_user_id = ?").bind(to, chatId, p.tg_user_id).run();
+      return `${p.name} now shows as ${to}.`;
+    }
+    const into = await one(a.merge_into);
+    if (into.tg_user_id === p.tg_user_id) throw new Error("Those are the same roster entry already.");
+    // Keep the real Telegram id (above zero), so the person's next post lands on this entry.
+    if (p.tg_user_id > 0 && into.tg_user_id > 0) throw new Error(`${p.name} and ${into.name} post from two different Telegram accounts, so a merge would come apart at the next post. Ask Michael to handle this one.`);
+    const [keep, drop] = p.tg_user_id > 0 ? [p, into] : [into, p];
+    const bind = [keep.tg_user_id, chatId, drop.tg_user_id];
+    await env.DB.batch([
+      env.DB.prepare("UPDATE stretch_posts SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(...bind),
+      env.DB.prepare("UPDATE OR IGNORE class_captains SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(...bind),
+      env.DB.prepare("DELETE FROM class_captains WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, drop.tg_user_id),
+      env.DB.prepare("UPDATE OR IGNORE board_flags SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(...bind),
+      env.DB.prepare("DELETE FROM board_flags WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, drop.tg_user_id),
+      env.DB.prepare("UPDATE telegram_members SET display_name = ?, role = ?, power_team = ?, first_seen = MIN(first_seen, ?) WHERE chat_id = ? AND tg_user_id = ?").bind(into.name, into.role, into.power_team ?? p.power_team, drop.first_seen, chatId, keep.tg_user_id),
+      env.DB.prepare("DELETE FROM telegram_members WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, drop.tg_user_id),
+    ]);
+    return `Merged ${p.name} into ${into.name}: one entry now, with both sets of posts.`;
   },
 
   async unsorted_stretch_posts(a, env, me) {

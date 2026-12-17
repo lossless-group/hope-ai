@@ -129,7 +129,7 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
       id: seq.get(s.id),
       rid: s.id,
       title: s.title,
-      ask: clip(s.ask ?? s.title),
+      ask: (s.ask ?? s.title).trim(),
       announced_at: s.announced_at,
       due_text: s.due_text ?? "soon",
       due_at: s.due_at ?? new Date(Date.parse(s.announced_at) + 3 * 86400e3).toISOString(),
@@ -147,7 +147,8 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
     data.links = {};
     data.flags = (
       await env.DB.prepare(
-        `SELECT f.tg_user_id, f.class_stretch_id, f.created_at FROM board_flags f WHERE f.chat_id = ? AND f.resolved_at IS NULL ORDER BY f.created_at DESC`,
+        `SELECT f.tg_user_id, f.class_stretch_id, f.created_at FROM board_flags f WHERE f.chat_id = ? AND f.resolved_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM stretch_posts p WHERE p.chat_id = f.chat_id AND p.tg_user_id = f.tg_user_id AND p.class_stretch_id = f.class_stretch_id AND p.completes = 1) ORDER BY f.created_at DESC`,
       )
         .bind(chatId)
         .all<{ tg_user_id: number; class_stretch_id: number; created_at: string }>()
@@ -185,11 +186,6 @@ function teamsOf(roster: { name: string; power_team: string | null }[]) {
   return [...by.keys()]
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .map((name, i) => ({ name, color: TEAM_COLOR_BY_NAME[name] ?? TEAM_COLORS[i % TEAM_COLORS.length], members: by.get(name)! }));
-}
-
-function clip(text: string, max = 700): string {
-  const t = text.trim();
-  return t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
 /** The class's Stretch group, from its class circle's slug (/m/lv236). */

@@ -8,6 +8,7 @@
 
 import { faviconResponse } from "./favicon";
 import { boardFlag, boardPage, classFlag, classPage, shareImage } from "./board";
+import { captainAnswer } from "./captain";
 import { OAuthProvider, AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { handleMcp } from "./mcp";
 import { createMember, dataset, memberByCode, memberById, normalizeCode, type Env } from "./store";
@@ -50,9 +51,10 @@ const defaultHandler = {
 
     const og = url.pathname.match(/^\/m\/([a-z0-9-]+)\/og-(tall|wide)\.jpg$/);
     if (og) return shareImage(env, og[1], og[2]);
-    const cls = url.pathname.match(/^\/m\/([a-z0-9-]+)(\/captains|\/flag)?\/?$/);
+    const cls = url.pathname.match(/^\/m\/([a-z0-9-]+)(\/captains|\/flag|\/answer)?\/?$/);
     if (cls) {
       if (cls[2] === "/flag") return request.method === "POST" ? classFlag(request, env, cls[1]) : new Response("POST only", { status: 405 });
+      if (cls[2] === "/answer") return request.method === "POST" ? captainAnswer(request, env, cls[1], () => allowAttempt(env, request)) : new Response("POST only", { status: 405 });
       return classPage(env, cls[1], cls[2] === "/captains");
     }
     const board = url.pathname.match(/^\/m\/([A-Za-z0-9_.-]+?)(\/flag)?$/);

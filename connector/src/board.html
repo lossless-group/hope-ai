@@ -157,7 +157,19 @@ section { margin: 28px 0; }
 .heading-card { border-color: var(--accent); border-width: 1.5px; }
 .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; margin: 0 0 2px; }
 .stitle { font-family: var(--font-display); font-size: 26px; line-height: 1.1; margin: 0; }
-.ask { margin: 8px 0 10px; padding-left: 12px; border-left: 3px solid var(--ontime); color: var(--text-soft); font-size: 15px; }
+.ask { margin: 8px 0 10px; padding-left: 14px; border-left: 3px solid var(--ontime); color: var(--text-soft); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.ask p { margin: 0 0 10px; }
+.ask p.li { display: grid; grid-template-columns: 1.5em minmax(0, 1fr); margin-bottom: 7px; }
+.ask p.li.sub { margin-left: 1.5em; }
+.ask p.li b { font-weight: 600; color: var(--text); }
+.ask p.step { margin-top: 14px; color: var(--text); font-weight: 600; }
+.ask strong { color: var(--text); }
+.ask a { color: var(--accent-text); }
+.ask > :first-child { margin-top: 0; } .ask > :last-child { margin-bottom: 0; }
+.ask.short { max-height: 9.2em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.ask.short a { visibility: hidden; }
+.askbar { display: flex; flex-wrap: wrap; gap: 0 20px; margin: -4px 0 8px; }
+.askmore { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .due { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-soft); }
 .faces { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .face { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border); font-size: 13.5px; font-weight: 500; }
@@ -172,6 +184,9 @@ section { margin: 28px 0; }
 .btn.quiet { border-color: var(--border-strong); background: transparent; color: var(--text-soft); font-weight: 500; }
 .btn.small { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btnrow.trio { display: grid; grid-template-columns: 1fr 1fr; }
+.btnrow.trio .btn:first-child { grid-column: 1 / -1; }
+.btnrow.trio .btn { text-align: center; }
 
 /* Feed */
 .feed { list-style: none; margin: 0; padding: 0; }
@@ -253,6 +268,18 @@ section { margin: 28px 0; }
 .chips-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: thin; }
 .schip { flex: 0 0 auto; border: 1px solid var(--border-strong); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; min-height: 36px; font-weight: 500; }
 .schip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.claims { list-style: none; margin: 0; padding: 0; }
+.claims li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 12px 0; border-bottom: 1px dashed var(--border); font-size: 14.5px; }
+.claims li > span:first-child { flex: 1 1 220px; }
+.claims small { display: block; color: var(--text-dim); }
+.claims .acts { display: flex; gap: 8px; }
+.claims .btn.small, .codebox .btn { min-height: 44px; }
+.codebox { width: min(420px, calc(100vw - 32px)); border: 1px solid var(--border-strong); border-radius: 14px; padding: 20px; background: var(--card); color: var(--text); }
+.codebox::backdrop { background: rgba(10, 10, 30, .6); }
+.codebox h2 { margin: 0 0 6px; font-size: 24px; }
+.codebox p { margin: 0 0 12px; font-size: 14.5px; color: var(--text-soft); }
+.codebox input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg-soft); color: var(--text); font: 16px var(--font-mono); }
+.codebox .err { margin: 8px 0 0; color: var(--accent-text); font-weight: 600; }
 .private-note { font-size: 12.5px; color: var(--text-soft); background: var(--bg-soft); border: 1px dashed var(--border-strong); border-radius: 6px; padding: 8px 10px; margin: 10px 0 8px; }
 .grid { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 12.5px; }
 .grid th { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); font-weight: 500; }
@@ -364,6 +391,13 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
 </div>
 
 <div class="mybar" id="mybar"></div>
+<dialog class="codebox" id="codebox" aria-labelledby="codeh"><form id="codeform">
+  <h2 class="stitle" id="codeh">Are you a captain?</h2>
+  <p><label for="codein">Enter your Hope AI access code, the one you used to connect Claude. This device will remember you.</label></p>
+  <input id="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+  <p class="err" id="codeerr" role="alert"></p>
+  <div class="btnrow"><button class="btn" type="submit">Continue</button><button class="btn quiet small" type="button" data-codeclose>Cancel</button></div>
+</form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="application/json" id="fixture">__BOARD_DATA__</script>
@@ -417,6 +451,56 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
 
   // ── helpers ────────────────────────────────────────────
   function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+  // A Stretch's announcement the way it was written: paragraphs, numbered steps and
+  // bullets on their own lines, *bold* as bold, links as links. It skips an opening
+  // line that only repeats the title shown above it.
+  function inline(t) {
+    return esc(t).split(/(https?:\/\/[^\s<]+)/).map(function (part, i) {
+      if (i % 2) {
+        var end = (part.match(/(?:[.,!?)*]|&quot;|&#39;)+$/) || [''])[0], url = part.slice(0, part.length - end.length);
+        return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url.replace(/^https?:\/\/(www\.)?/, '') + '</a>' + end.replace(/\*/g, '');
+      }
+      return part.replace(/\*+([^*\s](?:[^*]*[^*\s])?)\*+/g, '<strong>$1</strong>').replace(/(^|[^\w*])\*+(?=[^\s*])/g, '$1').replace(/([^\s*])\*+(?=\s|$)/g, '$1');
+    }).join('');
+  }
+  var ITEM = /^(\d{1,2}\)|\d{1,2}\.(?= )|[a-z][.)](?= )|[•–-](?= )) ?(.+)$/;
+  function isStep(m) { return /^\d/.test(m[1]) && m[2].length < 60 && !/[.?!:]$/.test(m[2]); } // "1. Share your score" heads what follows
+  function askLines(s) {
+    return s.ask.replace(/([^\n]) +• /g, '$1\n• ').split('\n').map(function (l) { return l.replace(/[\s\u00a0]+/g, ' ').trim(); });
+  }
+  // The whole announcement to paste into Telegram, with an empty line under every
+  // question and bullet to answer on. Telegram turns **bold** into bold when sent.
+  function askCopy(s) {
+    var out = [], gap = false;
+    askLines(s).forEach(function (l) {
+      if (!l) { if (!gap && out.length && out[out.length - 1]) out.push(''); return; }
+      out.push(l); gap = false;
+      var m = l.match(ITEM);
+      if (m && !isStep(m)) { out.push('', ''); gap = true; }
+    });
+    while (out.length > 1 && !out[out.length - 1] && !out[out.length - 2]) out.pop();
+    var tidy = function (l) { var d = document.createElement('div'); d.innerHTML = inline(l).replace(/<\/?strong>/g, '**').replace(/<a href="([^"]*)"[^>]*>[^<]*<\/a>/g, '$1'); return d.textContent; };
+    return { text: out.map(tidy).join('\n'), html: out.map(function (l) { return '<div>' + (l ? inline(l) : '<br>') + '</div>'; }).join('') };
+  }
+  function askHtml(s) {
+    var plain = function (t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var lines = askLines(s).filter(Boolean);
+    while (lines.length > 1 && (plain(lines[0]) === plain(s.title) || plain(lines[0]) === 'newstretch')) lines.shift();
+    return lines.map(function (l) {
+      var m = l.match(ITEM);
+      if (!m) return '<p>' + inline(l) + '</p>';
+      if (isStep(m)) return '<p class="li step"><b>' + m[1] + '</b><span>' + inline(m[2]) + '</span></p>';
+      return '<p class="li' + (/^[a-z]/.test(m[1]) ? ' sub' : '') + '"><b>' + (/^[–-]$/.test(m[1]) ? '•' : m[1]) + '</b><span>' + inline(m[2]) + '</span></p>';
+    }).join('');
+  }
+  // Long ones start folded; what someone opened stays open when the page redraws.
+  var askOpen = {};
+  function askBlock(s, where) {
+    var id = 'ask-' + where + '-' + s.id, long = s.ask.length > 420, open = !long || askOpen[id];
+    return '<div class="ask' + (open ? '' : ' short') + '" id="' + id + '">' + askHtml(s) + '</div><div class="askbar">' +
+      (long ? '<button type="button" class="askmore" data-ask="' + id + '" aria-controls="' + id + '" aria-expanded="' + !!open + '">' + (open ? 'Show less' : 'Read the whole Stretch') + '</button>' : '') +
+      '<button type="button" class="askmore" data-askcopy="' + s.id + '">Copy with formatting</button></div>';
+  }
   function dayOf(d) { return Math.floor((d - DAY1) / MS_D) + 1; }
   function dateOfDay(n) { return new Date(DAY1.getTime() + (n - 1) * MS_D); }
   // Times show in the class's time zone, whatever the viewer's.
@@ -577,7 +661,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
       var left = Math.max(0, Math.round((open.due - NOW) / MS_D));
       h.push('<section aria-labelledby="h-open"><article class="card heading-card"><div class="card-head"><p class="kicker">Where everyone is heading · Stretch ' + open.id + '</p>' +
         '<h2 class="stitle" id="h-open">' + esc(open.title) + '</h2></div><div class="card-body">' +
-        '<p class="ask">“' + esc(open.ask) + '”</p>' +
+        askBlock(open, 'class') +
         '<p class="due">Due ' + esc(open.due_text) + ' · ' + (left <= 1 ? 'tomorrow' : 'in ' + left + ' days') + '</p>' +
         '<p class="social" style="margin-top:10px"><strong>' + plural(b.all.length, 'person is', 'people are') + ' already in.</strong> ' + (b.all.length ? 'Join ' + esc(list(b.all.map(function (c) { return first(c.who); }))) + '.' : 'Be the first light.') + '</p>' +
         '<div class="faces">' + faces(b.all) + '</div>' +
@@ -626,7 +710,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
 
   var justLit = null;
   function assistantPrompt(s) {
-    return 'I\'m in ' + CLASS + ' and I want to do the Stretch "' + s.title + '". The assignment: ' + s.ask + ' Help me plan it today, then help me write my post for the STRETCH LINE.';
+    return 'I\'m in ' + CLASS + ' and I want to do the Stretch "' + s.title + '". The assignment:\n\n' + s.ask + '\n\nHelp me plan it today, then help me write my post for the STRETCH LINE.';
   }
 
   // ── View: summit, the power teams' climb ──
@@ -814,12 +898,12 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
         h.push('<article class="card catch" aria-labelledby="c-' + s.id + '"><div class="card-head">' +
           '<p class="kicker">' + (open ? 'Open now · lands on time' : 'Catch-up') + ' · Stretch ' + s.id + '</p>' +
           '<h3 class="stitle" id="c-' + s.id + '">' + esc(s.title) + '</h3></div><div class="card-body">' +
-          '<p class="ask">“' + esc(s.ask) + '”</p>' +
+          askBlock(s, 'you') +
           '<div class="meta">' + (open ? '<span class="pill open">due ' + esc(s.due_text) + '</span>' : '<span class="pill up">counts until Day ' + LEN + '</span><span class="pill">was due ' + fmtDate(s.due) + '</span>') + '</div>' +
           '<p class="social" style="margin-top:10px">' + (open
             ? '<strong>' + plural(b.all.length, 'classmate has', 'classmates have') + '</strong> done it so far' + (recent ? ', most recently ' + nm(recent.who) + ' ' + ago(recent.at) : '') + '.'
             : '<strong>' + plural(b.all.length, 'classmate', 'classmates') + '</strong> did this, <strong class="verb-up">' + b.up.length + ' of them as catch-ups</strong>' + (recent ? '. Most recent: ' + nm(recent.who) + ', ' + ago(recent.at) : '') + '.') + '</p>' +
-          '<div class="btnrow"><button class="btn" data-post="' + s.id + '">Post it in the STRETCH LINE</button>' +
+          '<div class="btnrow trio"><button class="btn" data-post="' + s.id + '">Post it in the STRETCH LINE</button>' +
           '<button class="btn ghost small" data-copy="' + s.id + '">Plan it with my assistant</button>' +
           '<button class="btn quiet small" data-flag="' + s.id + '">I already did this</button></div>' +
           '</div></article>');
@@ -868,9 +952,11 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     h.push('<p class="lede">Copy the post, share it in the STRETCH LINE, and spend the time on the people instead of the tally.</p></section>');
 
     var FL = DATA.flags || [];
-    if (FL.length) h.push('<section aria-labelledby="h-flags"><article class="card"><div class="card-head"><p class="kicker">To check · from personal links</p><h2 class="stitle" id="h-flags">“I already did this”</h2></div><div class="card-body"><ul class="feed">' +
-      FL.map(function (x) { var st = SBY[x.stretch_id]; return '<li><span><strong>' + nm(x.who) + '</strong> says they did <strong>' + esc(st ? st.title : 'a Stretch') + '</strong> · ' + ago(new Date(x.at)) + '</span></li>'; }).join('') +
-      '</ul><p class="private-note">If the count missed their post, fix it with your assistant (fix_completion), or tell Michael.</p></div></article></section>');
+    if (FL.length) h.push('<section aria-labelledby="h-flags"><article class="card"><div class="card-head"><p class="kicker">To check · from personal links</p><h2 class="stitle" id="h-flags">“I already did this”</h2></div><div class="card-body"><ul class="claims">' +
+      FL.map(function (x) { var st = SBY[x.stretch_id]; return '<li><span><strong>' + nm(x.who) + '</strong> says they did <strong>' + esc(st ? st.title : 'a Stretch') + '</strong><small>' + ago(new Date(x.at)) + '</small></span><span class="acts">' +
+        '<button class="btn small" data-answer="confirm" data-who="' + esc(x.who) + '" data-st="' + x.stretch_id + '">Mark complete</button>' +
+        '<button class="btn quiet small" data-answer="decline" data-who="' + esc(x.who) + '" data-st="' + x.stretch_id + '">Not yet</button></span></li>'; }).join('') +
+      '</ul><p class="private-note"><strong>Mark complete</strong> counts right away, with no post needed. <strong>Not yet</strong> clears the claim without counting it.</p></div></article></section>');
     h.push('<section aria-labelledby="h-post"><article class="card"><div class="card-head"><p class="kicker">Ready to post · names only who did it</p><h2 class="stitle" id="h-post">This week’s momentum moment</h2></div><div class="card-body">' +
       '<pre class="post" id="postText">' + esc(captainPost(M)) + '</pre>' +
       '<div class="btnrow"><button class="btn" data-copypost>Copy for Telegram</button></div></div></article></section>');
@@ -886,7 +972,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
       '<dl class="kv"><dt>Done on time</dt><dd>' + b.on.length + '</dd><dt>Caught up</dt><dd>' + b.up.length + '</dd><dt>Not yet</dt><dd>' + missing.length + ' of ' + N + '</dd></dl>' +
       '<p class="social" style="margin:12px 0 6px"><strong>In</strong></p><div class="namechips">' + b.all.map(function (c) { return '<span class="chip ' + (c.on_time ? 'on' : 'up') + '">' + (c.on_time ? '☀️ ' : '🌊 ') + nm(c.who) + '</span>'; }).join('') + '</div>' +
       '<p class="private-note">🔒 <strong>Not yet</strong> is for captains and coaches only: a quiet, personal nudge, never a list in the group.</p>' +
-      '<div class="namechips">' + missing.map(function (p) { return '<span class="chip miss">' + nm(p) + '</span>'; }).join('') + '</div>' +
+      '<ul class="claims">' + missing.map(function (p) { return '<li><span>' + nm(p) + '</span><span class="acts"><button class="btn quiet small" data-answer="confirm" data-sure data-who="' + esc(p) + '" data-st="' + s.id + '" aria-label="Mark ' + esc(p) + ' complete">Mark complete</button></span></li>'; }).join('') + '</ul>' +
       '</div></article></section>');
 
     // quiet people
@@ -996,8 +1082,37 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3600);
   }
-  function copy(text, ok) {
+  // A captain marks a Stretch done. The server asks for their access code once per device.
+  var asking = null;
+  function answer(q, code) {
+    var body = { action: q.action, name: q.who, stretch_id: SBY[q.st].rid };
+    if (code) body.code = code;
+    return fetch('/m/' + DATA['class'].slug + '/answer', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, message: j.message }; }); })
+      .catch(function () { return { status: 0, message: 'Couldn’t reach the board. Check your connection and try again.' }; })
+      .then(function (r) {
+        var box = document.getElementById('codebox');
+        if (r.status === 401 || (box.open && r.status !== 200)) {
+          asking = q; document.getElementById('codeerr').textContent = code ? r.message : '';
+          if (!box.open) box.showModal();
+          document.getElementById('codein').select(); return;
+        }
+        if (r.status !== 200) { toast(r.message); renderCaptains(compute()); return; }
+        try { sessionStorage.setItem('captain-back', JSON.stringify({ y: window.scrollY, sid: capSid, msg: r.message })); } catch (e) {}
+        location.hash = '#captains'; location.reload();
+      });
+  }
+  document.getElementById('codeform').addEventListener('submit', function (e) {
+    e.preventDefault(); var code = document.getElementById('codein').value.trim(); if (code && asking) answer(asking, code);
+  });
+  document.getElementById('codebox').addEventListener('close', function () { document.getElementById('codein').value = ''; asking = null; });
+
+  function copy(text, ok, html) {
     function done() { toast(ok); }
+    if (html && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem && window.isSecureContext) {
+      navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]).then(done, function () { copy(text, ok); });
+      return;
+    }
     if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, fallback); } else fallback();
     function fallback() {
       var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -1010,6 +1125,25 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     var hatEl = e.target.closest('.hat[data-hat]');
     if (hatEl) { e.preventDefault(); e.stopPropagation(); toast('🏴‍☠️ ' + hatEl.dataset.hat); return; }
     var el = e.target.closest('button'); if (!el) return;
+    if (el.hasAttribute('data-codeclose')) { document.getElementById('codebox').close(); return; }
+    if (el.dataset.answer) {
+      // From the full roster a stray tap is easy, so it takes two.
+      if (el.hasAttribute('data-sure')) { el.removeAttribute('data-sure'); el.classList.remove('quiet'); el.textContent = 'Yes, ' + first(el.dataset.who) + ' did it'; el.removeAttribute('aria-label'); return; }
+      el.disabled = true;
+      answer({ action: el.dataset.answer, who: el.dataset.who, st: +el.dataset.st }).then(function () { el.disabled = false; });
+      return;
+    }
+    if (el.dataset.askcopy) {
+      var ac = askCopy(SBY[+el.dataset.askcopy]);
+      copy(ac.text, 'Copied. Paste it in Telegram and type your answers under the questions.', ac.html); return;
+    }
+    if (el.dataset.ask) {
+      var box = document.getElementById(el.dataset.ask), full = !askOpen[el.dataset.ask];
+      askOpen[el.dataset.ask] = full; box.classList.toggle('short', !full);
+      el.setAttribute('aria-expanded', full); el.textContent = full ? 'Show less' : 'Read the whole Stretch';
+      if (!full && box.getBoundingClientRect().top < 0) box.closest('article').scrollIntoView();
+      return;
+    }
     if (el.dataset.trail) {
       trail = el.dataset.trail; renderSummit(compute());
       history.replaceState(null, '', trail === 'enrollments' ? '#enrollments' : '#summit');
@@ -1071,8 +1205,12 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
   }
   ['class', 'summit', 'you', 'captains'].forEach(function (v) { if (VIEWS.indexOf(v) < 0) document.getElementById('tab-' + v).hidden = true; });
   if (VIEWS.length < 2) document.querySelector('nav.tabs').hidden = true;
+  var back = null;
+  try { back = JSON.parse(sessionStorage.getItem('captain-back')); sessionStorage.removeItem('captain-back'); } catch (e) {}
+  if (back && SBY[back.sid]) capSid = back.sid;
   renderAll();
   show(location.hash.slice(1) || (FIXED_YOU ? 'you' : 'class'));
+  if (back) { window.scrollTo({ top: back.y, behavior: 'instant' }); toast(back.msg); }
 })();
 </script>
 </body>

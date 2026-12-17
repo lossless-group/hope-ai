@@ -4,7 +4,8 @@ import { getPlatformProxy } from "wrangler";
 import { readFileSync, readdirSync } from "node:fs";
 import { HANDLERS } from "../src/tools";
 import { handle } from "../src/mcp";
-import { createMember, type Env } from "../src/store";
+import { createMember, resetCode, type Env } from "../src/store";
+import { captainAnswer } from "../src/captain";
 import { processUpdate, linkToken } from "../src/telegram";
 import { boardData } from "../src/board";
 
@@ -241,6 +242,59 @@ await env.DB.prepare("UPDATE stretch_posts SET level = 'private' WHERE id = ?").
 check(!(await call("unsorted_stretch_posts", {}, coach)).includes("$700 donation"), "a hidden post's text should stay hidden");
 const bd: any = await boardData(env, "c", CHAT);
 check(bd.stretches.some((x: any) => x.title === "Sample Fundraiser" && x.ask.includes("Raise it together")), "the added Stretch should be on the board with its wording");
+
+// ---- captains confirm a claim that has no saved post
+const gap = (await env.DB.prepare("SELECT m.tg_user_id, m.name FROM telegram_members m WHERE m.chat_id = ?1 AND m.role = 'participant' AND NOT EXISTS (SELECT 1 FROM stretch_posts p WHERE p.chat_id = ?1 AND p.tg_user_id = m.tg_user_id AND p.class_stretch_id = ?2 AND p.completes = 1) LIMIT 1").bind(CHAT, fid).first<{ tg_user_id: number; name: string }>())!;
+const claimIt = () => env.DB.prepare("INSERT INTO board_flags (chat_id, tg_user_id, class_stretch_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET resolved_at = NULL").bind(CHAT, gap.tg_user_id, fid, new Date().toISOString()).run();
+const tally = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM stretch_posts WHERE chat_id = ? AND tg_user_id = ? AND class_stretch_id = ? AND completes = 1").bind(CHAT, gap.tg_user_id, fid).first<{ n: number }>())!.n;
+await claimIt();
+await call("confirm_stretches", {}, ana, true); // not a captain
+check((await call("confirm_stretches", {}, coach)).includes(`${gap.name} says they did [${fid}]`), "the claim should be listed");
+await call("confirm_stretches", { confirm: [{ name: gap.name, stretch_id: fid }, { name: "Nobody Here", stretch_id: fid }] }, coach, true);
+await call("confirm_stretches", { confirm: [{ name: gap.name, stretch_id: fid, done_on: "2020-01-01" }] }, coach, true);
+await call("confirm_stretches", { confirm: [{ name: gap.name, stretch_id: 99999 }] }, coach, true);
+check((await tally()) === 0, "a bad line should confirm nothing");
+await call("confirm_stretches", { decline: [{ name: gap.name, stretch_id: fid }] }, coach);
+check((await tally()) === 0 && (await call("confirm_stretches", {}, coach)).includes("No claims waiting"), "declining should clear the claim without counting it");
+await claimIt();
+check((await call("confirm_stretches", { confirm: [{ name: gap.name.toUpperCase(), stretch_id: fid, note: "saw it" }] }, coach)).includes("No claims waiting"), "confirming should clear the claim");
+await call("confirm_stretches", { confirm: [{ name: gap.name, stretch_id: fid }] }, coach);
+check((await tally()) === 1, "a confirmation should count once");
+await env.DB.prepare("DELETE FROM stretch_posts WHERE chat_id = ? AND note LIKE 'confirmed by %'").bind(CHAT).run();
+
+// ---- everything a class captain (not an admin or coach) corrects, including people
+const { member: cap } = await createMember(env, "Cam Captain", null);
+await env.DB.prepare("INSERT INTO memberships (circle_id, member_id, role) SELECT circle_id, ?, 'captain' FROM telegram_groups WHERE chat_id = ?").bind(cap.id, CHAT).run();
+await env.DB.prepare("INSERT INTO telegram_members (chat_id, tg_user_id, name, first_seen, last_seen, role) VALUES (?1, -501, 'Dup Placeholder', '2026-01-01', '2026-01-01', 'participant'), (?1, 501, 'Dup Live', '2026-02-01', '2026-02-01', 'participant'), (?1, 502, 'Other Live', '2026-02-01', '2026-02-01', 'participant')").bind(CHAT).run();
+check((await call("confirm_stretches", { confirm: [{ name: "Dup Placeholder", stretch_id: fid }] }, cap)).includes("now has"), "a captain should be able to confirm a Stretch");
+// The same, from the captains' page: a code the first time, then the cookie.
+const slugOf = (await env.DB.prepare("SELECT c.slug FROM circles c JOIN telegram_groups g ON g.circle_id = c.id WHERE g.chat_id = ?").bind(CHAT).first<{ slug: string }>())!.slug;
+const press = (body: any, headers: Record<string, string> = {}, allow = true) =>
+  captainAnswer(new Request("https://x.test/m/a/answer", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ name: "Other Live", stretch_id: fid, action: "confirm", ...body }) }), env, slugOf, async () => allow);
+const otherDone = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM stretch_posts WHERE tg_user_id = 502 AND completes = 1").first<{ n: number }>())!.n;
+const capCode = await resetCode(env, cap.id);
+check((await press({})).status === 401 && (await press({ code: "WRONG" })).status === 401, "the page needs a real access code");
+check((await press({ code: capCode }, {}, false)).status === 429, "code tries should be limited");
+check((await press({ code: await resetCode(env, ana.id) })).status === 403, "a member who isn't a captain can't mark anyone complete");
+check((await press({ code: capCode }, { origin: "https://evil.test" })).status === 400, "another site can't press the button");
+check((await otherDone()) === 0, "refused presses should change nothing");
+const pressed = await press({ code: capCode });
+const jar = (pressed.headers.get("set-cookie") ?? "").split(";")[0];
+check(pressed.status === 200 && (await otherDone()) === 1 && /HttpOnly; Secure; SameSite=Strict/.test(pressed.headers.get("set-cookie")!), "a captain's press should count");
+check((await press({}, { cookie: jar })).status === 200 && (await otherDone()) === 1, "the cookie should stand in for the code, and count once");
+check((await press({}, { cookie: jar.slice(0, -2) + "xx" })).status === 401, "a forged cookie should fail");
+await resetCode(env, cap.id);
+check((await press({}, { cookie: jar })).status === 401, "a new access code should sign old devices out");
+await env.DB.prepare("DELETE FROM stretch_posts WHERE tg_user_id = 502").run();
+await call("fix_person", { name: "Dup Live", rename_to: "Other Live" }, cap, true); // taken
+await call("fix_person", { name: "Dup Live", merge_into: "Other Live" }, cap, true); // two real accounts
+await call("fix_person", { name: "Dup Live", rename_to: "X" }, ana, true);
+await call("fix_person", { name: "Dup Live", merge_into: "Dup Placeholder" }, cap);
+const merged = (await env.DB.prepare("SELECT m.tg_user_id, m.display_name, (SELECT COUNT(*) FROM stretch_posts p WHERE p.chat_id = m.chat_id AND p.tg_user_id = m.tg_user_id) AS n FROM telegram_members m WHERE m.chat_id = ? AND ABS(m.tg_user_id) = 501").bind(CHAT).all<any>()).results;
+check(merged.length === 1 && merged[0].tg_user_id === 501 && merged[0].display_name === "Dup Placeholder" && merged[0].n === 1, "a merge should keep the real Telegram id, the chosen name and the posts");
+check((await call("fix_person", { name: "Dup Placeholder", rename_to: "Dana Right" }, cap)).includes("Dana Right"), "a captain should be able to rename someone");
+await call("fix_completion", { post_id: (await env.DB.prepare("SELECT id FROM stretch_posts WHERE tg_user_id = 501").first<{ id: number }>())!.id, completes: false }, cap);
+await env.DB.batch(["DELETE FROM stretch_posts WHERE tg_user_id = 501", "DELETE FROM telegram_members WHERE tg_user_id IN (501, 502)"].map((q) => env.DB.prepare(q)));
 
 // ---- a corrected name shows in the tools too, not only on the board
 const renamed = (await env.DB.prepare("SELECT m.tg_user_id, m.name FROM telegram_members m WHERE m.chat_id = ? AND m.role = 'participant' AND EXISTS (SELECT 1 FROM stretch_posts p WHERE p.chat_id = m.chat_id AND p.tg_user_id = m.tg_user_id AND p.level = 'class') LIMIT 1").bind(CHAT).first<{ tg_user_id: number; name: string }>())!;

@@ -192,6 +192,19 @@ dropped, the Worker logs its message id and length (never its text or author),
 so a missed announcement leaves a trace. Make someone a captain with
 `add_to_circle` and role `captain`.
 
+### What captains can correct
+
+Captains, coaches and admins can fix the class's data themselves:
+
+- **Mark a Stretch done without a post:** the **Mark complete** buttons on
+  `/m/<class>/captains`, or `confirm_stretches` from their assistant. It's kept
+  as a record under the captain's name, not passed off as a post. The page asks for their
+  access code once per device (a signed, HttpOnly cookie after that); a new
+  access code signs old devices out.
+- **A post filed wrongly:** `fix_completion`. Undo a confirmation the same way.
+- **A wrong name, or one person listed twice:** `fix_person`. Two people who both
+  post from real Telegram accounts can't be merged.
+
 ### Enrollments on the Summit
 
 The Summit tab has two trails: **Stretches** (a lane per power team) and
