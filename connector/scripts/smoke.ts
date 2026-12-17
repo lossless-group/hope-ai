@@ -242,6 +242,21 @@ check(!(await call("unsorted_stretch_posts", {}, coach)).includes("$700 donation
 const bd: any = await boardData(env, "c", CHAT);
 check(bd.stretches.some((x: any) => x.title === "Sample Fundraiser" && x.ask.includes("Raise it together")), "the added Stretch should be on the board with its wording");
 
+// ---- enrollments: captains enter each power team's total toward one shared goal
+check(bd.enrollments === null, "no enrollments on the board until there's a goal");
+await env.DB.prepare("UPDATE telegram_members SET power_team = CASE WHEN tg_user_id = (SELECT MIN(tg_user_id) FROM telegram_members WHERE chat_id = ?1 AND role = 'participant') THEN 'Red' ELSE 'Blue' END WHERE chat_id = ?1 AND role = 'participant'").bind(CHAT).run();
+await call("set_enrollments", { counts: [{ team: "Red", enrolled: 5 }], goal: 20 }, ana, true); // not a captain
+await call("set_enrollments", { counts: [{ team: "Red", enrolled: 5 }, { team: "Green", enrolled: 1 }], goal: 20 }, coach, true);
+await call("set_enrollments", { counts: [{ team: "Red", enrolled: -1 }] }, coach, true);
+await call("set_enrollments", { counts: [{ team: "Red", enrolled: 5 }], as_of: "2099-01-01" }, coach, true);
+await call("set_enrollments", { counts: [{ team: "Red", enrolled: 5 }], as_of: "2026-02-31" }, coach, true);
+check((await env.DB.prepare("SELECT COUNT(*) AS n FROM team_enrollments").first<{ n: number }>())!.n === 0, "a bad count should save nothing");
+await call("set_enrollments", { counts: [{ team: "red", enrolled: 5 }], goal: 20, as_of: "2026-12-10", note: "from the sheet" }, coach);
+await call("set_enrollments", { counts: [{ team: "Red", enrolled: 3 }], as_of: "2026-12-01" }, coach); // older: kept, not shown
+const enr = ((await boardData(env, "c", CHAT)) as any).enrollments;
+check(enr.goal === 20 && enr.total === 5 && enr.as_of === "2026-12-10" && enr.note === "from the sheet", "the newest count should show with its date");
+check((await call("set_enrollments", {}, coach)).includes("5 of 20"), "set_enrollments with nothing to set should report");
+
 // ---- /stretch: a captain adds a missed announcement by replying to it
 const CAP_TG = 777;
 const said = () => String(sent[sent.length - 1].body.text);

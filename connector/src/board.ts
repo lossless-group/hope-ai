@@ -39,10 +39,10 @@ export async function verifyBoard(env: Env, token: string): Promise<{ kind: Boar
 export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUserId = 0) {
   const tz = env.DEFAULT_TIMEZONE ?? "America/Los_Angeles";
   const group = await env.DB.prepare(
-    `SELECT g.title, c.name, c.slug, c.day_one, c.length_days FROM telegram_groups g LEFT JOIN circles c ON c.id = g.circle_id WHERE g.chat_id = ?`,
+    `SELECT g.title, c.name, c.slug, c.day_one, c.length_days, c.enrollment_goal FROM telegram_groups g LEFT JOIN circles c ON c.id = g.circle_id WHERE g.chat_id = ?`,
   )
     .bind(chatId)
-    .first<{ title: string | null; name: string | null; slug: string | null; day_one: string | null; length_days: number | null }>();
+    .first<{ title: string | null; name: string | null; slug: string | null; day_one: string | null; length_days: number | null; enrollment_goal: number | null }>();
   if (!group) return null;
 
   const stretches = (
@@ -120,6 +120,7 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
     you,
     views: (kind === "s" ? ["class", "summit", "captains"] : kind === "n" || you ? ["class", "summit", "you"] : ["class", "summit"]).filter((v) => v !== "summit" || teams.length),
     teams,
+    enrollments: group.enrollment_goal ? await enrollmentsOf(env, chatId, group.enrollment_goal, teams.map((t) => t.name)) : null,
     captains,
     captain_kinds: CAPTAIN_KINDS,
     captain_order: Object.keys(CAPTAIN_KINDS),
@@ -155,6 +156,21 @@ export async function boardData(env: Env, kind: BoardKind, chatId: number, tgUse
       .map((f) => ({ who: nameOf.get(f.tg_user_id), stretch_id: seq.get(f.class_stretch_id), at: f.created_at }));
   }
   return data;
+}
+
+/** Each power team's latest enrollment count toward the class's shared goal. A team with no entry counts as 0. */
+export async function enrollmentsOf(env: Env, chatId: number, goal: number, teams: string[]) {
+  const rows = (
+    await env.DB.prepare("SELECT team, enrolled, as_of, note FROM team_enrollments WHERE chat_id = ? ORDER BY as_of, id")
+      .bind(chatId)
+      .all<{ team: string; enrolled: number; as_of: string; note: string | null }>()
+  ).results;
+  const latest = new Map(rows.map((r) => [r.team, r]));
+  const counts = teams.map((team) => ({ team, enrolled: latest.get(team)?.enrolled ?? 0 }));
+  const shown = teams.flatMap((t) => latest.get(t) ?? []);
+  // The oldest of the counts shown, so the page never looks fresher than it is.
+  const oldest = shown.sort((a, b) => a.as_of.localeCompare(b.as_of))[0];
+  return { goal, total: counts.reduce((n, c) => n + c.enrolled, 0), teams: counts, as_of: oldest?.as_of ?? null, note: oldest?.note ?? null };
 }
 
 // Colors for power teams without one of their own below, in name order.

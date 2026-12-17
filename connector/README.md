@@ -192,6 +192,20 @@ dropped, the Worker logs its message id and length (never its text or author),
 so a missed announcement leaves a trace. Make someone a captain with
 `add_to_circle` and role `captain`.
 
+### Enrollments on the Summit
+
+The Summit tab has two trails: **Stretches** (a lane per power team) and
+**Enrollments** (one trail every team adds to, toward the class's shared goal).
+The toggle shows once the class has power teams and a goal.
+
+Captains, coaches and admins enter each team's running total with
+`set_enrollments` (*"Care Bears are at 12, Legacy Team 25, Team WIT 9, from
+today's spreadsheet"*). Tex doesn't read enrollments from the chat, and the
+table holds team totals only, never who was enrolled. Every entry is kept in
+`team_enrollments`; a team's latest by date is what shows, along with the date of
+the oldest count on the page. Counts are stored by team name, so re-enter them
+after renaming a team.
+
 ### Setting up a class
 
 1. In Telegram, talk to **@BotFather**: `/newbot`, give it a name. Then

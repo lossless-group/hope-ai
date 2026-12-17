@@ -64,7 +64,7 @@ import {
 } from "./store";
 import { clockLine, summaryView, today, weekView } from "./views";
 import { signLink } from "./links";
-import { boardLink } from "./board";
+import { boardLink, enrollmentsOf } from "./board";
 import { catalogFor, bindGroup, botInfo, classify, linkToken, setupWebhook, tg, tgUserOf, type StretchPost } from "./telegram";
 
 type Args = Record<string, any>;
@@ -471,6 +471,21 @@ export const TOOLS: Tool[] = [
       { names: { type: "array", items: { type: "string" } }, team: { type: "string" }, circle: { type: "string" } },
       ["names"],
     ),
+  },
+  {
+    name: "set_enrollments",
+    description:
+      "Captains/coaches/admins: set each power team's enrollment total for the Summit's Enrollments view, where every team adds to one shared goal. Totals so far, not new ones since last time. Take them from the class's own count (a spreadsheet, a screenshot, or what the captain says); never estimate them from chat, and never record who was enrolled. Teams left out keep their last count. With no counts or goal, shows where things stand.",
+    inputSchema: obj({
+      counts: {
+        type: "array",
+        items: { type: "object", properties: { team: { type: "string", description: "Power team name as the board shows it." }, enrolled: { type: "number", description: "Total so far." } }, required: ["team", "enrolled"] },
+      },
+      goal: { type: "number", description: "The class's shared goal, e.g. 95." },
+      as_of: { type: "string", description: "The date the count is from, YYYY-MM-DD. Default today." },
+      note: { type: "string", description: 'Where it came from, shown on the board, e.g. "from the class spreadsheet".' },
+      circle: { type: "string" },
+    }),
   },
   {
     name: "link_telegram",
@@ -1240,6 +1255,47 @@ export const HANDLERS: Record<string, Handler> = {
     }
     const done = names.length - missing.length;
     return `${done} ${done === 1 ? "person" : "people"} ${team ? `on ${team}` : "taken off their team"}.${missing.length ? ` Not on the roster: ${missing.join(", ")}.` : ""}`;
+  },
+
+  async set_enrollments(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    if (!chatIds.length) throw new Error(`${circle.name} has no Telegram Stretch group connected yet.`);
+    const chatId = chatIds[0];
+    const teams = (
+      await env.DB.prepare("SELECT DISTINCT power_team AS t FROM telegram_members WHERE chat_id = ? AND role = 'participant' AND power_team IS NOT NULL ORDER BY 1").bind(chatId).all<{ t: string }>()
+    ).results.map((r) => r.t);
+    if (!teams.length) throw new Error("No power teams yet. Put people on teams with set_power_team first.");
+    // Check everything before saving anything.
+    const whole = (v: unknown, what: string, min: number) => {
+      const n = typeof v === "number" ? v : NaN;
+      if (!Number.isInteger(n) || n < min) throw new Error(`${what} must be a whole number, ${min} or more. Nothing was saved.`);
+      return n;
+    };
+    const counts = (Array.isArray(a.counts) ? a.counts : []).map((c: any) => {
+      const team = teams.find((t) => t.toLowerCase() === String(c?.team ?? "").trim().toLowerCase());
+      if (!team) throw new Error(`No power team "${c?.team}". The teams are ${teams.join(", ")}. Nothing was saved.`);
+      return { team, enrolled: whole(c.enrolled, `${team}'s total`, 0) };
+    });
+    if (new Set(counts.map((c) => c.team)).size !== counts.length) throw new Error("A team is listed twice. Nothing was saved.");
+    const goal = a.goal === undefined ? null : whole(a.goal, "The goal", 1);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: env.DEFAULT_TIMEZONE ?? "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const asOf = a.as_of === undefined ? today : String(a.as_of);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || new Date(`${asOf}T00:00:00Z`).toJSON()?.slice(0, 10) !== asOf) throw new Error("as_of must be a date, e.g. 2026-12-17. Nothing was saved.");
+    if (asOf > today) throw new Error("as_of is in the future. Nothing was saved.");
+    const note = a.note ? String(a.note).trim().slice(0, 120) : null;
+    const writes = counts.map((c) =>
+      env.DB.prepare("INSERT INTO team_enrollments (chat_id, team, enrolled, as_of, note, set_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(chatId, c.team, c.enrolled, asOf, note, me.name, new Date().toISOString()),
+    );
+    if (goal !== null) writes.push(env.DB.prepare("UPDATE circles SET enrollment_goal = ? WHERE id = ?").bind(goal, circle.id));
+    if (writes.length) await env.DB.batch(writes);
+    const set = (await env.DB.prepare("SELECT enrollment_goal AS g FROM circles WHERE id = ?").bind(circle.id).first<{ g: number | null }>())?.g ?? null;
+    const e = await enrollmentsOf(env, chatId, set ?? 0, teams);
+    return [
+      `${circle.name} enrollments: ${e.total}${set ? ` of ${set}` : ""}${e.as_of ? `, as of ${e.as_of}` : ""}.`,
+      ...e.teams.map((t) => `- ${t.team}: ${t.enrolled}`),
+      ...(set ? [] : ["No goal set, so the board doesn't show enrollments yet. Ask the captain for the class's goal."]),
+    ].join("\n");
   },
 
   async link_telegram(_a, env, me) {

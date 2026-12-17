@@ -295,6 +295,12 @@ footer { margin: 40px 0 0; font-size: 12px; color: var(--text-dim); text-align: 
 .summit-svg .pct { font: 700 12px var(--font-mono); }
 .summit-svg .tname { font: 700 12.5px var(--font-sans); }
 .summit-svg .flag-l { fill: var(--text); font: 700 11.5px var(--font-sans); }
+.summit-svg .share { fill: none; stroke-width: 9; stroke-linejoin: round; }
+.summit-svg .rest { fill: none; stroke: var(--text-dim); stroke-width: 2.4; stroke-dasharray: 2 7; stroke-linecap: round; opacity: .6; }
+.summit-svg .total { fill: var(--text); font: 700 15px var(--font-mono); paint-order: stroke; stroke: var(--bg-soft); stroke-width: 5px; stroke-linejoin: round; }
+.trailpick { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; margin: 14px 0 2px; border-radius: 999px; background: var(--card); border: 1px solid var(--border-strong); }
+.trailpick button { border: 0; background: transparent; padding: 9px 18px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--text-soft); }
+.trailpick button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .teams { display: grid; gap: 10px; margin-top: 8px; }
 .team-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
 .team-row b { font-size: 15px; }
@@ -634,13 +640,80 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     COMPLETIONS.forEach(function (c) { if (c.at <= upto && team.members.indexOf(c.who) >= 0) done++; });
     return done / (team.members.length * STRETCHES.length);
   }
+  // The mountain has two trails: Stretches (a lane per team) and Enrollments
+  // (one trail every team adds to). The toggle shows once the class has a goal.
+  var ENROLL = DATA.enrollments || null, trail = 'stretches';
+  function summitTop() {
+    var W = 640, SX = W / 2, SY = 74, BY = 404;
+    return '<path class="mtn" d="M8 ' + (BY + 14) + ' L' + (SX - 70) + ' ' + (SY + 46) + ' L' + (SX - 40) + ' ' + (SY + 62) + ' L' + SX + ' ' + (SY + 30) + ' L' + (SX + 34) + ' ' + (SY + 58) + ' L' + (SX + 62) + ' ' + (SY + 44) + ' L' + (W - 8) + ' ' + (BY + 14) + ' Z"/>';
+  }
+  function summitFlag(label) {
+    var SX = 320, SY = 74;
+    return '<line x1="' + SX + '" x2="' + SX + '" y1="' + (SY - 4) + '" y2="' + (SY - 44) + '" stroke="var(--text)" stroke-width="2"/>' +
+      '<path d="M' + SX + ' ' + (SY - 44) + ' l38 9 l-38 9 z" fill="var(--accent)"/>' +
+      '<text class="flag-l" x="' + (SX + 46) + '" y="' + (SY - 31) + '">' + label + '</text>';
+  }
+  function trailPick() {
+    if (!ENROLL) return '';
+    return '<div class="trailpick" role="group" aria-label="Which trail">' + [['stretches', 'Stretches'], ['enrollments', 'Enrollments']].map(function (t) {
+      return '<button type="button" data-trail="' + t[0] + '" aria-pressed="' + (trail === t[0]) + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function renderEnrollments(M) {
+    var T = DATA.teams || [], G = ENROLL.goal, total = ENROLL.total, left = Math.max(0, LEN - M.today), toGo = Math.max(0, G - total);
+    var count = {}; ENROLL.teams.forEach(function (t) { count[t.team] = t.enrolled; });
+    var W = 640, H = 470, SX = W / 2, SY = 74, BY = 404;
+    // Height is the share of the goal; the trail winds side to side and narrows with the mountain.
+    var xy = function (p) { return [SX + 190 * (1 - p) * Math.cos(p * Math.PI * 3.5), BY - (BY - SY) * p]; };
+    var line = function (a, b) {
+      var n = Math.max(2, Math.ceil((b - a) * 120)), pts = [];
+      for (var i = 0; i <= n; i++) { var q = xy(a + (b - a) * i / n); pts.push(f(q[0]) + ' ' + f(q[1])); }
+      return 'M' + pts.join(' L');
+    };
+    var h = ['<section aria-labelledby="h-summit"><p class="folio">' + esc(CLASS) + ' · power teams</p>'];
+    h.push('<h1 id="h-summit">Summit ' + LEN + ': <em>one trail, all of us.</em></h1>');
+    h.push('<p class="lede">' + (total >= G ? 'We made it: ' + total + ' enrolled, together.' : total + ' of ' + G + ' enrolled. ' + (left > 13 ? Math.round(left / 7) + ' weeks' : left > 1 ? left + ' days' : 'One day') + ' to bring ' + toGo + ' more.') + '</p>');
+    h.push(trailPick());
+    var out = ['<svg class="summit-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-labelledby="enrT"><title id="enrT">' + total + ' of ' + G + ' enrolled, all teams together: ' +
+      T.map(function (t) { return esc(t.name) + ' ' + (count[t.name] || 0); }).join(', ') + '</title>', summitTop()];
+    out.push('<line class="camp" x1="14" x2="' + (W - 14) + '" y1="' + f(xy(.5)[1]) + '" y2="' + f(xy(.5)[1]) + '"/><text class="camp-l" x="18" y="' + f(xy(.5)[1] - 5) + '">HALFWAY · ' + Math.ceil(G / 2) + '</text>');
+    out.push(summitFlag(total >= G ? '🎉 SUMMIT! ' + total + ' enrolled' : 'SUMMIT: ' + G + ' enrolled, together'));
+    var now = Math.min(1, total / G), at = 0, scale = total > G ? G / total : 1; // past the goal, the shares still fit the trail
+    if (now < 1) out.push('<path class="rest" d="' + line(now, 1) + '"/>');
+    T.forEach(function (t) {
+      var share = (count[t.name] || 0) * scale / G; if (!share) return;
+      out.push('<path class="share" stroke="' + t.color + '" d="' + line(at, Math.min(1, at + share)) + '"/>'); at += share;
+    });
+    // The label sits below the marker, on the side the trail hasn't come from.
+    var me = xy(now), side = me[0] > W - 120 || (me[0] > 120 && xy(Math.max(0, now - .02))[0] > me[0]) ? -1 : 1;
+    out.push('<circle cx="' + f(me[0]) + '" cy="' + f(me[1]) + '" r="10" fill="var(--text)" stroke="var(--bg)" stroke-width="3"/>');
+    if (total < G) out.push('<text class="total" x="' + f(me[0] + side * 18) + '" y="' + f(me[1] + 22) + '"' + (side < 0 ? ' text-anchor="end"' : '') + '>' + total + ' of ' + G + '</text>');
+    out.push('</svg>');
+    h.push('<figure class="sun-figure">' + out.join('') + '</figure>');
+    h.push('<div class="card"><div class="card-body"><div class="teams">' + T.map(function (t) {
+      var n = count[t.name] || 0, p = Math.min(100, Math.round(n / G * 100));
+      return '<div class="team-row"><b style="color:' + t.color + '">' + esc(t.name) + '</b><span class="pct">' + n + '</span>' +
+        '<span class="bar"><i style="width:' + p + '%;background:' + t.color + '"></i></span></div>';
+    }).join('') + '</div></div></div>');
+    if (ENROLL.as_of) {
+      var d = ENROLL.as_of.split('-').map(Number);
+      h.push('<p class="tabnote" style="margin-top:10px">Count as of ' + new Date(Date.UTC(d[0], d[1] - 1, d[2])).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }) + (ENROLL.note ? ' · ' + esc(ENROLL.note) : '') + '</p>');
+    } else h.push('<p class="tabnote" style="margin-top:10px">No count yet. A captain can add each team’s total.</p>');
+    h.push('<div class="card" style="margin-top:12px"><div class="card-body"><p class="kicker">How it works</p><ul class="howto">' +
+      '<li>Every team adds to <strong>one shared total</strong> of ' + G + '.</li>' +
+      '<li>Captains enter the count. Tex doesn’t read enrollments from the chat.</li>' +
+      '<li>Only team totals show here, never who was enrolled.</li></ul></div></div></section>');
+    document.getElementById('view-summit').innerHTML = h.join('');
+  }
   function renderSummit(M) {
     var T = DATA.teams || [];
+    if (ENROLL && T.length && trail === 'enrollments') { renderEnrollments(M); return; }
     var left = Math.max(0, LEN - M.today);
     var h = [];
     h.push('<section aria-labelledby="h-summit"><p class="folio">' + esc(CLASS) + ' · power teams</p>');
     h.push('<h1 id="h-summit">Summit ' + LEN + ': <em>one team, one mountain.</em></h1>');
     h.push('<p class="lede">' + (left > 13 ? Math.round(left / 7) + ' weeks left' : left > 1 ? left + ' days left' : 'Last day') + '. Let’s finish every Stretch, together.</p>');
+    if (T.length) h.push(trailPick());
     if (!T.length) {
       h.push('<p class="social">The power teams aren’t set up yet. Once a captain adds them, each team’s climb shows up here.</p></section>');
       document.getElementById('view-summit').innerHTML = h.join(''); return;
@@ -654,14 +727,12 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     weeks.push(NOW);
     var out = ['<svg class="summit-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-labelledby="sumT"><title id="sumT">Each power team’s climb toward 100% of Stretches: ' +
       T.map(function (t) { return esc(t.name) + ' ' + Math.round(teamPct(t, NOW) * 100) + '%'; }).join(', ') + '</title>'];
-    out.push('<path class="mtn" d="M8 ' + (BY + 14) + ' L' + (SX - 70) + ' ' + (SY + 46) + ' L' + (SX - 40) + ' ' + (SY + 62) + ' L' + SX + ' ' + (SY + 30) + ' L' + (SX + 34) + ' ' + (SY + 58) + ' L' + (SX + 62) + ' ' + (SY + 44) + ' L' + (W - 8) + ' ' + (BY + 14) + ' Z"/>');
+    out.push(summitTop());
     [[0.85, 'BASE CAMP · 85%'], [0.95, 'HIGH CAMP · 95%']].forEach(function (c) {
       out.push('<line class="camp" x1="14" x2="' + (W - 14) + '" y1="' + f(alt(c[0])) + '" y2="' + f(alt(c[0])) + '"/><text class="camp-l" x="18" y="' + f(alt(c[0]) - 5) + '">' + c[1] + '</text>');
     });
     var all = T.every(function (t) { return teamPct(t, NOW) >= 1; });
-    out.push('<line x1="' + SX + '" x2="' + SX + '" y1="' + (SY - 4) + '" y2="' + (SY - 44) + '" stroke="var(--text)" stroke-width="2"/>' +
-      '<path d="M' + SX + ' ' + (SY - 44) + ' l38 9 l-38 9 z" fill="var(--accent)"/>' +
-      '<text class="flag-l" x="' + (SX + 46) + '" y="' + (SY - 31) + '">' + (all ? '🎉 SUMMIT! All ' + T.length + ' teams at 100%' : 'SUMMIT: all ' + T.length + ' teams at 100%') + '</text>');
+    out.push(summitFlag(all ? '🎉 SUMMIT! All ' + T.length + ' teams at 100%' : 'SUMMIT: all ' + T.length + ' teams at 100%'));
     T.forEach(function (t, i) {
       var bx = bases[i];
       var xy = function (p, k) { // drift toward the summit as they climb, with a little switchback
@@ -904,6 +975,9 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
   function show(view, focus) {
     var m = /^you=(.+)$/.exec(view || '');
     if (m) { if (!FIXED_YOU && pickYou(decodeURIComponent(m[1]))) renderAll(); view = 'you'; }
+    // #enrollments opens the Summit on that trail.
+    if (view === 'enrollments' && ENROLL) { trail = 'enrollments'; renderSummit(compute()); view = 'summit'; }
+    else if (view === 'summit' && location.hash === '#summit' && current !== 'summit') { trail = 'stretches'; renderSummit(compute()); }
     if (VIEWS.indexOf(view) < 0) view = 'class';
     current = view;
     ['class', 'summit', 'you', 'captains'].forEach(function (v) {
@@ -912,7 +986,8 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
       t.setAttribute('aria-selected', String(v === view)); t.tabIndex = v === view ? 0 : -1;
     });
     renderMyBar(compute(), view);
-    if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+    var at = view === 'summit' && trail === 'enrollments' ? 'enrollments' : view;
+    if (location.hash !== '#' + at) history.replaceState(null, '', '#' + at);
     if (focus) document.getElementById('tab-' + view).focus();
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
@@ -935,6 +1010,11 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     var hatEl = e.target.closest('.hat[data-hat]');
     if (hatEl) { e.preventDefault(); e.stopPropagation(); toast('🏴‍☠️ ' + hatEl.dataset.hat); return; }
     var el = e.target.closest('button'); if (!el) return;
+    if (el.dataset.trail) {
+      trail = el.dataset.trail; renderSummit(compute());
+      history.replaceState(null, '', trail === 'enrollments' ? '#enrollments' : '#summit');
+      document.querySelector('[data-trail="' + trail + '"]').focus(); return;
+    }
     if (el.dataset.view) { show(el.dataset.view); return; }
     if (el.dataset.pick) { pickYou(el.dataset.pick); renderAll(); show('you'); return; }
     if (el.hasAttribute('data-notyou')) { YOU = null; try { localStorage.removeItem(STORE); } catch (e) {} renderAll(); show('you'); return; }
