@@ -363,6 +363,30 @@ if (!denied.error) { fails++; console.log("✗ member could call invite"); }
 const init = await handle({ jsonrpc: "2.0", id: 3, method: "initialize", params: { protocolVersion: "2025-06-18" } }, env, ana);
 console.log("\ninitialize →", init.result.protocolVersion, init.result.serverInfo.name, `${list.result.tools.length} member tools`);
 
+// Theme (theme-system skill): colors live only in theme.css, pages read only tier 2
+// tokens, and every mode defines every token.
+{
+  const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const theme = read("theme.css");
+  const defined = new Set([...theme.matchAll(/(--[a-z_-]+):/g)].map((m) => m[1]));
+  for (const f of ["board.html", "pages.ts", "dashboard.ts"]) {
+    const css = read(f);
+    const used = [...css.matchAll(/var\((--[a-z_-]+)/g)].map((m) => m[1]);
+    const missing = used.filter((t) => !defined.has(t) && !["--k", "--team"].includes(t));
+    check(!missing.length, `${f} uses tokens theme.css doesn't define: ${missing.join(", ")}`);
+    check(!used.some((t) => t.includes("__")), `${f} reads a tier 1 token`);
+    const raw = css.match(/#[0-9a-f]{6}\b|rgba?\(/gi) ?? [];
+    check(!raw.length, `${f} has raw colors: ${raw.join(", ")}`);
+    check(!css.includes("prefers-color-scheme"), `${f} picks its own mode; mode.js does that`);
+  }
+  const tokens = (mode: string) => new Set([...theme.split(`:root[data-mode='${mode}'] {`)[1].split("\n}")[0].matchAll(/(--[a-z-]+):/g)].map((m) => m[1]));
+  const light = tokens("light");
+  for (const mode of ["dark", "vibrant"]) {
+    const missing = [...light].filter((t) => !tokens(mode).has(t));
+    check(light.size > 30 && !missing.length, `${mode} mode doesn't set: ${missing.join(", ")}`);
+  }
+}
+
 await proxy.dispose();
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

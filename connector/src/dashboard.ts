@@ -12,36 +12,36 @@ import { esc, page } from "./pages";
 
 const EXTRA_CSS = `
 .grid{border-collapse:separate;border-spacing:3px;font-size:.85rem;width:100%}
-.grid th{font-weight:600;color:var(--muted);text-align:center;padding:2px}
-.grid th.goal{text-align:left;min-width:150px;color:var(--ink)}
+.grid th{font-weight:600;color:var(--color-text-soft);text-align:center;padding:2px}
+.grid th.goal{text-align:left;min-width:150px;color:var(--color-text)}
 .cell{width:26px;height:26px;border-radius:5px;border:1.5px solid transparent;text-align:center;font-size:.7rem;line-height:23px}
-.s-stretch{background:var(--stretch)}
-.s-base{background:var(--base)}
-.s-miss{border-color:var(--miss);background:transparent}
-.s-progress{border-color:var(--progress);border-style:dashed}
-.s-unlogged{background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)}
-.s-future{background:transparent;border-color:var(--line);border-style:dotted}
-.now{outline:2px solid var(--apricot);outline-offset:1px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin:10px 0}
+.s-stretch{background:var(--color-stretch)}
+.s-base{background:var(--color-base)}
+.s-miss{border-color:var(--color-miss);background:transparent}
+.s-progress{border-color:var(--color-progress);border-style:dashed}
+.s-unlogged{background:repeating-linear-gradient(45deg,var(--color-border-strong) 0 3px,transparent 3px 6px)}
+.s-future{background:transparent;border-color:var(--color-border-strong);border-style:dotted}
+.now{outline:2px solid var(--color-accent);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--color-text-soft);margin:10px 0}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend .cell{width:16px;height:16px;display:inline-block}
 .scroll{overflow-x:auto}
 .habit{display:grid;grid-template-columns:minmax(140px,1.3fr) 2fr auto;gap:10px;align-items:center;margin:6px 0;font-size:.92rem}
-.bar{position:relative;height:12px;background:var(--line);border-radius:999px;overflow:visible}
-.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--base)}
-.bar .fill.stretch{background:var(--stretch)}
-.bar .fill.miss{background:var(--apricot)}
-.bar .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
-.chip{font-size:.78rem;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
-.chip.stretch{background:var(--stretch);color:#fff;border-color:transparent}
-.chip.base{background:var(--base);color:#0d2c40;border-color:transparent}
-.chip.miss{border-color:var(--miss);color:var(--miss)}
-.chip.bonus{background:var(--base);color:#0d2c40}
+.bar{position:relative;height:12px;background:var(--tick-off);border-radius:999px;overflow:visible}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--color-base)}
+.bar .fill.stretch{background:var(--color-stretch)}
+.bar .fill.miss{background:var(--color-accent)}
+.bar .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--color-text);opacity:.55}
+.chip{font-size:.78rem;padding:2px 9px;border-radius:999px;border:1px solid var(--color-border-strong);white-space:nowrap}
+.chip.stretch{background:var(--color-stretch);color:var(--color-stretch-ink);border-color:transparent}
+.chip.base{background:var(--color-base);color:var(--color-base-ink);border-color:transparent}
+.chip.miss{border-color:var(--color-miss);color:var(--color-miss)}
+.chip.bonus{background:var(--color-base);color:var(--color-base-ink)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .cards .card{margin:0}
 .spark{width:100%;height:90px}
-.muted{color:var(--muted)}
-.reason{font-size:.82rem;color:var(--muted);margin:-2px 0 6px 0}
+.muted{color:var(--color-text-soft)}
+.reason{font-size:.82rem;color:var(--color-text-soft);margin:-2px 0 6px 0}
 `;
 
 const chipClass = (s: string) => (["stretch", "base", "miss", "bonus"].includes(s) ? s : "");
@@ -106,9 +106,9 @@ export function dashboardPage(d: Dataset, goals: Goal[], opts: { own: boolean; r
         const pad = (hi - lo || 1) * 0.15;
         const x = (day: number) => 8 + ((day - 1) / Math.max(maxDay - 1, 1)) * 284;
         const y = (v: number) => 82 - ((v - (lo - pad)) / (hi - lo + 2 * pad)) * 74;
-        const bandPath = band.length > 1 ? `<path d="M${band.map((b) => `${x(b.day)},${y(b.hi)}`).join("L")}L${[...band].reverse().map((b) => `${x(b.day)},${y(b.lo)}`).join("L")}Z" fill="var(--apricot-soft)" opacity=".7"/>` : "";
-        const line = `<path d="M${pts.map((p) => `${x(p.day)},${y(p.value)}`).join("L")}" fill="none" stroke="var(--sky-deep)" stroke-width="2.5" stroke-linejoin="round"/>`;
-        const dots = pts.map((p) => `<circle cx="${x(p.day)}" cy="${y(p.value)}" r="3" fill="var(--sky-deep)"><title>Day ${p.day}: ${fmt(p.value)}${u}</title></circle>`).join("");
+        const bandPath = band.length > 1 ? `<path d="M${band.map((b) => `${x(b.day)},${y(b.hi)}`).join("L")}L${[...band].reverse().map((b) => `${x(b.day)},${y(b.lo)}`).join("L")}Z" fill="var(--color-accent-wash)" opacity=".7"/>` : "";
+        const line = `<path d="M${pts.map((p) => `${x(p.day)},${y(p.value)}`).join("L")}" fill="none" stroke="var(--color-stretch)" stroke-width="2.5" stroke-linejoin="round"/>`;
+        const dots = pts.map((p) => `<circle cx="${x(p.day)}" cy="${y(p.value)}" r="3" fill="var(--color-stretch)"><title>Day ${p.day}: ${fmt(p.value)}${u}</title></circle>`).join("");
         svg = `<svg class="spark" viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="${esc(o.label)} readings">${bandPath}${line}${dots}</svg>`;
       }
       const latest = o.latest ? `${fmt(o.latest.value)}${u}` : "—";

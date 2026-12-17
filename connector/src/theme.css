@@ -1,0 +1,103 @@
+/* theme.css: every page the connector serves (Momentum Board, sign-in, dashboard).
+   Two tiers and three modes, per the theme-system skill and splash/DESIGN.md.
+
+   Tier 1  --color__apricot   named raw values; only this file reads them
+   Tier 2  --color-accent     what components read, bound again per data-mode
+
+   light "dawn" · dark "the night before" · vibrant "golden hour" (dark-based).
+   Keep tier 1 in step with splash/src/styles/theme.css. To change a color on
+   the pages, point a tier 2 token somewhere else; don't touch the components. */
+
+:root {
+  --color__apricot: #f28c5b; --color__apricot-deep: #c95a2c; --color__apricot-burnt: #bd5126; --color__apricot-ember: #a8481f;
+  --color__apricot-light: #f6a27a; --color__apricot-soft: #fbd2bb; --color__apricot-neon: #ff9a5c; --color__apricot-glow: #ffc9a3;
+  --color__marigold: #f5b83d; --color__marigold-deep: #b97f0c; --color__marigold-ink: #7f5604; --color__marigold-light: #f5c35a;
+  --color__marigold-soft: #fde6b0; --color__marigold-neon: #ffd23f;
+  --color__sky: #5aa6d6; --color__sky-deep: #2b6f9e; --color__sky-ink: #245f88; --color__sky-soft: #8cc2e4;
+  --color__sky-light: #6cb6e6; --color__sky-pale: #8fcbf0; --color__sky-neon: #7cc8ff; --color__sky-muted: #3d6f92;
+  --color__rose: #e8708a; --color__rose-soft: #f7c9d3; --color__rose-neon: #ff5e8a;
+  --color__indigo-deep: #0c0f24; --color__indigo: #121633; --color__indigo-soft: #1b2046; --color__indigo-card: #151a3c;
+  --color__plum-deep: #1a0c1f; --color__plum: #24112b; --color__plum-soft: #331a3c; --color__plum-card: #2a1532; --color__wine: #8f2c4c; --color__wine-deep: #5a1c46; --color__plum-violet: #3a1340;
+  --color__cream: #fffaf2; --color__cream-soft: #fbf2e4; --color__cream-card: #fffdf8; --color__cream-warm: #fff3e6;
+  --color__ink: #2a1f1a; --color__ink-soft: #5a4a40; --color__ink-dim: #6f5e53;
+  --color__sand: #dccdbf; --color__sand-dim: #b3a497; --color__blush: #f2d4c4; --color__blush-dim: #cfa6a6;
+  --color__navy: #0e2433;
+
+  --font__instrument: 'Instrument Serif', Georgia, serif;
+  --font__figtree: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font__jetbrains: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --font-display: var(--font__instrument); --font-sans: var(--font__figtree); --font-mono: var(--font__jetbrains);
+
+  /* The same in every mode. */
+  --color-mark: var(--color__marigold);
+  --color-focus: var(--color__sky);
+  --sun-low: var(--color__rose);
+}
+
+:root, :root[data-mode='light'] {
+  --color-bg: var(--color__cream); --color-bg-soft: var(--color__cream-soft); --color-bg-card: var(--color__cream-card);
+  --color-text: var(--color__ink); --color-text-soft: var(--color__ink-soft); --color-text-dim: var(--color__ink-dim);
+  --color-accent: var(--color__apricot-burnt); --color-accent-text: var(--color__apricot-ember); --color-accent-ink: var(--color__cream);
+  --color-accent-wash: var(--color__apricot-soft);
+  --color-ontime: var(--color__marigold); --color-ontime-ink: var(--color__ink); --color-ontime-text: var(--color__marigold-ink);
+  --color-catchup: var(--color__sky); --color-catchup-ink: var(--color__navy); --color-catchup-text: var(--color__sky-ink);
+  --color-stretch: var(--color__sky-deep); --color-stretch-ink: var(--color__cream); --color-base: var(--color__sky-soft); --color-base-ink: var(--color__navy);
+  --color-miss: var(--color__apricot-deep); --color-progress: var(--color__marigold-deep);
+  --color-border: rgba(42,31,26,.11); --color-border-strong: rgba(42,31,26,.22);
+  --color-scrim: rgba(42,31,26,.5);
+  --card-rule: var(--color__rose-soft); --card-lines: rgba(90,166,214,.13);
+  --tick-off: rgba(42,31,26,.13); --tick-on: var(--color__apricot-deep);
+  --sun-core: var(--color__marigold); --sun-glow: rgba(245,184,61,.42); --sun-ink: var(--color__ink); --star: transparent;
+  --sky-band: linear-gradient(180deg, var(--color__marigold-soft) 0%, var(--color__apricot-soft) 120px, var(--color__cream-warm) 260px, var(--color__cream) 420px);
+  --shadow-card: 0 1px 2px rgba(42,31,26,.06), 0 6px 18px rgba(201,90,44,.08);
+  --team-mix: 62%;
+  color-scheme: light;
+}
+
+:root[data-mode='dark'] {
+  --color-bg: var(--color__indigo-deep); --color-bg-soft: var(--color__indigo); --color-bg-card: var(--color__indigo-card);
+  --color-text: var(--color__cream-soft); --color-text-soft: var(--color__sand); --color-text-dim: var(--color__sand-dim);
+  --color-accent: var(--color__apricot); --color-accent-text: var(--color__apricot-light); --color-accent-ink: var(--color__plum-deep);
+  --color-accent-wash: rgba(242,140,91,.2);
+  --color-ontime: var(--color__marigold); --color-ontime-ink: var(--color__plum-deep); --color-ontime-text: var(--color__marigold-light);
+  --color-catchup: var(--color__sky-light); --color-catchup-ink: var(--color__indigo-deep); --color-catchup-text: var(--color__sky-pale);
+  --color-stretch: var(--color__sky-pale); --color-stretch-ink: var(--color__indigo-deep); --color-base: var(--color__sky-muted); --color-base-ink: var(--color__cream);
+  --color-miss: var(--color__apricot); --color-progress: var(--color__marigold);
+  --color-border: rgba(255,250,242,.11); --color-border-strong: rgba(255,250,242,.24);
+  --color-scrim: rgba(0,0,0,.6);
+  --card-rule: rgba(232,112,138,.45); --card-lines: rgba(90,166,214,.07);
+  --tick-off: rgba(255,250,242,.13); --tick-on: var(--color__marigold);
+  --sun-core: var(--color__marigold); --sun-glow: rgba(245,184,61,.30); --sun-ink: var(--color__plum-deep); --star: rgba(255,250,242,.75);
+  --sky-band: linear-gradient(180deg, var(--color__indigo-deep) 0%, var(--color__indigo) 220px, var(--color__indigo-soft) 380px, var(--color__indigo-deep) 560px);
+  --shadow-card: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  --team-mix: 62%;
+  color-scheme: dark;
+}
+
+:root[data-mode='vibrant'] {
+  --color-bg: var(--color__plum-deep); --color-bg-soft: var(--color__plum); --color-bg-card: var(--color__plum-card);
+  --color-text: var(--color__cream-warm); --color-text-soft: var(--color__blush); --color-text-dim: var(--color__blush-dim);
+  --color-accent: var(--color__apricot-neon); --color-accent-text: var(--color__apricot-glow); --color-accent-ink: var(--color__plum-deep);
+  --color-accent-wash: rgba(255,154,92,.22);
+  --color-ontime: var(--color__marigold-neon); --color-ontime-ink: var(--color__plum-deep); --color-ontime-text: var(--color__marigold-neon);
+  --color-catchup: var(--color__sky-neon); --color-catchup-ink: var(--color__plum-deep); --color-catchup-text: var(--color__sky-neon);
+  --color-stretch: var(--color__sky-neon); --color-stretch-ink: var(--color__plum-deep); --color-base: var(--color__sky-deep); --color-base-ink: var(--color__cream);
+  --color-miss: var(--color__rose-neon); --color-progress: var(--color__marigold-neon);
+  --color-border: rgba(255,154,92,.18); --color-border-strong: rgba(255,154,92,.36);
+  --color-scrim: rgba(26,12,31,.7);
+  --card-rule: rgba(255,94,138,.7); --card-lines: rgba(255,210,63,.07);
+  --tick-off: rgba(255,243,230,.16); --tick-on: var(--color__marigold-neon);
+  --sun-core: var(--color__marigold-neon); --sun-low: var(--color__rose-neon); --sun-glow: rgba(255,210,63,.45); --sun-ink: var(--color__plum-deep); --star: rgba(255,243,230,.4);
+  --sky-band: linear-gradient(180deg, var(--color__wine) 0%, var(--color__wine-deep) 150px, var(--color__plum-violet) 300px, var(--color__plum-deep) 560px);
+  --shadow-card: 0 18px 40px -22px rgba(0,0,0,.7), 0 0 26px -10px rgba(255,94,138,.35);
+  --team-mix: 55%;
+  color-scheme: dark;
+}
+
+/* The toggle (markup in mode-toggle.html, behavior in mode.js). */
+.mode-toggle { display: inline-flex; padding: 2px; border-radius: 999px; border: 1px solid var(--color-border-strong); background: var(--color-bg-card); }
+.mode-toggle button { width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--color-text-dim); cursor: pointer; }
+.mode-toggle button:hover { color: var(--color-text); }
+.mode-toggle button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-accent-ink); }
+.mode-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

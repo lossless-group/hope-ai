@@ -12,8 +12,7 @@ CH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$CH" ] || CH="$(command -v chromium || command -v google-chrome-stable || command -v google-chrome)"
 OUT="$(mktemp -d)"
 jpeg() { if command -v sips >/dev/null; then sips -s format jpeg -s formatOptions 88 "$1" --out "$2" >/dev/null; else magick "$1" -quality 88 "$2"; fi; }
-# Always the dark card, whatever this computer is set to.
-shoot() { "$CH" --headless=new --disable-gpu --hide-scrollbars --blink-settings=preferredColorScheme=0 --virtual-time-budget=8000 --user-data-dir="$OUT/chrome" --window-size="$2" --screenshot="$OUT/$1.png" "$BASE#card-$1" 2>/dev/null; }
+shoot() { "$CH" --headless=new --disable-gpu --hide-scrollbars --virtual-time-budget=8000 --user-data-dir="$OUT/chrome" --window-size="$2" --screenshot="$OUT/$1.png" "$BASE#card-$1" 2>/dev/null; }
 shoot tall 1080,1440
 shoot wide 1200,630
 for s in tall wide; do

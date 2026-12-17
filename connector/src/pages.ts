@@ -1,42 +1,41 @@
 // HTML: the landing page, sign-in (OAuth authorize), and the shell the
-// dashboard renders into. Colors and type from splash/DESIGN.md ("dawn").
+// dashboard renders into. Colors and type from src/theme.css.
+import { MODE_JS, MODE_TOGGLE, THEME_CSS } from "./board.generated";
 import { ICON_LINKS } from "./favicon";
 
 export const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const CSS = `
-:root{--cream:#fffaf2;--ink:#2a1f1a;--muted:#6b5a50;--apricot:#f28c5b;--apricot-deep:#c95a2c;--apricot-soft:#fbd2bb;--marigold:#f5b83d;--sky:#5aa6d6;--sky-deep:#2b6f9e;--rose:#e8708a;--line:#ead9c8;--card:#fff;
---stretch:#2b6f9e;--base:#8cc2e4;--miss:#c95a2c;--progress:#f5b83d}
-@media (prefers-color-scheme:dark){:root{--cream:#0c0f24;--ink:#f4ece4;--muted:#b9aca2;--line:#2c3050;--card:#151a36;--apricot-soft:#5a3424;--stretch:#7fc0ea;--base:#3d6f92;--miss:#f28c5b}}
+const CSS = `${THEME_CSS}
 *{box-sizing:border-box}
-body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,sans-serif}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font:16px/1.55 var(--font-sans)}
 main{max-width:980px;margin:0 auto;padding:32px 20px 64px}
-h1{font:italic 400 2.4rem/1.1 "Instrument Serif",Georgia,serif;margin:0 0 .3em}
-h2{font:italic 400 1.6rem/1.2 "Instrument Serif",Georgia,serif;margin:1.6em 0 .5em}
+h1{font:italic 400 2.4rem/1.1 var(--font-display);margin:0 0 .3em}
+h2{font:italic 400 1.6rem/1.2 var(--font-display);margin:1.6em 0 .5em}
 h3{font-size:1rem;margin:1.2em 0 .4em}
 p{margin:.5em 0}
-a{color:var(--apricot-deep)}
-code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em}
-.lede{color:var(--muted);font-size:1.1rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin:16px 0}
+a{color:var(--color-accent-text)}
+code,.mono{font-family:var(--font-mono);font-size:.9em}
+.lede{color:var(--color-text-soft);font-size:1.1rem}
+.card{background:var(--color-bg-card);border:1px solid var(--color-border-strong);border-radius:10px;padding:20px;margin:16px 0}
 .copy{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.copy code{background:var(--apricot-soft);padding:8px 12px;border-radius:6px;word-break:break-all}
-button,.btn{font:600 1rem Figtree,system-ui,sans-serif;background:var(--apricot-deep);color:#fff;border:0;border-radius:999px;padding:10px 22px;cursor:pointer;text-decoration:none;display:inline-block}
-button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-input{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--cream);color:var(--ink);margin:4px 0 12px}
+.copy code{background:var(--color-accent-wash);padding:8px 12px;border-radius:6px;word-break:break-all}
+button,.btn{font:600 1rem var(--font-sans);background:var(--color-accent);color:var(--color-accent-ink);border:0;border-radius:999px;padding:10px 22px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:transparent;color:var(--color-text);border:1px solid var(--color-border-strong)}
+input{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--color-border-strong);border-radius:6px;background:var(--color-bg);color:var(--color-text);margin:4px 0 12px}
 label{font-weight:600;font-size:.95rem}
-.error{background:#fde6dc;color:#8a2f0c;border-radius:6px;padding:10px 12px}
-.small{font-size:.88rem;color:var(--muted)}
+.error{background:var(--color-accent-wash);color:var(--color-text);border-left:3px solid var(--color-miss);border-radius:6px;padding:10px 12px}
+.small{font-size:.88rem;color:var(--color-text-soft)}
 ol li{margin:.3em 0}
+.top{display:flex;justify-content:flex-end;max-width:980px;margin:0 auto;padding:14px 20px 0}
 .sun{display:block;margin:0 0 12px}
 `;
 
 const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono&display=swap" rel="stylesheet">`;
 
-const SUN = `<svg class="sun" width="56" height="30" viewBox="0 0 56 30" aria-hidden="true"><path d="M8 28a20 20 0 0 1 40 0" fill="#f5b83d"/><path d="M2 28h52" stroke="#c95a2c" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+const SUN = `<svg class="sun" width="56" height="30" viewBox="0 0 56 30" aria-hidden="true"><path d="M8 28a20 20 0 0 1 40 0" fill="var(--color-mark)"/><path d="M2 28h52" stroke="var(--color-text)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 
 export function page(title: string, body: string, extraCss = ""): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">${ICON_LINKS}<title>${esc(title)}</title>${FONTS}<style>${CSS}${extraCss}</style></head><body><main>${body}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">${ICON_LINKS}<title>${esc(title)}</title>${FONTS}<script>${MODE_JS}</script><style>${CSS}${extraCss}</style></head><body><div class="top">${MODE_TOGGLE}</div><main>${body}</main></body></html>`;
 }
 
 export function html(body: string, init: ResponseInit & { headers?: HeadersInit } = {}): Response {

@@ -81,6 +81,23 @@ Telegram (the class archive): `link_telegram`, `class_archive`,
 Admin: `invite`, `members`, `reset_code`, `create_circle`, `add_to_circle`,
 `remove_from_circle`.
 
+## Colors and modes
+
+Every page (the Momentum Board, sign-in, the personal dashboard) shares one theme, built to
+the `theme-system` skill and matching `splash/DESIGN.md`:
+
+- `src/theme.css` holds all the colors, in two tiers. `--color__apricot` is a named raw value
+  that only this file reads; `--color-accent` is what the pages read. To change a color, point
+  the second kind at a different one of the first.
+- Three modes: light ("dawn"), dark ("the night before") and vibrant ("golden hour", which is
+  dark-based). `src/mode.js` sets `data-mode` on `<html>` before the page paints: the mode
+  someone picked with the toggle, or else their device's light or dark. Share cards are
+  always dark.
+- `scripts/bundle-skill.mjs` puts the theme into the pages. The tests fail if a page has a raw
+  color, reads a named value directly, or a mode leaves a token out.
+- Team colors are data (`src/board.ts`), so a team looks the same everywhere. Team names are
+  mixed toward the text color to stay readable.
+
 ## Operate it
 
 ```bash
