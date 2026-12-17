@@ -242,6 +242,15 @@ check(!(await call("unsorted_stretch_posts", {}, coach)).includes("$700 donation
 const bd: any = await boardData(env, "c", CHAT);
 check(bd.stretches.some((x: any) => x.title === "Sample Fundraiser" && x.ask.includes("Raise it together")), "the added Stretch should be on the board with its wording");
 
+// ---- a corrected name shows in the tools too, not only on the board
+const renamed = (await env.DB.prepare("SELECT m.tg_user_id, m.name FROM telegram_members m WHERE m.chat_id = ? AND m.role = 'participant' AND EXISTS (SELECT 1 FROM stretch_posts p WHERE p.chat_id = m.chat_id AND p.tg_user_id = m.tg_user_id AND p.level = 'class') LIMIT 1").bind(CHAT).first<{ tg_user_id: number; name: string }>())!;
+await env.DB.prepare("UPDATE telegram_members SET display_name = 'Corrected Name' WHERE chat_id = ? AND tg_user_id = ?").bind(CHAT, renamed.tg_user_id).run();
+const board1 = await call("stretch_scoreboard", {}, coach);
+check(board1.includes("Corrected Name") && !board1.includes(renamed.name), "the scoreboard should use the corrected name");
+check((await call("class_archive", { limit: 100 }, coach)).includes("· Corrected Name ·"), "the archive should use the corrected name");
+await call("set_roster_role", { name: "corrected name", role: "participant" }, coach);
+await env.DB.prepare("UPDATE telegram_members SET display_name = NULL WHERE chat_id = ? AND tg_user_id = ?").bind(CHAT, renamed.tg_user_id).run();
+
 // ---- enrollments: captains enter each power team's total toward one shared goal
 check(bd.enrollments === null, "no enrollments on the board until there's a goal");
 await env.DB.prepare("UPDATE telegram_members SET power_team = CASE WHEN tg_user_id = (SELECT MIN(tg_user_id) FROM telegram_members WHERE chat_id = ?1 AND role = 'participant') THEN 'Red' ELSE 'Blue' END WHERE chat_id = ?1 AND role = 'participant'").bind(CHAT).run();

@@ -1103,7 +1103,7 @@ export const HANDLERS: Record<string, Handler> = {
     return [
       `${total} post${total === 1 ? "" : "s"} in ${circle.name} not filed under a Stretch${total > rows.length ? ` (newest ${rows.length} shown)` : ""}. They count toward none until a captain files them.`,
       // A post its author narrowed below the class keeps its text to itself here too.
-      ...rows.map((p) => postLine(p.level === "class" ? p : { ...p, text: "(its author has hidden the text)" })),
+      ...(await withBoardNames(env, rows)).map((p) => postLine(p.level === "class" ? p : { ...p, text: "(its author has hidden the text)" })),
       "File them with fix_completion: post_ids and stretch_id (class_stretches has the ids), or completes: false.",
     ].join("\n\n");
   },
@@ -1167,8 +1167,8 @@ export const HANDLERS: Record<string, Handler> = {
   async set_roster_role(a, env, me) {
     const { circle, chatIds } = await classGroups(env, me, a.circle);
     await mustSteward(env, me, circle.id);
-    const r = await env.DB.prepare(`UPDATE telegram_members SET role = ? WHERE name = ? AND chat_id IN (${chatIds.map(() => "?").join(",")})`)
-      .bind(String(a.role), String(a.name), ...chatIds)
+    const r = await env.DB.prepare(`UPDATE telegram_members SET role = ? WHERE lower(COALESCE(display_name, name)) = lower(?) AND chat_id IN (${chatIds.map(() => "?").join(",")})`)
+      .bind(String(a.role), String(a.name).trim(), ...chatIds)
       .run();
     if (!r.meta.changes) throw new Error(`No one named "${a.name}" on ${circle.name}'s roster. stretch_scoreboard shows the names.`);
     return `${a.name} is now ${a.role}${a.role === "participant" ? " (counted)" : " (not counted)"}.`;
@@ -1193,7 +1193,7 @@ export const HANDLERS: Record<string, Handler> = {
     out.push(`Captains' page (unlisted; share with captains and coaches only): ${site}/m/${circle.slug}/captains`);
     for (const chatId of chatIds) {
       if (a.name) {
-        const p = await env.DB.prepare("SELECT tg_user_id FROM telegram_members WHERE chat_id = ? AND lower(name) = lower(?)").bind(chatId, String(a.name)).first<{ tg_user_id: number }>();
+        const p = await env.DB.prepare("SELECT tg_user_id FROM telegram_members WHERE chat_id = ? AND lower(COALESCE(display_name, name)) = lower(?)").bind(chatId, String(a.name).trim()).first<{ tg_user_id: number }>();
         if (!p) out.push(`No one named "${a.name}" on the roster.`);
         else if (p.tg_user_id < 0) out.push(`${a.name}'s posts came from an export without their Telegram id; their link works once Tex sees them post, or they can DM Tex /mine then.`);
         else out.push(`${a.name}'s personal link (send it to them only): ${await boardLink(env, "p", chatId, p.tg_user_id)}`);
@@ -1321,7 +1321,7 @@ export const HANDLERS: Record<string, Handler> = {
     const rows = (await env.DB.prepare(`SELECT * FROM stretch_posts WHERE ${where.join(" AND ")} ORDER BY posted_at DESC LIMIT 200`).bind(...binds).all<StretchPost>()).results;
     const mineTg = await tgUserOf(env, me.id);
     const out: string[] = [];
-    for (const p of rows) {
+    for (const p of await withBoardNames(env, rows)) {
       if (out.length >= Math.min(Number(a.limit) || 30, 100)) break;
       if (!(await canSeePost(env, me, p, mineTg))) continue;
       out.push(postLine(p));
@@ -1490,7 +1490,7 @@ async function participants(env: Env, chatIds: number[]): Promise<{ tg_user_id: 
   if (!chatIds.length) return [];
   return (
     await env.DB.prepare(
-      `SELECT tg_user_id, MAX(name) AS name FROM telegram_members WHERE role = 'participant' AND chat_id IN (${chatIds.map(() => "?").join(",")}) GROUP BY tg_user_id ORDER BY name`,
+      `SELECT tg_user_id, COALESCE(MAX(display_name), MAX(name)) AS name FROM telegram_members WHERE role = 'participant' AND chat_id IN (${chatIds.map(() => "?").join(",")}) GROUP BY tg_user_id ORDER BY 2`,
     )
       .bind(...chatIds)
       .all<{ tg_user_id: number; name: string }>()
@@ -1508,6 +1508,19 @@ async function stretchesWithCounts(env: Env, chatIds: number[]) {
       .bind(...chatIds)
       .all<{ id: number; title: string; announced_at: string; due_text: string | null; due_at: string | null; done: number }>()
   ).results;
+}
+
+/** Posts keep the name Telegram showed when they were sent; print the one the board uses now. */
+async function withBoardNames(env: Env, posts: StretchPost[]): Promise<StretchPost[]> {
+  const chats = [...new Set(posts.map((p) => p.chat_id))];
+  if (!chats.length) return posts;
+  const rows = (
+    await env.DB.prepare(`SELECT chat_id, tg_user_id, display_name FROM telegram_members WHERE display_name IS NOT NULL AND chat_id IN (${chats.map(() => "?").join(",")})`)
+      .bind(...chats)
+      .all<{ chat_id: number; tg_user_id: number; display_name: string }>()
+  ).results;
+  const names = new Map(rows.map((r) => [`${r.chat_id}|${r.tg_user_id}`, r.display_name]));
+  return posts.map((p) => ({ ...p, author_name: names.get(`${p.chat_id}|${p.tg_user_id}`) ?? p.author_name }));
 }
 
 function postLine(p: StretchPost): string {
