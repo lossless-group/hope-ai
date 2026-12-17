@@ -97,6 +97,20 @@ function placeholder(name) {
   return -(Math.abs(h) % 2_000_000_000 || 1);
 }
 
+// The Mac app writes "5 December 2026, 19:00:43" in local time; Telegram Desktop
+// (Linux, Windows) writes "05.12.2026 19:00:43 UTC+01:00".
+function exportDate(title) {
+  const desktop = title.match(/^(\d+)\.(\d+)\.(\d{4}) (\d+:\d+:\d+)(?: UTC([+-]\d{2}:\d{2}))?/);
+  if (desktop) {
+    const [, d, mon, y, time, zone] = desktop;
+    return new Date(`${y}-${mon.padStart(2, "0")}-${d.padStart(2, "0")}T${time}${zone ?? ""}`);
+  }
+  const mac = title.match(/^(\d+) (\w+) (\d{4}), (\d+):(\d+):(\d+)/);
+  if (!mac) return null;
+  const [, d, mon, y, hh, mm, ss] = mac;
+  return new Date(Number(y), months().indexOf(mon.toLowerCase()), Number(d), Number(hh), Number(mm), Number(ss));
+}
+
 function fromHtml(pages) {
   const html = pages.join("\n");
   const title = plain(html.match(/<div class="text bold">([\s\S]*?)<\/div>/)?.[1] ?? "");
@@ -114,10 +128,8 @@ function fromHtml(pages) {
       // so everyone from an HTML export starts as a name-keyed placeholder.
       fromId = placeholder(from);
     }
-    const when = b.match(/class="pull_right date details" title="(\d+) (\w+) (\d{4}), (\d+):(\d+):(\d+)/);
-    if (!when) continue;
-    const [, d, mon, y, hh, mm, ss] = when;
-    const date = new Date(Number(y), months().indexOf(mon.toLowerCase()), Number(d), Number(hh), Number(mm), Number(ss));
+    const date = exportDate(b.match(/class="pull_right date details" title="([^"]+)"/)?.[1] ?? "");
+    if (!date) continue;
     const text = plain(b.match(/<div class="text">([\s\S]*?)<\/div>/)?.[1] ?? "");
     const photo = b.match(/class="photo_wrap[^"]*" href="([^"]+)"/)?.[1];
     const media = b.match(/class="media_wrap[\s\S]*?href="([^"]+)"/)?.[1];
