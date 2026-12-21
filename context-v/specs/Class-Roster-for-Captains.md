@@ -12,7 +12,7 @@ authors:
   - Michael Staton
 augmented_with:
   - Claude Code on Claude Opus 5.5
-at_semantic_version: 0.0.0.2
+at_semantic_version: 0.0.0.3
 site_uuid: 2b1714c9-0ba4-4d0f-afae-31282960faac
 hex_code: a7w69e
 tags:
@@ -48,8 +48,8 @@ The roster replaces guessing with one page the class's own leaders keep up to da
 | **Participant** | Someone going through the program. The default for everyone |
 | **Staff** | Someone running the program. Not counted for Stretches |
 | **Coach** | A staff member who is assigned participants |
-| **Dyad** | Two participants who are buddies |
-| **Power group** | All the participants assigned to one coach. It can be given a name |
+| **Dyad** | Two participants who are buddies, or three when the numbers are odd |
+| **Power group** | All the participants assigned to one coach. The group picks its own name, so names differ in every cohort. The Momentum Board calls these "power teams" today |
 | **Captain** | A role anyone can hold, participant or staff. One person can hold several |
 
 Two rules follow from these definitions:
@@ -70,7 +70,7 @@ The code calls a dyad a `pair`. The page says "dyad".
 | Telegram name | As Telegram shows it. Kept for matching, never edited here |
 | Participant or staff | Staff can also be a coach |
 | Coach | Participants only |
-| Buddy | Participants only |
+| Dyad | Participants only. Two people, or three |
 | Captain roles | Any number: enrollment, motivation, Stretch, accountability, or another |
 | First and last seen | From their posts |
 
@@ -85,7 +85,7 @@ Everywhere else, the person appears as `calledAs` plus `surName`. If `calledAs` 
 
 - **Everyone**, searchable, one row each. Tap a row to edit it.
 - **By power group:** each coach, the group's name, and its participants shown in dyads.
-- **To sort:** people who are new, participants with no coach, and participants with no buddy.
+- **To sort:** people who are new, participants with no coach, and participants with no dyad.
 - **Not counted:** staff and excluded people, always visible, so nobody goes missing quietly.
 - **Add someone** by name or handle before they have posted.
 - **Merge** two entries for the same person. This names both and asks first, because it can't
@@ -143,9 +143,12 @@ This applies to every page the connector serves, not only the roster.
 ## What changes in the data
 
 - `telegram_members` gains `username`, `given_name`, `called_as`, `sur_name`, `coach_id` and
-  `buddy_id`. `display_name` is replaced by the three names.
+  `dyad_id`. `display_name` is replaced by the three names.
 - `role` keeps its values. `coach` already means staff who coach.
-- A new table holds each power group's name, keyed by coach.
+- A new table holds each power group's name, keyed by coach. It replaces `power_team`, and the
+  board's Summit view reads team names from it.
+- Until every existing team has its coach set, the board keeps using `power_team`, so no team
+  disappears from the Summit during the switch.
 - A new table holds the change log.
 - `class_captains` stays as it is.
 - The cohort's name is already `circles.name`.
@@ -166,17 +169,12 @@ This applies to every page the connector serves, not only the roster.
 
 - Everyone in the Telegram group is on the roster, and the page's count matches Telegram's.
 - A captain can set up a new cohort from a phone without asking for help.
-- Every participant has a coach and a buddy, or shows under "To sort".
+- Every participant has a coach and a dyad, or shows under "To sort".
 - A search or AI crawler gets nothing, and a link pasted in Telegram still shows its preview.
 - Any change can be traced to a person and put back.
 
 ## Open questions
 
-1. **Are the board's power teams the same thing as power groups?** The board has three teams of
-   six, set by hand with no coach attached, and the roster lists two coaches. If they are the
-   same, each team needs its coach and `power_team` goes away. If not, both stay.
-2. **Does "full visibility" include private goals and responses?** Members can mark these
+1. **Does "full visibility" include private goals and responses?** Members can mark these
    "private (only you)", and the connector promises to respect it. Recommendation: staff and
    captains see everything on the class's pages, and private items stay private.
-3. **What happens with an odd number of participants?** Recommendation: allow a buddy group of
-   three.
