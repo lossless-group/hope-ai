@@ -463,7 +463,7 @@ export const TOOLS: Tool[] = [
   {
     name: "set_roster_role",
     description:
-      'Captains/coaches/admins: who counts. Everyone who posts in the Stretch group is on the roster as a "participant" (counted for completion) until set to "coach", "staff", or "exclude". People who announce a Stretch are marked staff automatically.',
+      'Captains/coaches/admins: who counts. Everyone who posts in the Stretch group is on the roster as a "participant" (counted for completion) until set to "coach", "staff", or "exclude". Nobody is marked staff automatically, even if they announce a Stretch: when a coach or staff member joins the group, set their role here.',
     inputSchema: obj(
       { name: { type: "string", description: "Their Telegram name as the scoreboard shows it." }, role: { type: "string", enum: ["participant", "coach", "staff", "exclude"] }, circle: { type: "string" } },
       ["name", "role"],

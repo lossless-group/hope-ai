@@ -401,12 +401,8 @@ export async function ingest(env: Env, m: IncomingMessage): Promise<number | nul
   } else if (stretchId) {
     catalog = (await env.DB.prepare("SELECT catalog FROM class_stretches WHERE id = ?").bind(stretchId).first<{ catalog: string | null }>())?.catalog ?? null;
   }
-  // Whoever assigns a new Stretch is staff or a coach, not a participant to count.
-  // Reminders and re-shares don't count: captains and classmates post those too.
-  if (j.kind === "announcement" && j.newStretch && m.tgUserId) {
-    await env.DB.prepare("UPDATE telegram_members SET role = 'staff' WHERE chat_id = ? AND tg_user_id = ? AND role = 'participant'").bind(m.chatId, m.tgUserId).run();
-  }
-
+  // Announcing a Stretch never changes the author's role: classmates post summaries
+  // that read like new Stretches. Stewards mark staff with set_roster_role.
   const r = await env.DB.prepare(
     `INSERT INTO stretch_posts (chat_id, message_id, thread_id, circle_id, tg_user_id, author_name, stretch, stretch_guess, kind, text, media,
        media_group_id, reply_to, posted_at, classified_by, confidence, class_stretch_id, completes, note)

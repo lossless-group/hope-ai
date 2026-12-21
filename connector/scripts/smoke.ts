@@ -191,7 +191,9 @@ await call("stretch_scoreboard", { stretch_id: sid }, coach, true); // a plain m
 await call("add_to_circle", { circle: "lv236", handle: "casey", role: "captain" }, admin);
 const board = await call("stretch_scoreboard", { stretch_id: sid }, coach);
 if (!/Ana[\s\S]*Olive/.test(board.split("No completion found:")[0])) { fails++; console.log("✗ completions missing from the scoreboard"); }
-if (board.includes("Coach Staff")) { fails++; console.log("✗ the announcer was counted as a participant"); }
+if (!board.includes("Coach Staff")) { fails++; console.log("✗ announcing a Stretch took its author off the roster"); }
+await call("set_roster_role", { name: "Coach Staff", role: "staff" }, coach);
+if ((await call("stretch_scoreboard", { stretch_id: sid }, coach)).includes("Coach Staff")) { fails++; console.log("✗ someone marked staff is still counted"); }
 const post = await call("stretch_scoreboard", { stretch_id: sid, format: "post" }, coach);
 if (!/2 of \d+ completed/.test(post)) { fails++; console.log("✗ post summary count wrong"); }
 await call("stretch_scoreboard", {}, coach);

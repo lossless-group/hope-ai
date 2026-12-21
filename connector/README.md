@@ -175,8 +175,8 @@ post is judged in time order against the Stretches announced before it:
    as a date). The model reads the wording; `src/due.ts` works out the date in
    the class's time zone, since the model's own date arithmetic was often hours
    or a day off. The same title posted again within a week is a re-post, not a
-   new Stretch (its deadline is updated). Its author is marked staff, so they
-   aren't counted as a participant.
+   new Stretch (its deadline is updated). Announcing doesn't change anyone's
+   role: captains, coaches and admins mark staff with `set_roster_role`.
 2. **Judge completions.** A post completes a Stretch when it shows its author
    did it: a report, a "Done ✅", or a reflection that makes clear they did it.
    Cheering someone else on doesn't count. The judge's one-line reason is
