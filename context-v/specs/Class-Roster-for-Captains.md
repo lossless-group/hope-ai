@@ -12,7 +12,7 @@ authors:
   - Michael Staton
 augmented_with:
   - Claude Code on Claude Opus 5.5
-at_semantic_version: 0.0.0.3
+at_semantic_version: 0.0.0.4
 site_uuid: 2b1714c9-0ba4-4d0f-afae-31282960faac
 hex_code: a7w69e
 tags:
@@ -27,6 +27,7 @@ type: Specs
 related:
   - "[[Momentum-Board-for-Class-Stretches]]"
   - "[[Telegram-Cohort-Bridge-for-Stretches-and-Accountability]]"
+  - "[[Shared-PSP-Workspace-with-Circles-and-a-Native-Connector]]"
 ---
 
 # Class Roster for Captains
@@ -39,6 +40,20 @@ to guess who was staff. In December 2026 that guess hid a participant from the M
 after they posted a helpful summary of an assignment.
 
 The roster replaces guessing with one page the class's own leaders keep up to date.
+
+## Where it fits
+
+Hope AI has two feature sets, built in parallel:
+
+- **Team Stretches:** the Momentum Board and its captain tools, in use by a class now. The
+  roster is part of this one.
+- **PSP development and tracking:** mostly guidance through the connector today. Tracking PSPs
+  by dyad, power group and class is specced in
+  [[Shared-PSP-Workspace-with-Circles-and-a-Native-Connector]] and not in use yet.
+
+PSP tracking will need the same dyads, power groups and coaches, so it should read them from
+this roster. Roster access doesn't open anyone's PSP: goals and saved responses keep the
+visibility their owner chose.
 
 ## Who's who
 
@@ -172,9 +187,3 @@ This applies to every page the connector serves, not only the roster.
 - Every participant has a coach and a dyad, or shows under "To sort".
 - A search or AI crawler gets nothing, and a link pasted in Telegram still shows its preview.
 - Any change can be traced to a person and put back.
-
-## Open questions
-
-1. **Does "full visibility" include private goals and responses?** Members can mark these
-   "private (only you)", and the connector promises to respect it. Recommendation: staff and
-   captains see everything on the class's pages, and private items stay private.
