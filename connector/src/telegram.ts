@@ -11,6 +11,7 @@
 
 import { myBoards } from "./board";
 import { parseDue } from "./due";
+import { mergeRows, rosterRow, type RosterRow } from "./roster";
 import { STRETCHES } from "./skill.generated";
 import { now, type Env } from "./store";
 
@@ -274,6 +275,8 @@ export interface IncomingMessage {
   threadId: number | null;
   tgUserId: number | null;
   author: string;
+  /** Their @handle, without the @. Exports don't carry it. */
+  username?: string | null;
   text: string;
   media: { type: string; file_id?: string; path?: string }[];
   mediaGroupId: string | null;
@@ -282,47 +285,48 @@ export interface IncomingMessage {
   source: "live" | "import";
 }
 
-async function adoptPlaceholder(env: Env, chatId: number, tgUserId: number, name: string): Promise<void> {
+async function adoptPlaceholder(env: Env, chatId: number, tgUserId: number, name: string, username: string | null): Promise<void> {
   const ph = await env.DB.prepare(
-    "SELECT tg_user_id, role, first_seen, display_name FROM telegram_members WHERE chat_id = ? AND tg_user_id < 0 AND (lower(name) = lower(?) OR lower(display_name) = lower(?))",
+    `SELECT * FROM telegram_members WHERE chat_id = ?1 AND tg_user_id < 0
+     AND (lower(username) = lower(?3) OR lower(name) = lower(?2) OR lower(display_name) = lower(?2))
+     ORDER BY lower(username) = lower(?3) DESC LIMIT 1`,
   )
-    .bind(chatId, name.trim(), name.trim())
-    .first<{ tg_user_id: number; role: string; first_seen: string; display_name: string | null }>();
-  if (!ph) return;
-  await env.DB.batch([
-    env.DB.prepare("UPDATE stretch_posts SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(tgUserId, chatId, ph.tg_user_id),
-    env.DB.prepare(
-      "UPDATE telegram_members SET first_seen = MIN(first_seen, ?), role = CASE WHEN role = 'participant' THEN ? ELSE role END, display_name = COALESCE(display_name, ?) WHERE chat_id = ? AND tg_user_id = ?",
-    ).bind(ph.first_seen, ph.role, ph.display_name, chatId, tgUserId),
-    env.DB.prepare("UPDATE OR IGNORE class_captains SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(tgUserId, chatId, ph.tg_user_id),
-    env.DB.prepare("DELETE FROM class_captains WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id),
-    env.DB.prepare("UPDATE OR IGNORE board_flags SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(tgUserId, chatId, ph.tg_user_id),
-    env.DB.prepare("DELETE FROM board_flags WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id),
-    env.DB.prepare("UPDATE telegram_members SET power_team = COALESCE(power_team, (SELECT power_team FROM telegram_members WHERE chat_id = ? AND tg_user_id = ?)) WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id, chatId, tgUserId),
-    env.DB.prepare("DELETE FROM telegram_members WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, ph.tg_user_id),
-  ]);
+    .bind(chatId, name.trim(), username)
+    .first<RosterRow>();
+  const live = ph && (await rosterRow(env, chatId, tgUserId));
+  if (!ph || !live) return;
+  await mergeRows(env, live, ph, {
+    ...live,
+    role: live.role === "participant" ? ph.role : live.role,
+    display_name: live.display_name ?? ph.display_name,
+    given_name: live.given_name ?? ph.given_name,
+    called_as: live.called_as ?? ph.called_as,
+    sur_name: live.sur_name ?? ph.sur_name,
+    power_team: live.power_team ?? ph.power_team,
+  });
 }
 
 /** Put someone on the group's roster, or note that they were here again. */
-async function rosterSeen(env: Env, chatId: number, tgUserId: number, name: string, at: string): Promise<void> {
+async function rosterSeen(env: Env, chatId: number, tgUserId: number, name: string, at: string, username: string | null = null): Promise<void> {
   await env.DB.prepare(
-    `INSERT INTO telegram_members (chat_id, tg_user_id, name, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(chat_id, tg_user_id) DO UPDATE SET name = excluded.name,
+    `INSERT INTO telegram_members (chat_id, tg_user_id, name, first_seen, last_seen, username) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(chat_id, tg_user_id) DO UPDATE SET name = excluded.name, username = COALESCE(excluded.username, username),
        first_seen = MIN(first_seen, excluded.first_seen), last_seen = MAX(last_seen, excluded.last_seen)`,
   )
-    .bind(chatId, tgUserId, name, at, at)
+    .bind(chatId, tgUserId, name, at, at, username)
     .run();
   // HTML exports carry no ids for people without a profile photo, so their
-  // imported posts sit under a placeholder (a negative id) keyed by name. The
-  // first post with a real id and the same name takes them over.
-  if (tgUserId > 0) await adoptPlaceholder(env, chatId, tgUserId, name);
+  // imported posts sit under a placeholder (a negative id) keyed by name, and so
+  // does anyone a captain adds before they post. The first post with a real id
+  // and the same handle or name takes it over.
+  if (tgUserId > 0) await adoptPlaceholder(env, chatId, tgUserId, name, username);
 }
 
 /** Classify one group message and archive it if it's about a Stretch. Returns the post id, or null. */
 export async function ingest(env: Env, m: IncomingMessage): Promise<number | null> {
   const circleId = await groupCircle(env, m.chatId);
   // The roster: everyone who posts here, so "not completed" can be counted.
-  if (m.tgUserId) await rosterSeen(env, m.chatId, m.tgUserId, m.author, m.postedAt);
+  if (m.tgUserId) await rosterSeen(env, m.chatId, m.tgUserId, m.author, m.postedAt, m.username ?? null);
 
   // Media without words: attach it to the post it belongs with (same album, or
   // the same author's Stretch post in the last 15 minutes); otherwise hold it
@@ -466,7 +470,7 @@ To change only the deadline: /stretch | Friday 10:44 PM`;
  */
 async function stretchCommand(env: Env, m: any, arg: string): Promise<string> {
   const chatId: number = m.chat.id;
-  await rosterSeen(env, chatId, m.from.id, nameOf(m.from), isoOf(m.date));
+  await rosterSeen(env, chatId, m.from.id, nameOf(m.from), isoOf(m.date), m.from.username ?? null);
   if (!(await stewardsHere(env, chatId, m.from.id))) return "Only the class's captains and coaches can add a Stretch.";
   const target = m.reply_to_message;
   const ask = String(target?.text ?? target?.caption ?? "").trim();
@@ -684,6 +688,7 @@ export async function processUpdate(env: Env, update: any): Promise<void> {
     threadId: m.message_thread_id ?? null,
     tgUserId: m.from?.id ?? null,
     author: nameOf(m.from),
+    username: m.from?.username ?? null,
     text,
     media: mediaOf(m),
     mediaGroupId: m.media_group_id ?? null,

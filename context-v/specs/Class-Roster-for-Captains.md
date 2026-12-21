@@ -8,11 +8,12 @@ date_modified: 2026-12-21
 date_authored_initial_draft: 2026-12-21
 date_authored_current_draft: 2026-12-21
 date_authored_final_draft:
+date_first_published: 2026-12-21
 authors:
   - Michael Staton
 augmented_with:
   - Claude Code on Claude Opus 5.5
-at_semantic_version: 0.0.0.4
+at_semantic_version: 0.0.1.0
 site_uuid: 2b1714c9-0ba4-4d0f-afae-31282960faac
 hex_code: a7w69e
 tags:
@@ -22,7 +23,7 @@ tags:
   - Coaches
   - Power-Groups
   - Momentum-Board
-status: Draft
+status: Partially-Shipped
 type: Specs
 related:
   - "[[Momentum-Board-for-Class-Stretches]]"
@@ -130,8 +131,9 @@ This is a high-trust group, so access is loose on purpose.
 
 - **Staff and captains see everything on the class's pages and can change it.** They get this by
   default when they're marked staff or captain, and lose it when the mark is removed.
-- **The page opens from a link.** No password and no account. The first time you make a change it
-  asks who you are, then remembers.
+- **The page opens from a link.** No password and no account. The only way in is a small link at
+  the foot of the board; it isn't a tab. The first time you make a change it asks who you are,
+  then remembers. That name is for the log, and nothing checks it.
 - **Every change is logged:** who, when, and the old value. The log is there to undo mistakes.
 - **In Claude and ChatGPT**, the same people get the class's captain tools. This needs their
   Hope AI account matched to their roster entry. No account is matched today, so the roster page
@@ -158,7 +160,8 @@ This applies to every page the connector serves, not only the roster.
 ## What changes in the data
 
 - `telegram_members` gains `username`, `given_name`, `called_as`, `sur_name`, `coach_id` and
-  `dyad_id`. `display_name` is replaced by the three names.
+  `dyad_id`. `display_name` stays, worked out from the three names, so every page and tool that
+  reads it keeps working.
 - `role` keeps its values. `coach` already means staff who coach.
 - A new table holds each power group's name, keyed by coach. It replaces `power_team`, and the
   board's Summit view reads team names from it.
@@ -187,3 +190,16 @@ This applies to every page the connector serves, not only the roster.
 - Every participant has a coach and a dyad, or shows under "To sort".
 - A search or AI crawler gets nothing, and a link pasted in Telegram still shows its preview.
 - Any change can be traced to a person and put back.
+
+## Remaining work (as of 2026-12-21)
+
+Shipped: steps 1 and 2 of the build order. That covers the page, names, handles, roles, captain
+marks, the log with "Put back", adding by hand, merging, the `class_roster` tool, Telegram's head
+count and admins, and the crawler rules. Power groups can be set on the page as a name on each
+person.
+
+Left:
+
+- **Dyads, and coaches assigned to participants** (step 3), with each group's name kept on its coach.
+- **Access by role in the connector** (step 4), including matching Hope AI accounts to roster entries.
+- **Joins and leaves** (step 5). Today the page only notices that a known person has left.

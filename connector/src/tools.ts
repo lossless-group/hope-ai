@@ -64,6 +64,7 @@ import {
 } from "./store";
 import { clockLine, summaryView, today, weekView } from "./views";
 import { signLink } from "./links";
+import { addPerson, editPerson, guessName, mergePeople, rosterData, rosterRows, shownName, type PersonPatch } from "./roster";
 import { boardLink, enrollmentsOf } from "./board";
 import { catalogFor, bindGroup, botInfo, classify, linkToken, setupWebhook, tg, tgUserOf, type StretchPost } from "./telegram";
 
@@ -421,6 +422,22 @@ export const TOOLS: Tool[] = [
     description:
       "Captains/coaches/admins: correct someone on the class roster: rename_to changes the name the board and tools show; merge_into combines two roster entries that are the same person (their posts, claims, captain roles and power team move over, under the second name). A merge can't be undone from here, so first tell the captain both names and get their yes.",
     inputSchema: obj({ name: { type: "string", description: "As the board shows it now." }, rename_to: { type: "string" }, merge_into: { type: "string", description: "The entry to keep, as the board shows it." }, circle: { type: "string" } }, ["name"]),
+  },
+  {
+    name: "class_roster",
+    description:
+      "Captains/coaches/admins: everyone in the class's Telegram group, with their handle, role, power group and captain roles. With no arguments, lists them. Pass name (as listed) with the fields to change, or add: true for someone who hasn't posted yet. The board shows called_as (or given_name) plus sur_name. Every change is logged under the caller's name. Captain roles: set_captain. Two entries for one person: fix_person.",
+    inputSchema: obj({
+      name: { type: "string", description: "Who to change, as the list shows them." },
+      add: { type: "boolean", description: "Add someone new instead." },
+      given_name: { type: "string" },
+      called_as: { type: "string", description: "What people actually call them, if it isn't their given name." },
+      sur_name: { type: "string" },
+      handle: { type: "string", description: "Telegram @handle." },
+      role: { type: "string", enum: ["participant", "staff", "coach", "exclude"], description: "coach means staff who coach; exclude means no longer in the class." },
+      power_group: { type: "string" },
+      circle: { type: "string" },
+    }),
   },
   {
     name: "unsorted_stretch_posts",
@@ -1199,11 +1216,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!chatIds.length) throw new Error(`${circle.name} has no Telegram Stretch group connected yet.`);
     if (!a.rename_to === !a.merge_into) throw new Error("Pass rename_to or merge_into, one of them.");
     const chatId = chatIds[0];
-    type Row = { tg_user_id: number; name: string; role: string; power_team: string | null; first_seen: string };
-    const find = async (name: unknown) =>
-      (
-        await env.DB.prepare("SELECT tg_user_id, COALESCE(display_name, name) AS name, role, power_team, first_seen FROM telegram_members WHERE chat_id = ? AND lower(COALESCE(display_name, name)) = lower(?)").bind(chatId, String(name).trim()).all<Row>()
-      ).results;
+    const find = async (name: unknown) => (await rosterRows(env, chatId)).filter((r) => shownName(r).toLowerCase() === String(name).trim().toLowerCase());
     const one = async (name: unknown) => {
       const r = await find(name);
       if (r.length !== 1) throw new Error(`${r.length ? "More than one person" : "No one"} named "${name}" is on ${circle.name}'s roster. stretch_scoreboard shows the names.`);
@@ -1214,25 +1227,35 @@ export const HANDLERS: Record<string, Handler> = {
       const to = String(a.rename_to).trim().slice(0, 80);
       if (!to) throw new Error("rename_to is empty.");
       if ((await find(to)).some((r) => r.tg_user_id !== p.tg_user_id)) throw new Error(`${to} is already on the roster. If they're the same person, use merge_into.`);
-      await env.DB.prepare("UPDATE telegram_members SET display_name = ? WHERE chat_id = ? AND tg_user_id = ?").bind(to, chatId, p.tg_user_id).run();
-      return `${p.name} now shows as ${to}.`;
+      const { givenName, surName } = guessName(to);
+      await editPerson(env, chatId, p.tg_user_id, { givenName, calledAs: "", surName }, me.name);
+      return `${shownName(p)} now shows as ${to}.`;
     }
-    const into = await one(a.merge_into);
-    if (into.tg_user_id === p.tg_user_id) throw new Error("Those are the same roster entry already.");
-    // Keep the real Telegram id (above zero), so the person's next post lands on this entry.
-    if (p.tg_user_id > 0 && into.tg_user_id > 0) throw new Error(`${p.name} and ${into.name} post from two different Telegram accounts, so a merge would come apart at the next post. Ask Michael to handle this one.`);
-    const [keep, drop] = p.tg_user_id > 0 ? [p, into] : [into, p];
-    const bind = [keep.tg_user_id, chatId, drop.tg_user_id];
-    await env.DB.batch([
-      env.DB.prepare("UPDATE stretch_posts SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(...bind),
-      env.DB.prepare("UPDATE OR IGNORE class_captains SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(...bind),
-      env.DB.prepare("DELETE FROM class_captains WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, drop.tg_user_id),
-      env.DB.prepare("UPDATE OR IGNORE board_flags SET tg_user_id = ? WHERE chat_id = ? AND tg_user_id = ?").bind(...bind),
-      env.DB.prepare("DELETE FROM board_flags WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, drop.tg_user_id),
-      env.DB.prepare("UPDATE telegram_members SET display_name = ?, role = ?, power_team = ?, first_seen = MIN(first_seen, ?) WHERE chat_id = ? AND tg_user_id = ?").bind(into.name, into.role, into.power_team ?? p.power_team, drop.first_seen, chatId, keep.tg_user_id),
-      env.DB.prepare("DELETE FROM telegram_members WHERE chat_id = ? AND tg_user_id = ?").bind(chatId, drop.tg_user_id),
-    ]);
-    return `Merged ${p.name} into ${into.name}: one entry now, with both sets of posts.`;
+    return mergePeople(env, p, await one(a.merge_into), me.name);
+  },
+
+  async class_roster(a, env, me) {
+    const { circle, chatIds } = await classGroups(env, me, a.circle);
+    await mustSteward(env, me, circle.id);
+    if (!chatIds.length) throw new Error(`${circle.name} has no Telegram Stretch group connected yet.`);
+    const chatId = chatIds[0];
+    const patch: PersonPatch = { givenName: a.given_name, calledAs: a.called_as, surName: a.sur_name, handle: a.handle, role: a.role, team: a.power_group };
+    const out: string[] = [];
+    if (a.add) out.push(await addPerson(env, chatId, patch, me.name));
+    else if (a.name) {
+      const p = (await rosterRows(env, chatId)).filter((r) => shownName(r).toLowerCase() === String(a.name).trim().toLowerCase());
+      if (p.length !== 1) throw new Error(`${p.length ? "More than one person" : "No one"} named "${a.name}" is on ${circle.name}'s roster.`);
+      out.push(await editPerson(env, chatId, p[0].tg_user_id, patch, me.name));
+    }
+    const { people, class: cls } = await rosterData(env, chatId);
+    const line = (p: (typeof people)[number]) =>
+      `- ${p.shown}${p.handle ? ` (@${p.handle})` : ""}${p.telegram !== p.shown ? ` · Telegram name: ${p.telegram}` : ""}${p.team ? ` · ${p.team}` : ""}${p.captains.length ? ` · captain: ${p.captains.join(", ")}` : ""}${p.lastSeen ? "" : " · hasn't posted yet"}`;
+    for (const [role, label] of [["participant", "Participants"], ["coach", "Coaches (staff)"], ["staff", "Other staff"], ["exclude", "Not in the class anymore"]]) {
+      const group = people.filter((p) => p.role === role);
+      if (group.length) out.push(`${label} (${group.length}):\n${group.map(line).join("\n")}`);
+    }
+    if (cls.slug) out.push(`Same list, editable on a phone: ${(env.PUBLIC_URL ?? "").replace(/\/$/, "")}/m/${cls.slug}/roster`);
+    return out.join("\n\n");
   },
 
   async unsorted_stretch_posts(a, env, me) {
@@ -1311,10 +1334,14 @@ export const HANDLERS: Record<string, Handler> = {
   async set_roster_role(a, env, me) {
     const { circle, chatIds } = await classGroups(env, me, a.circle);
     await mustSteward(env, me, circle.id);
-    const r = await env.DB.prepare(`UPDATE telegram_members SET role = ? WHERE lower(COALESCE(display_name, name)) = lower(?) AND chat_id IN (${chatIds.map(() => "?").join(",")})`)
-      .bind(String(a.role), String(a.name).trim(), ...chatIds)
-      .run();
-    if (!r.meta.changes) throw new Error(`No one named "${a.name}" on ${circle.name}'s roster. stretch_scoreboard shows the names.`);
+    let found = 0;
+    for (const chatId of chatIds) {
+      for (const p of (await rosterRows(env, chatId)).filter((r) => shownName(r).toLowerCase() === String(a.name).trim().toLowerCase())) {
+        await editPerson(env, chatId, p.tg_user_id, { role: String(a.role) }, me.name);
+        found++;
+      }
+    }
+    if (!found) throw new Error(`No one named "${a.name}" on ${circle.name}'s roster. class_roster shows the names.`);
     return `${a.name} is now ${a.role}${a.role === "participant" ? " (counted)" : " (not counted)"}.`;
   },
 
@@ -1358,14 +1385,10 @@ export const HANDLERS: Record<string, Handler> = {
       if (!kind) throw new Error("Which kind of captain? enrollment, motivation, stretch, accountability, or another.");
       const missing: string[] = [];
       for (const n of names) {
-        const m = await env.DB.prepare(`SELECT chat_id, tg_user_id FROM telegram_members WHERE lower(COALESCE(display_name, name)) = lower(?) AND chat_id IN (${ids})`)
-          .bind(n, ...chatIds)
-          .first<{ chat_id: number; tg_user_id: number }>();
+        const m = (await Promise.all(chatIds.map((c) => rosterRows(env, c)))).flat().find((r) => shownName(r).toLowerCase() === n.toLowerCase());
         if (!m) { missing.push(n); continue; }
-        await (a.remove
-          ? env.DB.prepare("DELETE FROM class_captains WHERE chat_id = ? AND tg_user_id = ? AND kind = ?").bind(m.chat_id, m.tg_user_id, kind)
-          : env.DB.prepare("INSERT OR IGNORE INTO class_captains (chat_id, tg_user_id, kind, created_at) VALUES (?, ?, ?, ?)").bind(m.chat_id, m.tg_user_id, kind, new Date().toISOString())
-        ).run();
+        const has = (await env.DB.prepare("SELECT kind FROM class_captains WHERE chat_id = ? AND tg_user_id = ?").bind(m.chat_id, m.tg_user_id).all<{ kind: string }>()).results.map((r) => r.kind);
+        await editPerson(env, m.chat_id, m.tg_user_id, { captains: a.remove ? has.filter((k) => k !== kind) : [...has, kind] }, me.name);
       }
       const label = `${CAPTAIN_KINDS[kind] ?? kind} Captain`;
       out.push(`${names.length - missing.length} ${a.remove ? "no longer" : "now"} ${label}.${missing.length ? ` Not on the roster: ${missing.join(", ")}.` : ""}`);
@@ -1390,12 +1413,9 @@ export const HANDLERS: Record<string, Handler> = {
     const team = a.team ? String(a.team).trim() : null;
     const missing: string[] = [];
     for (const n of names) {
-      const r = await env.DB.prepare(
-        `UPDATE telegram_members SET power_team = ? WHERE lower(COALESCE(display_name, name)) = lower(?) AND chat_id IN (${chatIds.map(() => "?").join(",")})`,
-      )
-        .bind(team, n, ...chatIds)
-        .run();
-      if (!r.meta.changes) missing.push(n);
+      const found = (await Promise.all(chatIds.map((c) => rosterRows(env, c)))).flat().filter((r) => shownName(r).toLowerCase() === n.toLowerCase());
+      for (const p of found) await editPerson(env, p.chat_id, p.tg_user_id, { team: team ?? "" }, me.name);
+      if (!found.length) missing.push(n);
     }
     const done = names.length - missing.length;
     return `${done} ${done === 1 ? "person" : "people"} ${team ? `on ${team}` : "taken off their team"}.${missing.length ? ` Not on the roster: ${missing.join(", ")}.` : ""}`;

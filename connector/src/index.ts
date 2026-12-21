@@ -9,6 +9,8 @@
 import { faviconResponse } from "./favicon";
 import { boardFlag, boardPage, classFlag, classPage, shareImage } from "./board";
 import { captainAnswer } from "./captain";
+import { ROBOTS_TXT, isCrawler, unlisted } from "./crawlers";
+import { rosterChange, rosterView } from "./roster";
 import { OAuthProvider, AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { handleMcp } from "./mcp";
 import { createMember, dataset, memberByCode, memberById, normalizeCode, type Env } from "./store";
@@ -35,6 +37,14 @@ const apiHandler = {
 
 const defaultHandler = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    if (new URL(request.url).pathname === "/robots.txt") return new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (isCrawler(request.headers.get("user-agent"))) return unlisted(new Response("Not for crawlers.", { status: 403 }));
+    return unlisted(await pages.fetch(request, env, ctx));
+  },
+};
+
+const pages = {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (!env.PUBLIC_URL) env.PUBLIC_URL = url.origin;
     if (url.pathname === "/telegram/webhook" && request.method === "POST") return handleWebhook(request, env, ctx);
@@ -51,6 +61,8 @@ const defaultHandler = {
 
     const og = url.pathname.match(/^\/m\/([a-z0-9-]+)\/og-(tall|wide)\.jpg$/);
     if (og) return shareImage(env, og[1], og[2]);
+    const roster = url.pathname.match(/^\/m\/([a-z0-9-]+)\/roster\/?$/);
+    if (roster) return request.method === "POST" ? rosterChange(request, env, roster[1]) : rosterView(env, roster[1]);
     const cls = url.pathname.match(/^\/m\/([a-z0-9-]+)(\/captains|\/flag|\/answer)?\/?$/);
     if (cls) {
       if (cls[2] === "/flag") return request.method === "POST" ? classFlag(request, env, cls[1]) : new Response("POST only", { status: 405 });

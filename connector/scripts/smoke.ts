@@ -8,6 +8,8 @@ import { createMember, resetCode, type Env } from "../src/store";
 import { captainAnswer } from "../src/captain";
 import { processUpdate, linkToken } from "../src/telegram";
 import { boardData } from "../src/board";
+import { checkTelegram, rosterChange, rosterData, rosterView } from "../src/roster";
+import { ROBOTS_TXT, isCrawler } from "../src/crawlers";
 
 const ex = new URL("../../references/rendering/dashboard/example/", import.meta.url);
 const proxy = await getPlatformProxy<Env>({ persist: false });
@@ -34,7 +36,11 @@ globalThis.fetch = (async (url: any, init?: any) => {
     const method = String(url).split("/").pop();
     const body = init?.body ? JSON.parse(init.body) : {};
     sent.push({ method, body });
-    const result = method === "getMe" ? { id: 999, username: "hope_ai_test_bot", can_read_all_group_messages: true } : { message_id: 5000 + sent.length };
+    const result = method === "getMe" ? { id: 999, username: "hope_ai_test_bot", can_read_all_group_messages: true }
+      : method === "getChatMemberCount" ? 31
+      : method === "getChatAdministrators" ? [{ user: { id: 999, is_bot: true, first_name: "Tex" } }, { user: { id: 7070, first_name: "Quiet", last_name: "Admin", username: "quietadmin" } }]
+      : method === "getChatMember" ? { status: body.user_id === 6060 ? "left" : "member", user: { id: body.user_id, username: `h${body.user_id}` } }
+      : { message_id: 5000 + sent.length };
     return new Response(JSON.stringify({ ok: true, result }), { headers: { "content-type": "application/json" } });
   }
   return realFetch(url, init);
@@ -307,6 +313,60 @@ check((await call("class_archive", { limit: 100 }, coach)).includes("· Correcte
 await call("set_roster_role", { name: "corrected name", role: "participant" }, coach);
 await env.DB.prepare("UPDATE telegram_members SET display_name = NULL WHERE chat_id = ? AND tg_user_id = ?").bind(CHAT, renamed.tg_user_id).run();
 
+// ---- the roster page: open to anyone with the address, every change logged
+{
+  const post = async (body: any, headers: Record<string, string> = {}) => {
+    const r = await rosterChange(new Request("https://x.test/m/a/roster", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ who: "Hope Sample", ...body }) }), env, slugOf);
+    return { status: r.status, ...((await r.json()) as any) };
+  };
+  const people = async () => (await rosterData(env, CHAT)).people;
+  const find = async (shown: string) => (await people()).find((p) => p.shown === shown);
+  const before = (await people()).length;
+  check((await post({ op: "add", who: "", person: { givenName: "Rosa" } })).status === 400, "a change needs a name on it");
+  check((await post({ op: "add", person: { givenName: "Rosa" } }, { origin: "https://evil.test" })).status === 400, "another site can't change the roster");
+  check((await post({ op: "add", person: {} })).status === 400 && (await post({ op: "add", person: { givenName: "Rosa", handle: "no spaces" } })).status === 400, "a bad entry should be refused");
+  check((await people()).length === before, "refused changes should change nothing");
+  check((await post({ op: "add", person: { givenName: "Rosalind", calledAs: "Rosa", surName: "Quill", handle: "https://t.me/rosaq", role: "participant", team: "Otters", captains: ["Motivation"] } })).status === 200, "someone can be added before they post");
+  let rosa = (await find("Rosa Quill"))!;
+  check(!!rosa && rosa.id < 0 && rosa.handle === "rosaq" && rosa.lastSeen === null && rosa.captains[0] === "motivation", "the board name is called-as plus surname");
+  check((await post({ op: "add", person: { givenName: "Rosa", surName: "Quill" } })).status === 400 && (await post({ op: "add", person: { givenName: "Other", handle: "@RosaQ" } })).status === 400, "names and handles can't repeat");
+  await live(9050, "hello everyone", undefined, { id: 6060, first_name: "R", username: "RosaQ" });
+  rosa = (await find("Rosa Quill"))!;
+  check(rosa?.id === 6060 && rosa.team === "Otters" && rosa.captains[0] === "motivation" && !!rosa.lastSeen && (await people()).length === before + 1, "a first post should match the added person by handle");
+  await live(9051, "hello again", undefined, { id: 6060, first_name: "Renamed" });
+  check((await find("Rosa Quill"))?.handle === "RosaQ", "a post with no handle shouldn't erase it, or the name");
+  await post({ op: "edit", id: 6060, person: { role: "coach", captains: [] } });
+  check((await find("Rosa Quill"))?.role === "coach" && !((await boardData(env, "c", CHAT)) as any).teams.some((t: any) => t.name === "Otters"), "a coach isn't on the board");
+  const entry = (await rosterData(env, CHAT)).log[0];
+  check(entry.who === "Hope Sample" && entry.before.role === "participant" && entry.after.role === "coach", "the log keeps who, before and after");
+  await post({ op: "edit", id: 6060, person: { surName: "Quillon" } });
+  await post({ op: "undo", log: entry.id });
+  rosa = (await find("Rosa Quillon"))!;
+  check(rosa?.role === "participant" && rosa.captains[0] === "motivation", "putting a change back should leave later changes to other fields alone");
+  check((await post({ op: "undo", log: entry.id })).status === 400, "a change can be put back once");
+  await post({ op: "add", person: { givenName: "Rosie" } });
+  check((await post({ op: "merge", id: (await find("Rosie"))!.id, into: 6060 })).status === 200 && !(await find("Rosie")) && (await find("Rosa Quillon"))?.id === 6060, "two entries should merge");
+  await call("class_roster", {}, ana, true); // not a captain
+  await call("class_roster", { name: "Rosa Quillon", called_as: "", power_group: "otters" }, coach);
+  check((await call("class_roster", {}, coach)).includes("Rosalind Quillon (@RosaQ)"), "the tool should list people with handles");
+  await call("set_captain", { names: ["Rosalind Quillon"], kind: "motivation", remove: true }, coach);
+  check((await rosterData(env, CHAT)).log[0].who === coach.name && (await find("Rosalind Quillon"))!.captains.length === 0, "tool changes should be logged too");
+  const tele = (await checkTelegram(env, CHAT))!;
+  check(tele.members === 30 && tele.admins.length === 1 && tele.admins[0].handle === "quietadmin" && tele.left.includes(6060), "Telegram's count, silent admins and leavers should show, without our bot");
+  check((await find("Rosalind Quillon"))?.handle === "RosaQ" && (await people()).filter((p) => p.id > 0).every((p) => p.handle), "missing handles get filled in, and known ones stay");
+  const asked = sent.length;
+  await checkTelegram(env, CHAT);
+  check(sent.length === asked, "Telegram is asked at most once an hour");
+  await env.DB.prepare("UPDATE telegram_members SET display_name = 'Bad </script><b>' WHERE tg_user_id = 6060").run();
+  const html = await (await rosterView(env, slugOf)).text();
+  check(html.includes("roster") && !html.includes("Bad </script>"), "a name can't break out of the page");
+  check((await rosterView(env, "nope")).status === 404, "no roster for a class that doesn't exist");
+  await env.DB.batch(["DELETE FROM telegram_members WHERE tg_user_id = 6060", "DELETE FROM class_captains WHERE tg_user_id = 6060"].map((q) => env.DB.prepare(q)));
+  check(["Mozilla/5.0 (compatible; GPTBot/1.2)", "ClaudeBot/1.0", "Mozilla/5.0 (compatible; Googlebot/2.1)"].every(isCrawler), "crawlers should be refused");
+  check(!["TelegramBot (like TwitterBot)", "WhatsApp/2.23", "facebookexternalhit/1.1 Facebot Twitterbot/1.0", "Mozilla/5.0 (iPhone) Safari/604.1", "", null].some(isCrawler), "people and link previews should get through");
+  check(/GPTBot[\s\S]*Disallow: \/\n/.test(ROBOTS_TXT) && !ROBOTS_TXT.includes("Googlebot"), "robots.txt should turn AI crawlers away");
+}
+
 // ---- enrollments: captains enter each power team's total toward one shared goal
 check(bd.enrollments === null, "no enrollments on the board until there's a goal");
 await env.DB.prepare("UPDATE telegram_members SET power_team = CASE WHEN tg_user_id = (SELECT MIN(tg_user_id) FROM telegram_members WHERE chat_id = ?1 AND role = 'participant') THEN 'Red' ELSE 'Blue' END WHERE chat_id = ?1 AND role = 'participant'").bind(CHAT).run();
@@ -371,7 +431,7 @@ console.log("\ninitialize →", init.result.protocolVersion, init.result.serverI
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
   const theme = read("theme.css");
   const defined = new Set([...theme.matchAll(/(--[a-z_-]+):/g)].map((m) => m[1]));
-  for (const f of ["board.html", "pages.ts", "dashboard.ts"]) {
+  for (const f of ["board.html", "pages.ts", "dashboard.ts", "roster-page.ts"]) {
     const css = read(f);
     const used = [...css.matchAll(/var\((--[a-z_-]+)/g)].map((m) => m[1]);
     const missing = used.filter((t) => !defined.has(t) && !["--k", "--team"].includes(t));

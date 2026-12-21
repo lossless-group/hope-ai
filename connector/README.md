@@ -209,6 +209,27 @@ dropped, the Worker logs its message id and length (never its text or author),
 so a missed announcement leaves a trace. Make someone a captain with
 `add_to_circle` and role `captain`.
 
+### The roster page
+
+`/m/<class>/roster` lists everyone in the Stretch group: Telegram handle, given
+name, what they're called, surname, role, power group and captain roles. Anyone
+with the address can change it, with no sign-in, so it's linked only from the
+small print at the foot of the board. Each change asks who is making it, and goes
+in `roster_log` with the old values. Edits and additions can be put back from the
+page; merges can't. Someone who hasn't posted can be added by hand; their first
+post is matched by handle, then by name. The name shown everywhere
+(`display_name`) is called-as, or given name, plus surname.
+
+A bot can't list a group's members. At most once an hour the page asks Telegram for
+the head count, the admins, and the handles of people already on the roster. The
+`class_roster` tool gives assistants the same list and edits.
+
+### Crawlers
+
+Every page and its headers say `noindex`. Known search and AI crawlers get a 403,
+and link-preview bots (Telegram, WhatsApp, iMessage, Slack) get through. The lists
+are in `src/crawlers.ts`.
+
 ### What captains can correct
 
 Captains, coaches and admins can fix the class's data themselves:

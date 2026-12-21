@@ -270,6 +270,7 @@ section { margin: 28px 0; }
 
 .toast { position: fixed; left: 50%; bottom: 92px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 10; background: var(--color-text); color: var(--color-bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100vw - 32px); width: max-content; box-shadow: var(--shadow-card); transition: opacity .25s ease, transform .25s ease; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+footer a { color: inherit; }
 footer { margin: 40px 0 0; font-size: 12px; color: var(--color-text-dim); text-align: center; }
 [hidden] { display: none !important; }
 .hat { display: inline-flex; vertical-align: -3px; width: 25px; height: 15px; color: var(--color-text); cursor: help; margin-left: 2px; }
@@ -357,7 +358,7 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
     <div id="view-captains" role="tabpanel" aria-labelledby="tab-captains" hidden></div>
   </main>
 
-  <footer>Counted from the STRETCH LINE by Tex · every Stretch counts until Day 100 · hope.ai</footer>
+  <footer>Counted from the STRETCH LINE by Tex · every Stretch counts until Day 100 · hope.ai<span id="rosterlink"></span></footer>
 </div>
 
 <div class="mybar" id="mybar"></div>
@@ -1179,6 +1180,8 @@ body.card *, body.card *::before, body.card *::after { animation: none !importan
   var back = null;
   try { back = JSON.parse(sessionStorage.getItem('captain-back')); sessionStorage.removeItem('captain-back'); } catch (e) {}
   if (back && SBY[back.sid]) capSid = back.sid;
+  // Unlisted, not locked: a small link here is the only way in.
+  if (DATA.class.slug) document.getElementById('rosterlink').innerHTML = ' · <a href="/m/' + encodeURIComponent(DATA.class.slug) + '/roster" rel="nofollow">Roster</a>';
   renderAll();
   show(location.hash.slice(1) || (FIXED_YOU ? 'you' : 'class'));
   if (back) { window.scrollTo({ top: back.y, behavior: 'instant' }); toast(back.msg); }
